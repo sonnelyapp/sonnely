@@ -1,0 +1,125 @@
+"use client"
+
+import { Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react"
+
+import { CoverArt } from "@/components/cover-art"
+import { Button } from "@/components/ui/button"
+import { Slider } from "@/components/ui/slider"
+import { formatDuration } from "@/lib/format"
+import { usePlayer } from "./player-provider"
+
+function first(value: number | readonly number[]): number {
+  return typeof value === "number" ? value : (value[0] ?? 0)
+}
+
+/** 화면 하단에 고정된 플레이어 */
+export function PlayerBar() {
+  const { current, isPlaying, position, volume, toggle, next, prev, seek, setVolume } =
+    usePlayer()
+
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/85 backdrop-blur-xl">
+      <div className="mx-auto grid h-20 max-w-6xl grid-cols-[1fr_auto] items-center gap-4 px-4 md:grid-cols-[1fr_2fr_1fr]">
+        {/* 곡 정보 */}
+        <div className="flex min-w-0 items-center gap-3">
+          {current ? (
+            <>
+              <CoverArt hue={current.coverHue} className="size-12" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{current.title}</p>
+                <p className="truncate text-xs text-muted-foreground">{current.artist.name}</p>
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">듣고 싶은 곡을 골라보세요</p>
+          )}
+        </div>
+
+        {/* 재생 컨트롤 */}
+        <div className="flex flex-col items-center gap-1">
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={prev}
+              disabled={!current}
+              aria-label="이전 곡"
+              className="hidden sm:inline-flex"
+            >
+              <SkipBack className="fill-current" />
+            </Button>
+            <Button
+              size="icon-lg"
+              className="rounded-full"
+              onClick={toggle}
+              disabled={!current}
+              aria-label={isPlaying ? "일시정지" : "재생"}
+            >
+              {isPlaying ? (
+                <Pause className="fill-current" />
+              ) : (
+                <Play className="translate-x-px fill-current" />
+              )}
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={next}
+              disabled={!current}
+              aria-label="다음 곡"
+              className="hidden sm:inline-flex"
+            >
+              <SkipForward className="fill-current" />
+            </Button>
+          </div>
+          <div className="hidden w-full items-center gap-2 md:flex">
+            <span className="w-10 text-right text-[11px] text-muted-foreground tabular-nums">
+              {formatDuration(position)}
+            </span>
+            <Slider
+              aria-label="재생 위치"
+              value={[position]}
+              max={current?.durationSec ?? 1}
+              step={1}
+              disabled={!current}
+              onValueChange={(v) => seek(first(v))}
+            />
+            <span className="w-10 text-[11px] text-muted-foreground tabular-nums">
+              {formatDuration(current?.durationSec ?? 0)}
+            </span>
+          </div>
+        </div>
+
+        {/* 볼륨 */}
+        <div className="hidden items-center justify-end gap-2 md:flex">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setVolume(volume > 0 ? 0 : 0.8)}
+            aria-label={volume > 0 ? "음소거" : "음소거 해제"}
+          >
+            {volume > 0 ? <Volume2 /> : <VolumeX />}
+          </Button>
+          <Slider
+            aria-label="볼륨"
+            className="w-28"
+            value={[volume * 100]}
+            max={100}
+            step={1}
+            onValueChange={(v) => setVolume(first(v) / 100)}
+          />
+        </div>
+      </div>
+
+      {/* 모바일용 얇은 진행 바 */}
+      {current && (
+        <div className="absolute inset-x-0 top-0 h-0.5 bg-muted md:hidden">
+          <div
+            className="h-full bg-primary"
+            style={{ width: `${(position / current.durationSec) * 100}%` }}
+          />
+        </div>
+      )}
+    </div>
+  )
+}

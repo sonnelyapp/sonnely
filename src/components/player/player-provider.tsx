@@ -1,0 +1,200 @@
+"use client"
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
+
+import type { Track } from "@/lib/types"
+
+type PlayerContextValue = {
+  current: Track | null
+  isPlaying: boolean
+  /** 현재 재생 위치 (초) */
+  position: number
+  volume: number
+  /** 곡을 재생해요. 이미 재생 중인 곡이면 일시정지/재생을 전환해요 */
+  play: (track: Track, queue?: Track[]) => void
+  toggle: () => void
+  next: () => void
+  prev: () => void
+  seek: (sec: number) => void
+  setVolume: (volume: number) => void
+}
+
+const PlayerContext = createContext<PlayerContextValue | null>(null)
+
+const TICK_MS = 250
+
+/**
+ * 페이지를 이동해도 끊기지 않는 전역 플레이어.
+ * 곡에 audioUrl이 있으면 실제로 재생하고, 없으면(목업) 진행 바만 움직여요.
+ */
+export function PlayerProvider({ children }: { children: React.ReactNode }) {
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const [queue, setQueue] = useState<Track[]>([])
+  const [current, setCurrent] = useState<Track | null>(null)
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [position, setPosition] = useState(0)
+  const [volume, setVolumeState] = useState(0.8)
+  const positionRef = useRef(0)
+
+  const startTrack = useCallback((track: Track) => {
+    positionRef.current = 0
+    setCurrent(track)
+    setPosition(0)
+    setIsPlaying(true)
+  }, [])
+
+  const next = useCallback(() => {
+    if (!current) return
+    const index = queue.findIndex((t) => t.id === current.id)
+    const following = index >= 0 ? queue[index + 1] : undefined
+    if (following) {
+      startTrack(following)
+    } else {
+      setIsPlaying(false)
+      setPosition(0)
+    }
+  }, [current, queue, startTrack])
+
+  const prev = useCallback(() => {
+    if (!current) return
+    // 3초 이상 들었으면 처음으로, 아니면 이전 곡으로
+    if (position > 3) {
+      setPosition(0)
+      if (audioRef.current && current.audioUrl) audioRef.current.currentTime = 0
+      return
+    }
+    const index = queue.findIndex((t) => t.id === current.id)
+    const previous = index > 0 ? queue[index - 1] : undefined
+    if (previous) startTrack(previous)
+    else setPosition(0)
+  }, [current, position, queue, startTrack])
+
+  const play = useCallback(
+    (track: Track, newQueue?: Track[]) => {
+      if (current?.id === track.id) {
+        setIsPlaying((p) => !p)
+        return
+      }
+      setQueue(newQueue ?? [track])
+      startTrack(track)
+    },
+    [current, startTrack]
+  )
+
+  const toggle = useCallback(() => {
+    if (current) setIsPlaying((p) => !p)
+  }, [current])
+
+  const seek = useCallback(
+    (sec: number) => {
+      if (!current) return
+      const clamped = Math.min(Math.max(sec, 0), current.durationSec)
+      setPosition(clamped)
+      if (audioRef.current && current.audioUrl) audioRef.current.currentTime = clamped
+    },
+    [current]
+  )
+
+  const setVolume = useCallback((v: number) => {
+    setVolumeState(Math.min(Math.max(v, 0), 1))
+  }, [])
+
+  // 곡이 끝났을 때 최신 next를 부르기 위한 참조
+  const nextRef = useRef(next)
+  useEffect(() => {
+    nextRef.current = next
+  }, [next])
+
+  // 실제 오디오 요소는 브라우저에서 한 번만 만들어요
+  useEffect(() => {
+    const audio = new Audio()
+    audio.preload = "metadata"
+    const onTime = () => setPosition(audio.currentTime)
+    const onEnded = () => nextRef.current()
+    audio.addEventListener("timeupdate", onTime)
+    audio.addEventListener("ended", onEnded)
+    audioRef.current = audio
+    return () => {
+      audio.pause()
+      audio.removeEventListener("timeupdate", onTime)
+      audio.removeEventListener("ended", onEnded)
+      audioRef.current = null
+    }
+  }, [])
+
+  // 곡이 바뀌면 음원 주소 교체
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio) return
+    if (current?.audioUrl) {
+      audio.src = current.audioUrl
+    } else {
+      audio.removeAttribute("src")
+      audio.load()
+    }
+  }, [current])
+
+  // 재생/일시정지 반영
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio || !current?.audioUrl) return
+    if (isPlaying) audio.play().catch(() => setIsPlaying(false))
+    else audio.pause()
+  }, [isPlaying, current])
+
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.volume = volume
+  }, [volume])
+
+  useEffect(() => {
+    positionRef.current = position
+  }, [position])
+
+  // 목업 곡: 음원이 없으니 진행 바만 움직여요
+  useEffect(() => {
+    if (!isPlaying || !current || current.audioUrl) return
+    const id = window.setInterval(() => {
+      const nextPos = positionRef.current + TICK_MS / 1000
+      if (nextPos >= current.durationSec) {
+        positionRef.current = current.durationSec
+        nextRef.current()
+      } else {
+        positionRef.current = nextPos
+        setPosition(nextPos)
+      }
+    }, TICK_MS)
+    return () => window.clearInterval(id)
+  }, [isPlaying, current])
+
+  const value = useMemo<PlayerContextValue>(
+    () => ({
+      current,
+      isPlaying,
+      position,
+      volume,
+      play,
+      toggle,
+      next,
+      prev,
+      seek,
+      setVolume,
+    }),
+    [current, isPlaying, position, volume, play, toggle, next, prev, seek, setVolume]
+  )
+
+  return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>
+}
+
+export function usePlayer(): PlayerContextValue {
+  const ctx = useContext(PlayerContext)
+  if (!ctx) throw new Error("usePlayer는 PlayerProvider 안에서만 쓸 수 있어요")
+  return ctx
+}

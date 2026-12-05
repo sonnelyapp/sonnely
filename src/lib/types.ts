@@ -27,7 +27,12 @@ export type Track = {
   createdAt: string
   /** 실제 음원 주소. 없으면 플레이어가 재생을 흉내만 내요 (목업 단계) */
   audioUrl?: string
+  /** 커버 이미지 주소. 없으면 그라데이션으로 보여줘요 */
+  coverUrl?: string
   /** 커버 이미지가 없을 때 그라데이션 색을 정하는 값 (0~360) */
   coverHue: number
+  description?: string
+  /** 파형 막대 높이 (0~1) */
+  waveform?: number[]
   stats: TrackStats
 }

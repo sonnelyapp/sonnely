@@ -152,11 +152,10 @@ create table public.chart_entries (
   rank integer not null check (rank > 0),
   track_id uuid not null references public.tracks (id) on delete cascade,
   score double precision not null,
-  computed_at timestamptz not null default now()
+  computed_at timestamptz not null default now(),
+  -- 차트 종류·장르·순위마다 1곡. genre가 null(전체)인 것끼리도 겹치지 않게 해요
+  unique nulls not distinct (kind, genre, rank)
 );
-
-create unique index chart_entries_slot_idx
-  on public.chart_entries (kind, coalesce(genre::text, 'all'), rank);
 
 -- ───────────────────────────────────────────
 -- 접근 규칙 (RLS)

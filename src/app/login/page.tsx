@@ -1,7 +1,8 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
-import { Repeat2 } from "lucide-react"
 
+import { AuthShell, FormDivider, FormMessage } from "@/components/auth/auth-shell"
+import { EmailLoginForm } from "@/components/auth/email-forms"
 import { isSupabaseConfigured } from "@/lib/supabase/config"
 import { signInWithProvider } from "./actions"
 
@@ -13,48 +14,44 @@ const KAKAO_LOGIN_ENABLED = false
 const ERROR_MESSAGES: Record<string, string> = {
   not_configured: "아직 로그인 서버가 연결되지 않았어요.",
   oauth: "로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.",
-  callback: "로그인을 마무리하지 못했어요. 다시 시도해 주세요.",
+  callback:
+    "로그인을 마무리하지 못했어요. 링크가 만료됐거나, 요청한 브라우저와 다른 곳에서 열었을 수 있어요. 다시 시도해 주세요.",
   provider: "지원하지 않는 로그인 방식이에요.",
 }
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
-    <div className="mx-auto flex max-w-sm flex-col items-center gap-8 px-4 py-20">
-      <div className="flex flex-col items-center gap-3 text-center">
-        <span className="flex size-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
-          <Repeat2 className="size-6" strokeWidth={2.5} />
-        </span>
-        <h1 className="text-2xl font-bold">loop 시작하기</h1>
-        <p className="text-sm text-muted-foreground">
-          로그인하면 곡을 올리고, 좋아요와 댓글로 아티스트를 응원할 수 있어요.
-        </p>
-      </div>
-
-      <Suspense>
-        <LoginError searchParams={searchParams} />
-      </Suspense>
-
+    <AuthShell
+      title="loop 시작하기"
+      description="로그인하면 곡을 올리고, 좋아요와 댓글로 아티스트를 응원할 수 있어요."
+    >
       {!isSupabaseConfigured && (
         <p className="w-full rounded-lg border border-dashed px-4 py-3 text-center text-sm text-muted-foreground">
           로그인 서버(Supabase)를 연결하면 버튼이 켜져요.
         </p>
       )}
+      {/* ?error=, ?next= 는 요청마다 달라서 따로 불러와요 */}
+      <Suspense fallback={<div className="h-96 w-full animate-pulse rounded-xl bg-muted/40" />}>
+        <LoginForms searchParams={searchParams} />
+      </Suspense>
+    </AuthShell>
+  )
+}
+
+async function LoginForms({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
+  const { error, next: nextParam } = await searchParams
+  const message = typeof error === "string" ? ERROR_MESSAGES[error] : undefined
+  const next =
+    typeof nextParam === "string" && nextParam.startsWith("/") && !nextParam.startsWith("//")
+      ? nextParam
+      : "/"
+
+  return (
+    <div className="flex w-full flex-col gap-6">
+      <FormMessage error={message} />
 
       <form action={signInWithProvider} className="flex w-full flex-col gap-3">
-        <Suspense>
-          <NextPathInput searchParams={searchParams} />
-        </Suspense>
-        {/* 카카오 로그인은 Supabase에 카카오 설정을 마친 뒤 KAKAO_LOGIN_ENABLED를 true로 바꾸면 켜져요 */}
-        <button
-          type="submit"
-          name="provider"
-          value="kakao"
-          disabled={!isSupabaseConfigured || !KAKAO_LOGIN_ENABLED}
-          className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[#FEE500] text-[15px] font-semibold text-black/85 transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-40"
-        >
-          <KakaoIcon />
-          {KAKAO_LOGIN_ENABLED ? "카카오로 계속하기" : "카카오 로그인 준비 중"}
-        </button>
+        <input type="hidden" name="next" value={next} />
         <button
           type="submit"
           name="provider"
@@ -65,33 +62,26 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           <GoogleIcon />
           Google로 계속하기
         </button>
+        {/* 카카오 로그인은 Supabase에 카카오 설정을 마친 뒤 KAKAO_LOGIN_ENABLED를 true로 바꾸면 보여요 */}
+        {KAKAO_LOGIN_ENABLED && (
+          <button
+            type="submit"
+            name="provider"
+            value="kakao"
+            disabled={!isSupabaseConfigured}
+            className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[#FEE500] text-[15px] font-semibold text-black/85 transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-40"
+          >
+            <KakaoIcon />
+            카카오로 계속하기
+          </button>
+        )}
       </form>
+
+      <FormDivider label="또는 이메일로" />
+
+      <EmailLoginForm next={next} />
     </div>
   )
-}
-
-async function LoginError({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
-  const { error } = await searchParams
-  const message = typeof error === "string" ? ERROR_MESSAGES[error] : undefined
-  if (!message) return null
-  return (
-    <p
-      role="alert"
-      className="w-full rounded-lg bg-destructive/15 px-4 py-3 text-center text-sm text-destructive"
-    >
-      {message}
-    </p>
-  )
-}
-
-/** 로그인 후 원래 보던 페이지로 돌아가도록 ?next= 값을 폼에 실어 보내요 */
-async function NextPathInput({
-  searchParams,
-}: {
-  searchParams: PageProps<"/login">["searchParams"]
-}) {
-  const { next } = await searchParams
-  return <input type="hidden" name="next" value={typeof next === "string" ? next : "/"} />
 }
 
 function KakaoIcon() {

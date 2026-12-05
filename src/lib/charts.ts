@@ -42,6 +42,17 @@ export function getRisingChart(
     .toSorted((a, b) => score(b) - score(a))
 }
 
+/** 홈 화면에 필요한 차트를 한 번에 불러와요. 나중에 DB 조회로 바뀌는 자리 */
+export async function getHomeCharts(genre?: GenreId) {
+  const now = Date.now()
+  return {
+    now,
+    rising: getRisingChart(genre, MOCK_TRACKS, now).slice(0, 6),
+    ranking: getRankingChart(genre).slice(0, 10),
+    latest: getLatestChart(genre).slice(0, 10),
+  }
+}
+
 /** 랭크: 최근 7일 반응 점수 순 (주간 종합) */
 export function getRankingChart(genre?: GenreId, tracks: Track[] = MOCK_TRACKS): Track[] {
   return byGenre(tracks, genre).toSorted((a, b) => engagementScore(b) - engagementScore(a))

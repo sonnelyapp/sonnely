@@ -1,7 +1,9 @@
+import { Suspense } from "react"
 import Link from "next/link"
 import { Repeat2, Upload } from "lucide-react"
 
 import { buttonVariants } from "@/components/ui/button"
+import { UserMenu, UserMenuSkeleton } from "@/components/user-menu"
 import { cn } from "@/lib/utils"
 
 export function SiteHeader() {
@@ -20,9 +22,10 @@ export function SiteHeader() {
             <Upload />
             업로드
           </Link>
-          <Link href="/login" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-            로그인
-          </Link>
+          {/* 로그인 상태는 요청(쿠키)마다 달라서 따로 불러와요 */}
+          <Suspense fallback={<UserMenuSkeleton />}>
+            <UserMenu />
+          </Suspense>
         </nav>
       </div>
     </header>

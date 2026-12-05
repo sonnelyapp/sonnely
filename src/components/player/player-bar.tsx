@@ -24,7 +24,7 @@ export function PlayerBar() {
         <div className="flex min-w-0 items-center gap-3">
           {current ? (
             <>
-              <CoverArt hue={current.coverHue} className="size-12" />
+              <CoverArt hue={current.coverHue} src={current.coverUrl} className="size-12" />
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{current.title}</p>
                 <p className="truncate text-xs text-muted-foreground">{current.artist.name}</p>

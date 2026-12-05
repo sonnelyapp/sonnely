@@ -1,11 +1,12 @@
 /**
  * 차트 계산 규칙.
- * 지금은 목업 데이터로 계산하고, 나중에는 같은 규칙을 DB 예약 작업으로 옮겨요.
+ * 지금은 요청 때 최근 곡을 불러와 서버에서 계산하고, 곡이 많아지면 DB 예약 작업으로 옮겨요.
  */
 import { io } from "next/cache"
 
 import type { GenreId } from "./genres"
 import { getMockTracks } from "./mock-data"
+import { fetchRecentTracks } from "./tracks"
 import type { Track } from "./types"
 
 const HOUR = 3_600_000
@@ -45,12 +46,13 @@ export function getRankingChart(tracks: Track[], genre?: GenreId): Track[] {
   return byGenre(tracks, genre).toSorted((a, b) => engagementScore(b) - engagementScore(a))
 }
 
-/** 홈 화면에 필요한 차트를 한 번에 불러와요. 나중에 DB 조회로 바뀌는 자리 */
+/** 홈 화면에 필요한 차트를 한 번에 불러와요 */
 export async function getHomeCharts(genre?: GenreId) {
   // 현재 시각은 요청마다 달라서, 미리 만들어 두지 않고 요청 때 계산해요
   await io()
   const now = Date.now()
-  const tracks = getMockTracks(now)
+  // Supabase가 연결되지 않은 개발 환경에서만 목업 곡을 보여줘요
+  const tracks = (await fetchRecentTracks()) ?? getMockTracks(now)
   return {
     now,
     rising: getRisingChart(tracks, now, genre).slice(0, 6),

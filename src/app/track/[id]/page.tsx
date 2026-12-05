@@ -1,0 +1,127 @@
+import { cache, Suspense } from "react"
+import type { Metadata } from "next"
+import { io } from "next/cache"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { Heart, Repeat2 } from "lucide-react"
+
+import { CoverArt } from "@/components/cover-art"
+import { TrackPlayer } from "@/components/track/track-player"
+import { TrackRow } from "@/components/track/track-row"
+import { Badge } from "@/components/ui/badge"
+import { formatCount, timeAgo } from "@/lib/format"
+import { genreLabel } from "@/lib/genres"
+import { fetchArtistTracks, fetchTrack } from "@/lib/tracks"
+
+// 메타데이터와 본문이 같은 요청에서 곡을 한 번만 불러오게 해요
+const getTrack = cache(fetchTrack)
+
+export async function generateMetadata({ params }: PageProps<"/track/[id]">): Promise<Metadata> {
+  const { id } = await params
+  const track = await getTrack(id)
+  if (!track) return { title: "곡을 찾을 수 없어요" }
+  return {
+    title: `${track.title} - ${track.artist.name}`,
+    description: track.description ?? `${track.artist.name}의 ${genreLabel(track.genre)} 곡`,
+  }
+}
+
+export default function TrackPage({ params }: PageProps<"/track/[id]">) {
+  return (
+    <div className="mx-auto flex max-w-4xl flex-col gap-10 px-4 py-10">
+      <Suspense fallback={<TrackSkeleton />}>
+        {params.then(({ id }) => (
+          <TrackDetail id={id} />
+        ))}
+      </Suspense>
+    </div>
+  )
+}
+
+async function loadTrackPage(id: string) {
+  const track = await getTrack(id)
+  if (!track) return null
+  const others = track.artist.id ? await fetchArtistTracks(track.artist.id, track.id) : []
+  await io()
+  return { track, others, now: Date.now() }
+}
+
+async function TrackDetail({ id }: { id: string }) {
+  const data = await loadTrackPage(id)
+  if (!data) notFound()
+  const { track, others, now } = data
+
+  return (
+    <>
+      <section className="flex flex-col gap-8 sm:flex-row sm:items-end">
+        <CoverArt
+          hue={track.coverHue}
+          src={track.coverUrl}
+          className="w-full rounded-xl shadow-2xl sm:w-60"
+        />
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <Badge variant="secondary">{genreLabel(track.genre)}</Badge>
+            <span>{timeAgo(track.createdAt, now)} 업로드</span>
+          </div>
+          <h1 className="text-3xl font-extrabold tracking-tight break-words sm:text-4xl">
+            {track.title}
+          </h1>
+          <p className="text-lg font-semibold text-muted-foreground">{track.artist.name}</p>
+          <div className="flex gap-4 text-sm text-muted-foreground tabular-nums">
+            <span className="flex items-center gap-1.5">
+              <Repeat2 className="size-4" aria-hidden />
+              루프 {formatCount(track.stats.loops)}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Heart className="size-4" aria-hidden />
+              좋아요 {formatCount(track.stats.likes)}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <TrackPlayer track={track} queue={[track, ...others]} />
+
+      {track.description && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-bold">소개</h2>
+          <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
+            {track.description}
+          </p>
+        </section>
+      )}
+
+      {others.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-bold">{track.artist.name}의 다른 곡</h2>
+          <ul className="flex flex-col">
+            {others.map((t) => (
+              <TrackRow key={t.id} track={t} queue={others} meta={timeAgo(t.createdAt, now)} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
+        ← 차트로 돌아가기
+      </Link>
+    </>
+  )
+}
+
+function TrackSkeleton() {
+  return (
+    <div className="flex flex-col gap-10" aria-busy="true" aria-label="곡 불러오는 중">
+      <div className="flex flex-col gap-8 sm:flex-row sm:items-end">
+        <div className="aspect-square w-full animate-pulse rounded-xl bg-muted sm:w-60" />
+        <div className="flex flex-1 flex-col gap-3">
+          <div className="h-5 w-32 animate-pulse rounded bg-muted" />
+          <div className="h-10 w-2/3 animate-pulse rounded bg-muted" />
+          <div className="h-6 w-40 animate-pulse rounded bg-muted" />
+        </div>
+      </div>
+      <div className="h-16 animate-pulse rounded-lg bg-muted" />
+    </div>
+  )
+}

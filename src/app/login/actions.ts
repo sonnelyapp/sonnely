@@ -5,7 +5,8 @@ import { redirect } from "next/navigation"
 import { siteUrl } from "@/lib/supabase/config"
 import { createClient } from "@/lib/supabase/server"
 
-const PROVIDERS = ["kakao", "google"] as const
+// 카카오는 Supabase 설정을 마치면 다시 추가해요 (로그인 페이지의 KAKAO_LOGIN_ENABLED도 함께)
+const PROVIDERS = ["google"] as const
 type Provider = (typeof PROVIDERS)[number]
 
 function isProvider(value: unknown): value is Provider {

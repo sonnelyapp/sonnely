@@ -7,6 +7,9 @@ import { signInWithProvider } from "./actions"
 
 export const metadata: Metadata = { title: "로그인" }
 
+/** 카카오 로그인 사용 여부. Supabase에 카카오를 연결하기 전까지는 꺼둬요 */
+const KAKAO_LOGIN_ENABLED = false
+
 const ERROR_MESSAGES: Record<string, string> = {
   not_configured: "아직 로그인 서버가 연결되지 않았어요.",
   oauth: "로그인을 시작하지 못했어요. 잠시 후 다시 시도해 주세요.",
@@ -41,15 +44,16 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
         <Suspense>
           <NextPathInput searchParams={searchParams} />
         </Suspense>
+        {/* 카카오 로그인은 Supabase에 카카오 설정을 마친 뒤 KAKAO_LOGIN_ENABLED를 true로 바꾸면 켜져요 */}
         <button
           type="submit"
           name="provider"
           value="kakao"
-          disabled={!isSupabaseConfigured}
+          disabled={!isSupabaseConfigured || !KAKAO_LOGIN_ENABLED}
           className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[#FEE500] text-[15px] font-semibold text-black/85 transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-40"
         >
           <KakaoIcon />
-          카카오로 계속하기
+          {KAKAO_LOGIN_ENABLED ? "카카오로 계속하기" : "카카오 로그인 준비 중"}
         </button>
         <button
           type="submit"

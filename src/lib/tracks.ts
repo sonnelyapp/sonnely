@@ -1,0 +1,130 @@
+import "server-only"
+
+import type { GenreId } from "./genres"
+import { publicMediaUrl } from "./media"
+import { createClient } from "./supabase/server"
+import type { Track } from "./types"
+
+type TrackRow = {
+  id: string
+  title: string
+  description: string | null
+  genre: GenreId
+  duration_sec: number
+  created_at: string
+  audio_key: string
+  cover_key: string | null
+  cover_hue: number
+  waveform: number[] | null
+  artist: { id: string; handle: string; display_name: string } | null
+}
+
+type StatsRow = {
+  track_id: string
+  loops: number
+  likes: number
+  unique_listeners_7d: number
+  completes_7d: number
+  likes_7d: number
+}
+
+const TRACK_COLUMNS = `
+  id, title, description, genre, duration_sec, created_at,
+  audio_key, cover_key, cover_hue, waveform,
+  artist:profiles!tracks_artist_id_fkey ( id, handle, display_name )
+`
+
+type Client = NonNullable<Awaited<ReturnType<typeof createClient>>>
+
+async function attachStats(supabase: Client, rows: TrackRow[]): Promise<Track[]> {
+  if (rows.length === 0) return []
+  const { data: stats } = await supabase.rpc("track_stats", {
+    p_track_ids: rows.map((r) => r.id),
+  })
+  const byId = new Map((stats as StatsRow[] | null)?.map((s) => [s.track_id, s]))
+
+  return rows.map((row) => {
+    const s = byId.get(row.id)
+    return {
+      id: row.id,
+      title: row.title,
+      description: row.description ?? undefined,
+      artist: {
+        id: row.artist?.id ?? "",
+        handle: row.artist?.handle ?? "",
+        name: row.artist?.display_name ?? "알 수 없음",
+      },
+      genre: row.genre,
+      durationSec: row.duration_sec,
+      createdAt: row.created_at,
+      audioUrl: publicMediaUrl(row.audio_key),
+      coverUrl: publicMediaUrl(row.cover_key),
+      coverHue: row.cover_hue,
+      waveform: row.waveform ?? undefined,
+      stats: {
+        loops: Number(s?.loops ?? 0),
+        likes: Number(s?.likes ?? 0),
+        uniqueListeners7d: Number(s?.unique_listeners_7d ?? 0),
+        completes7d: Number(s?.completes_7d ?? 0),
+        likes7d: Number(s?.likes_7d ?? 0),
+      },
+    }
+  })
+}
+
+/**
+ * 차트 계산에 쓸 최근 곡들. 초기에는 곡 수가 적어서 최근 30일 곡을 한 번에 불러와
+ * 서버에서 순위를 계산해요. 곡이 많아지면 chart_entries 예약 계산으로 바꿔요.
+ * Supabase가 설정되지 않았으면 null.
+ */
+export async function fetchRecentTracks(limit = 500): Promise<Track[] | null> {
+  const supabase = await createClient()
+  if (!supabase) return null
+
+  const since = new Date(Date.now() - 30 * 24 * 3_600_000).toISOString()
+  const { data, error } = await supabase
+    .from("tracks")
+    .select(TRACK_COLUMNS)
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(limit)
+
+  if (error) {
+    console.error("[tracks] fetchRecentTracks", error.message)
+    return []
+  }
+  return attachStats(supabase, data as unknown as TrackRow[])
+}
+
+export async function fetchTrack(id: string): Promise<Track | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null
+  const supabase = await createClient()
+  if (!supabase) return null
+
+  const { data, error } = await supabase
+    .from("tracks")
+    .select(TRACK_COLUMNS)
+    .eq("id", id)
+    .maybeSingle()
+
+  if (error || !data) return null
+  const [track] = await attachStats(supabase, [data as unknown as TrackRow])
+  return track ?? null
+}
+
+/** 같은 아티스트의 다른 곡 */
+export async function fetchArtistTracks(artistId: string, excludeId?: string): Promise<Track[]> {
+  const supabase = await createClient()
+  if (!supabase) return []
+
+  let query = supabase
+    .from("tracks")
+    .select(TRACK_COLUMNS)
+    .eq("artist_id", artistId)
+    .order("created_at", { ascending: false })
+    .limit(10)
+  if (excludeId) query = query.neq("id", excludeId)
+
+  const { data } = await query
+  return attachStats(supabase, (data ?? []) as unknown as TrackRow[])
+}

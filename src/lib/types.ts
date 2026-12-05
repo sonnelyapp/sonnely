@@ -1,0 +1,33 @@
+import type { GenreId } from "./genres"
+
+export type Artist = {
+  id: string
+  name: string
+  handle: string
+}
+
+/** 차트 점수 계산에 쓰는 최근 7일 반응 지표 */
+export type TrackStats = {
+  /** 누적 루프 수 (같은 사람은 곡당 하루 1회만 인정) */
+  loops: number
+  likes: number
+  uniqueListeners7d: number
+  /** 끝까지 들은 횟수 */
+  completes7d: number
+  likes7d: number
+}
+
+export type Track = {
+  id: string
+  title: string
+  artist: Artist
+  genre: GenreId
+  durationSec: number
+  /** ISO 문자열 */
+  createdAt: string
+  /** 실제 음원 주소. 없으면 플레이어가 재생을 흉내만 내요 (목업 단계) */
+  audioUrl?: string
+  /** 커버 이미지가 없을 때 그라데이션 색을 정하는 값 (0~360) */
+  coverHue: number
+  stats: TrackStats
+}

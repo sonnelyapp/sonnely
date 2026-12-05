@@ -64,9 +64,9 @@ function seededRandom(seed: number) {
   }
 }
 
-function buildTracks(): Track[] {
+/** now 기준으로 업로드 시각을 정해서 목업 곡 목록을 만들어요 */
+export function getMockTracks(now: number): Track[] {
   const rand = seededRandom(20261205)
-  const now = Date.now()
 
   return TITLES.map((title, i) => {
     // 최근 곡이 많도록: 절반은 7일 이내, 나머지는 최대 60일 전
@@ -94,5 +94,3 @@ function buildTracks(): Track[] {
     }
   })
 }
-
-export const MOCK_TRACKS: Track[] = buildTracks()

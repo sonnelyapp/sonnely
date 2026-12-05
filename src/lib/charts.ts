@@ -2,8 +2,10 @@
  * 차트 계산 규칙.
  * 지금은 목업 데이터로 계산하고, 나중에는 같은 규칙을 DB 예약 작업으로 옮겨요.
  */
+import { io } from "next/cache"
+
 import type { GenreId } from "./genres"
-import { MOCK_TRACKS } from "./mock-data"
+import { getMockTracks } from "./mock-data"
 import type { Track } from "./types"
 
 const HOUR = 3_600_000
@@ -24,36 +26,35 @@ function byGenre(tracks: Track[], genre?: GenreId): Track[] {
 }
 
 /** 최신곡: 올라온 순서대로. 누구에게나 첫 기회 */
-export function getLatestChart(genre?: GenreId, tracks: Track[] = MOCK_TRACKS): Track[] {
+export function getLatestChart(tracks: Track[], genre?: GenreId): Track[] {
   return byGenre(tracks, genre).toSorted(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   )
 }
 
 /** 급상승: 7일 이내 곡 중 나이에 비해 반응이 빠른 곡. 오래될수록 점수가 줄어요 */
-export function getRisingChart(
-  genre?: GenreId,
-  tracks: Track[] = MOCK_TRACKS,
-  now: number = Date.now()
-): Track[] {
+export function getRisingChart(tracks: Track[], now: number, genre?: GenreId): Track[] {
   const score = (t: Track) => engagementScore(t) / Math.pow(ageHours(t, now) + 2, 1.2)
   return byGenre(tracks, genre)
     .filter((t) => ageHours(t, now) <= RISING_WINDOW_HOURS)
     .toSorted((a, b) => score(b) - score(a))
 }
 
-/** 홈 화면에 필요한 차트를 한 번에 불러와요. 나중에 DB 조회로 바뀌는 자리 */
-export async function getHomeCharts(genre?: GenreId) {
-  const now = Date.now()
-  return {
-    now,
-    rising: getRisingChart(genre, MOCK_TRACKS, now).slice(0, 6),
-    ranking: getRankingChart(genre).slice(0, 10),
-    latest: getLatestChart(genre).slice(0, 10),
-  }
+/** 랭크: 최근 7일 반응 점수 순 (주간 종합) */
+export function getRankingChart(tracks: Track[], genre?: GenreId): Track[] {
+  return byGenre(tracks, genre).toSorted((a, b) => engagementScore(b) - engagementScore(a))
 }
 
-/** 랭크: 최근 7일 반응 점수 순 (주간 종합) */
-export function getRankingChart(genre?: GenreId, tracks: Track[] = MOCK_TRACKS): Track[] {
-  return byGenre(tracks, genre).toSorted((a, b) => engagementScore(b) - engagementScore(a))
+/** 홈 화면에 필요한 차트를 한 번에 불러와요. 나중에 DB 조회로 바뀌는 자리 */
+export async function getHomeCharts(genre?: GenreId) {
+  // 현재 시각은 요청마다 달라서, 미리 만들어 두지 않고 요청 때 계산해요
+  await io()
+  const now = Date.now()
+  const tracks = getMockTracks(now)
+  return {
+    now,
+    rising: getRisingChart(tracks, now, genre).slice(0, 6),
+    ranking: getRankingChart(tracks, genre).slice(0, 10),
+    latest: getLatestChart(tracks, genre).slice(0, 10),
+  }
 }

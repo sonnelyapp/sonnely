@@ -1,6 +1,7 @@
 import "server-only"
 
 import { createServerClient } from "@supabase/ssr"
+import { io } from "next/cache"
 import { cookies } from "next/headers"
 
 import { isSupabaseConfigured, supabaseKey, supabaseUrl } from "./config"
@@ -13,6 +14,8 @@ import { isSupabaseConfigured, supabaseKey, supabaseUrl } from "./config"
 export async function createClient() {
   if (!isSupabaseConfigured) return null
   const cookieStore = await cookies()
+  // Supabase 클라이언트는 만들 때 현재 시각을 읽어서, 요청 시점에만 실행되게 해요
+  await io()
 
   return createServerClient(supabaseUrl, supabaseKey, {
     cookies: {

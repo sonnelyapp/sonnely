@@ -31,7 +31,19 @@ Supabase **Authentication → URL Configuration**
 - Redirect URLs에 추가: `http://localhost:3000/auth/callback`
 - 나중에 배포하면 실제 도메인 주소도 같은 방식으로 추가해요.
 
-## 5. 카카오 로그인
+## 4-1. 이메일 회원가입
+
+Supabase는 이메일 로그인이 기본으로 켜져 있어서 따로 설정할 건 없어요.
+
+- **Authentication → Sign In / Providers → Email**에서 **Confirm email**이 켜져 있으면, 가입 후 인증 메일의 링크를 눌러야 로그인할 수 있어요.
+- **Supabase 기본 메일 발송은 테스트용이에요.** 보낼 수 있는 양이 아주 적고, Supabase 조직 멤버의 이메일로만 보내질 수 있어요.
+  실제로 다른 사람이 가입하게 하려면 **Authentication → Emails → SMTP Settings**에서 메일 발송 서비스(예: Resend)를 연결해야 해요.
+- 인증 메일 링크는 **가입한 브라우저에서 열어야** 해요. 다른 기기에서 열면 로그인이 마무리되지 않아요.
+
+## 5. 카카오 로그인 (보류 중)
+
+> 지금은 구글 + 이메일만 써요. 카카오를 켤 때는 아래 설정 후
+> `src/app/login/page.tsx`의 `KAKAO_LOGIN_ENABLED`를 `true`로, `src/app/login/actions.ts`의 `PROVIDERS`에 `"kakao"`를 추가해요.
 
 1. [developers.kakao.com](https://developers.kakao.com) → **내 애플리케이션 → 애플리케이션 추가하기** (앱 이름: loop)
 2. **앱 키**에서 **REST API 키**를 복사해요. → Supabase의 Client ID

@@ -22,7 +22,10 @@ export async function UserMenu() {
     <div className="flex items-center gap-1">
       <span className="flex items-center gap-2 px-1.5" title={`@${user.handle}`}>
         <Avatar className="size-7">
-          {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
+          {/* 구글 프로필 사진은 다른 사이트에서 불러올 때 referrer를 보내면 막힐 수 있어요 */}
+          {user.avatarUrl && (
+            <AvatarImage src={user.avatarUrl} alt="" referrerPolicy="no-referrer" />
+          )}
           <AvatarFallback className="text-xs">{user.displayName.slice(0, 1)}</AvatarFallback>
         </Avatar>
         <span className="hidden max-w-28 truncate text-sm font-medium sm:inline">

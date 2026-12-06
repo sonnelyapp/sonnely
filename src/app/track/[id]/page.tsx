@@ -77,6 +77,14 @@ async function TrackDetail({ id }: { id: string }) {
 
   return (
     <>
+      {/* 숨겨진 곡은 올린 본인과 운영자만 볼 수 있어요 */}
+      {track.hidden && (
+        <p role="status" className="rounded-xl bg-destructive/15 px-4 py-3 text-sm text-destructive">
+          {isMine
+            ? "신고가 확인돼 숨겨진 곡이에요. 나만 볼 수 있고 차트에도 나오지 않아요. 이의가 있으면 이용약관의 문의 이메일로 알려 주세요."
+            : "숨겨진 곡이에요. 운영자라서 보이는 거예요."}
+        </p>
+      )}
       <section className="flex flex-col gap-8 sm:flex-row sm:items-end">
         <CoverArt
           hue={track.coverHue}

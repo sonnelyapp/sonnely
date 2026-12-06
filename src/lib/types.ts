@@ -34,5 +34,7 @@ export type Track = {
   description?: string
   /** 파형 막대 높이 (0~1) */
   waveform?: number[]
+  /** 신고로 숨겨진 곡 (올린 본인에게만 보여요) */
+  hidden?: boolean
   stats: TrackStats
 }

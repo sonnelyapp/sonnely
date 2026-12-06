@@ -16,6 +16,7 @@ type TrackRow = {
   cover_key: string | null
   cover_hue: number
   waveform: number[] | null
+  is_hidden: boolean
   artist: { id: string; handle: string; display_name: string } | null
 }
 
@@ -30,7 +31,7 @@ type StatsRow = {
 
 const TRACK_COLUMNS = `
   id, title, description, genre, duration_sec, created_at,
-  audio_key, cover_key, cover_hue, waveform,
+  audio_key, cover_key, cover_hue, waveform, is_hidden,
   artist:profiles!tracks_artist_id_fkey ( id, handle, display_name )
 `
 
@@ -61,6 +62,7 @@ async function attachStats(supabase: Client, rows: TrackRow[]): Promise<Track[]>
       coverUrl: publicMediaUrl(row.cover_key),
       coverHue: row.cover_hue,
       waveform: row.waveform ?? undefined,
+      hidden: row.is_hidden,
       stats: {
         loops: Number(s?.loops ?? 0),
         likes: Number(s?.likes ?? 0),

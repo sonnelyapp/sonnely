@@ -127,7 +127,7 @@ export default function TermsPage() {
 
       <Clause title="제9조 (탈퇴)">
         <p>
-          회원은 언제든 <Contact />로 탈퇴를 요청할 수 있으며, 운영자는 지체 없이 처리합니다.
+          회원은 언제든 프로필 수정 화면의 &ldquo;회원 탈퇴&rdquo;에서 바로 탈퇴할 수 있습니다.
           탈퇴하면 회원이 올린 곡과 댓글, 좋아요가 함께 지워지고 되돌릴 수 없습니다.
         </p>
       </Clause>

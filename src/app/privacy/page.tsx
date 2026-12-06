@@ -38,8 +38,11 @@ export default function PrivacyPage() {
               </tr>
               <tr>
                 <td className="whitespace-nowrap">Google 로그인</td>
-                <td>Google 계정의 이메일, 이름, 프로필 사진 주소</td>
-                <td>회원 식별, 로그인, 프로필 기본값 설정</td>
+                <td>
+                  Google 계정의 이메일, 이름, 프로필 사진 주소 (이름과 사진은 로그인 서버에만 보관되며
+                  공개 프로필에 쓰지 않습니다)
+                </td>
+                <td>회원 식별, 로그인</td>
               </tr>
               <tr>
                 <td className="whitespace-nowrap">프로필</td>
@@ -70,7 +73,10 @@ export default function PrivacyPage() {
 
       <Clause title="2. 보유 기간과 파기">
         <Items>
-          <li>개인정보는 회원 탈퇴 시 지체 없이 파기합니다.</li>
+          <li>
+            개인정보는 회원 탈퇴 시 지체 없이 파기합니다. 다른 회원의 곡에 남은 재생 기록은 누구의
+            기록인지 알 수 없도록 바꾼 뒤 그 곡의 루프 수 집계에만 남깁니다.
+          </li>
           <li>
             회원이 곡을 지우면 음원·커버 파일과 그 곡의 루프 수, 좋아요, 댓글, 재생 기록이 함께
             지워집니다. 댓글은 회원이 직접 지울 수 있습니다.
@@ -148,8 +154,10 @@ export default function PrivacyPage() {
           <li>곡: 곡 페이지의 &ldquo;곡 관리&rdquo;에서 고치거나 지울 수 있습니다.</li>
           <li>댓글: 내 댓글의 삭제 버튼으로 지울 수 있습니다.</li>
           <li>
-            그 밖의 열람·삭제 요청과 회원 탈퇴: <Contact />로 요청하면 지체 없이 처리하고 결과를
-            알려드립니다.
+            회원 탈퇴: 프로필 수정 화면 맨 아래의 &ldquo;회원 탈퇴&rdquo;에서 바로 할 수 있습니다.
+          </li>
+          <li>
+            그 밖의 열람·삭제 요청: <Contact />로 요청하면 지체 없이 처리하고 결과를 알려드립니다.
           </li>
         </Items>
         <p>

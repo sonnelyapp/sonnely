@@ -77,6 +77,7 @@ async function TrackDetail({ id }: { id: string }) {
 
   return (
     <>
+      <CoverBackdrop hue={track.coverHue} src={track.coverUrl} />
       {/* 숨겨진 곡은 올린 본인과 운영자만 볼 수 있어요 */}
       {track.hidden && (
         <p role="status" className="rounded-xl bg-destructive/15 px-4 py-3 text-sm text-destructive">
@@ -164,6 +165,28 @@ async function TrackDetail({ id }: { id: string }) {
         {!isMine && <ReportButton trackId={track.id} loggedIn={like.loggedIn} />}
       </div>
     </>
+  )
+}
+
+/** 페이지 위쪽에 커버 색이 은은하게 번지는 배경 */
+function CoverBackdrop({ hue, src }: { hue: number; src?: string }) {
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_30%,transparent)]"
+    >
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- 흐리게 깔리는 장식이라 최적화가 필요 없어요
+        <img src={src} alt="" className="size-full scale-125 object-cover opacity-30 blur-3xl" />
+      ) : (
+        <div
+          className="size-full"
+          style={{
+            background: `radial-gradient(ellipse 70% 80% at 50% 0%, oklch(0.55 0.16 ${hue} / 0.5), transparent)`,
+          }}
+        />
+      )}
+    </div>
   )
 }
 

@@ -8,7 +8,11 @@ export function GenreFilter({ active }: { active?: GenreId }) {
   const items = [{ id: undefined, label: "전체" }, ...GENRES]
 
   return (
-    <nav aria-label="장르 필터" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none]">
+    <nav
+      aria-label="장르 필터"
+      // 좁은 화면에서는 오른쪽 끝을 흐리게 해서 옆으로 더 넘길 수 있다는 걸 보여줘요
+      className="-mx-4 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,black_85%,transparent)] [scrollbar-width:none] lg:[mask-image:none]"
+    >
       <ul className="flex w-max gap-2">
         {items.map((genre) => {
           const selected = genre.id === active

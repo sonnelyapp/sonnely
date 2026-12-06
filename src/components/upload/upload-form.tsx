@@ -218,7 +218,7 @@ export function UploadForm() {
             <label
               htmlFor={`${ids}-cover`}
               className={cn(
-                "flex aspect-square w-full cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border border-dashed text-center transition-colors hover:border-primary/60 hover:bg-muted/30 sm:w-[180px]",
+                "flex aspect-square w-40 cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border border-dashed text-center transition-colors hover:border-primary/60 hover:bg-muted/30 sm:w-[180px]",
                 busy && "pointer-events-none opacity-60"
               )}
             >
@@ -249,7 +249,7 @@ export function UploadForm() {
                 type="button"
                 onClick={removeCover}
                 aria-label="커버 지우기"
-                className="absolute top-2 right-2 rounded-full bg-black/60 p-1 text-white hover:bg-black/80 sm:right-auto sm:left-[148px]"
+                className="absolute top-2 left-[128px] rounded-full bg-black/60 p-1 text-white hover:bg-black/80 sm:left-[148px]"
               >
                 <X className="size-4" />
               </button>

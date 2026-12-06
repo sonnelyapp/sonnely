@@ -2,6 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import { AvatarPicker } from "@/components/profile/avatar-picker"
 import { ProfileForm } from "@/components/profile/profile-form"
 import { buttonVariants } from "@/components/ui/button"
 import { fetchMyProfile } from "@/lib/profiles"
@@ -32,10 +33,13 @@ async function ProfileGate() {
     )
   }
   return (
-    <ProfileForm
-      displayName={profile.displayName}
-      handle={profile.handle}
-      bio={profile.bio ?? ""}
-    />
+    <div className="flex flex-col gap-8">
+      <AvatarPicker avatarUrl={profile.avatarUrl} name={profile.displayName} />
+      <ProfileForm
+        displayName={profile.displayName}
+        handle={profile.handle}
+        bio={profile.bio ?? ""}
+      />
+    </div>
   )
 }

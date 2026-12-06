@@ -1,7 +1,7 @@
 /** 업로드 허가 주소로 파일을 올려요. 진행률을 보려고 fetch 대신 XMLHttpRequest를 써요 */
 export function putFile(
   url: string,
-  file: File,
+  file: Blob,
   contentType: string,
   onProgress: (ratio: number) => void = () => {}
 ): Promise<void> {

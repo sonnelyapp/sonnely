@@ -1,6 +1,11 @@
 import "server-only"
 
-import { HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3"
+import {
+  DeleteObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3"
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner"
 
 /**
@@ -52,4 +57,17 @@ export async function getObjectInfo(
   } catch {
     return null
   }
+}
+
+/** 파일 지우기. 이미 없거나 실패해도 곡 삭제는 계속 진행해요 (남은 파일은 나중에 정리) */
+export async function deleteObjects(keys: (string | null | undefined)[]): Promise<void> {
+  await Promise.all(
+    keys
+      .filter((k): k is string => !!k)
+      .map((key) =>
+        getClient()
+          .send(new DeleteObjectCommand({ Bucket: bucket, Key: key }))
+          .catch((err: unknown) => console.error("[r2] deleteObject", key, err))
+      )
+  )
 }

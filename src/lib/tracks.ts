@@ -112,6 +112,23 @@ export async function fetchTrack(id: string): Promise<Track | null> {
   return track ?? null
 }
 
+/** 지금 사용자가 이 곡에 좋아요를 눌렀는지. 로그인 안 했으면 loggedIn: false */
+export async function fetchLikeState(trackId: string): Promise<{ loggedIn: boolean; liked: boolean }> {
+  const supabase = await createClient()
+  if (!supabase) return { loggedIn: false, liked: false }
+
+  const { data } = await supabase.auth.getClaims()
+  const userId = data?.claims?.sub
+  if (!userId) return { loggedIn: false, liked: false }
+
+  const { count } = await supabase
+    .from("likes")
+    .select("track_id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("track_id", trackId)
+  return { loggedIn: true, liked: (count ?? 0) > 0 }
+}
+
 /** 같은 아티스트의 다른 곡 */
 export async function fetchArtistTracks(artistId: string, excludeId?: string): Promise<Track[]> {
   const supabase = await createClient()

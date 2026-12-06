@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { Geist_Mono } from "next/font/google"
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css"
 import "./globals.css"
@@ -32,9 +32,17 @@ export const metadata: Metadata = {
   },
 }
 
+// 휴대폰 브라우저 위쪽 막대 색을 화면 바탕색과 맞춰요
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fafbfc" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0b0b" },
+  ],
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`dark ${geistMono.variable} h-full antialiased`}>
+    <html lang="ko" className={`${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <PlayerProvider>
           <SiteHeader />

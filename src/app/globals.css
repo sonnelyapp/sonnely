@@ -2,7 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* 휴대폰·컴퓨터 설정(밝은/어두운 모드)을 그대로 따라가요 */
+@custom-variant dark (@media (prefers-color-scheme: dark));
 
 @theme inline {
   --color-background: var(--background);
@@ -49,30 +50,36 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  color-scheme: light dark;
+
+  /*
+   * Loop 테마: 밝은 모드는 하얀 바탕, 어두운 모드는 검정 바탕.
+   * 포인트 색은 초록 하나. 디자인을 바꿀 때는 이 변수들만 고치면 전체에 반영돼요.
+   */
+  --background: oklch(0.985 0.002 250);
+  --foreground: oklch(0.2 0.008 265);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.2 0.008 265);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.2 0.008 265);
+  --primary: oklch(0.64 0.16 152);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.955 0.004 250);
+  --secondary-foreground: oklch(0.2 0.008 265);
+  --muted: oklch(0.955 0.004 250);
+  --muted-foreground: oklch(0.55 0.012 260);
+  --accent: oklch(0.94 0.005 250);
+  --accent-foreground: oklch(0.2 0.008 265);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --border: oklch(0.92 0.004 250);
+  --input: oklch(0.89 0.005 250);
+  --ring: oklch(0.64 0.16 152 / 60%);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
+  --radius: 0.75rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -83,42 +90,35 @@
   --sidebar-ring: oklch(0.708 0 0);
 }
 
-/*
- * Loop 기본 테마: 어두운 배경 + 라임 포인트 컬러 하나.
- * 디자인을 바꿀 때는 이 변수들만 수정하면 전체에 반영돼요.
- */
-.dark {
-  --background: oklch(0.14 0.006 265);
-  --foreground: oklch(0.97 0.003 265);
-  --card: oklch(0.18 0.007 265);
-  --card-foreground: oklch(0.97 0.003 265);
-  --popover: oklch(0.2 0.007 265);
-  --popover-foreground: oklch(0.97 0.003 265);
-  --primary: oklch(0.9 0.2 125);
-  --primary-foreground: oklch(0.2 0.04 125);
-  --secondary: oklch(0.24 0.008 265);
-  --secondary-foreground: oklch(0.97 0.003 265);
-  --muted: oklch(0.24 0.008 265);
-  --muted-foreground: oklch(0.68 0.01 265);
-  --accent: oklch(0.26 0.01 265);
-  --accent-foreground: oklch(0.97 0.003 265);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.9 0.2 125 / 60%);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.13 0 0);
+    --foreground: oklch(0.97 0 0);
+    --card: oklch(0.18 0 0);
+    --card-foreground: oklch(0.97 0 0);
+    --popover: oklch(0.2 0 0);
+    --popover-foreground: oklch(0.97 0 0);
+    --primary: oklch(0.78 0.18 152);
+    --primary-foreground: oklch(0.16 0.02 152);
+    --secondary: oklch(0.23 0 0);
+    --secondary-foreground: oklch(0.97 0 0);
+    --muted: oklch(0.23 0 0);
+    --muted-foreground: oklch(0.7 0 0);
+    --accent: oklch(0.26 0 0);
+    --accent-foreground: oklch(0.97 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 9%);
+    --input: oklch(1 0 0 / 14%);
+    --ring: oklch(0.78 0.18 152 / 60%);
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.556 0 0);
+  }
 }
 
 @layer base {

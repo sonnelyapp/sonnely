@@ -1,6 +1,8 @@
 import { Suspense } from "react"
 import Link from "next/link"
-import { Repeat2, Search, Upload } from "lucide-react"
+import { Search, Upload } from "lucide-react"
+
+import { Logo } from "@/components/logo"
 
 import { SearchBox } from "@/components/search-box"
 import { buttonVariants } from "@/components/ui/button"
@@ -10,12 +12,9 @@ import { cn } from "@/lib/utils"
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
-        <Link href="/" className="flex items-center gap-2" aria-label="Loop 홈">
-          <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Repeat2 className="size-4" strokeWidth={2.5} />
-          </span>
-          <span className="text-lg font-extrabold tracking-tight">loop</span>
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
+        <Link href="/" aria-label="Loop 홈">
+          <Logo />
         </Link>
 
         <SearchBox className="hidden max-w-xs flex-1 sm:block" />
@@ -29,9 +28,12 @@ export function SiteHeader() {
           >
             <Search />
           </Link>
-          <Link href="/upload" className={cn(buttonVariants({ size: "sm" }), "gap-1.5")}>
+          <Link
+            href="/upload"
+            className={cn(buttonVariants({ size: "sm" }), "gap-1.5 rounded-full px-3.5 font-semibold")}
+          >
             <Upload />
-            업로드
+            곡 올리기
           </Link>
           {/* 로그인 상태는 요청(쿠키)마다 달라서 따로 불러와요 */}
           <Suspense fallback={<UserMenuSkeleton />}>

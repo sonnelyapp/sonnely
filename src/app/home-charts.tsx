@@ -1,7 +1,6 @@
 import Link from "next/link"
-import { Clock, Trophy, TrendingUp } from "lucide-react"
-
 import { GenreFilter } from "@/components/genre-filter"
+import { SectionHeader } from "@/components/section-header"
 import { RisingCard } from "@/components/track/rising-card"
 import { TrackRow } from "@/components/track/track-row"
 import { getHomeCharts } from "@/lib/charts"
@@ -10,17 +9,14 @@ import { type GenreId, genreLabel, isGenreId } from "@/lib/genres"
 
 const SECTIONS = {
   rising: {
-    icon: <TrendingUp className="size-5" />,
     title: "급상승",
     description: "올라온 지 7일 이내, 반응이 빠르게 오르는 곡",
   },
   ranking: {
-    icon: <Trophy className="size-5" />,
     title: "랭크",
     description: "최근 7일 반응 점수 기준 주간 순위",
   },
   latest: {
-    icon: <Clock className="size-5" />,
     title: "최신곡",
     description: "방금 올라온 곡부터. 누구에게나 첫 무대",
   },
@@ -42,7 +38,8 @@ export async function HomeCharts({
       <section className="flex flex-col gap-3">
         <SectionHeader {...SECTIONS.rising} />
         {rising.length > 0 ? (
-          <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-6">
+          // 좁은 화면에서는 옆으로 넘기는 한 줄, 넓은 화면에서는 6칸
+          <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-6 lg:overflow-visible lg:px-0">
             {rising.map((track, i) => (
               <RisingCard
                 key={track.id}
@@ -105,9 +102,9 @@ export function HomeChartsSkeleton() {
       </div>
       <section className="flex flex-col gap-3">
         <SectionHeader {...SECTIONS.rising} />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="flex gap-3 overflow-hidden lg:grid lg:grid-cols-6">
           {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="aspect-square animate-pulse rounded-lg bg-muted" />
+            <div key={i} className="aspect-[4/5] w-40 shrink-0 animate-pulse rounded-xl bg-muted lg:w-auto" />
           ))}
         </div>
       </section>
@@ -121,26 +118,6 @@ export function HomeChartsSkeleton() {
           </section>
         ))}
       </div>
-    </div>
-  )
-}
-
-function SectionHeader({
-  icon,
-  title,
-  description,
-}: {
-  icon: React.ReactNode
-  title: string
-  description: string
-}) {
-  return (
-    <div className="flex items-baseline gap-3">
-      <h2 className="flex items-center gap-2 self-center text-xl font-bold">
-        <span className="text-primary">{icon}</span>
-        {title}
-      </h2>
-      <p className="truncate text-sm text-muted-foreground">{description}</p>
     </div>
   )
 }

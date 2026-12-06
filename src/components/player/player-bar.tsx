@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
@@ -12,114 +13,116 @@ function first(value: number | readonly number[]): number {
   return typeof value === "number" ? value : (value[0] ?? 0)
 }
 
-/** 화면 하단에 고정된 플레이어 */
+/** 화면 하단에 고정된 플레이어. 곡을 처음 재생하면 아래에서 올라와요 */
 export function PlayerBar() {
   const { current, isPlaying, position, volume, toggle, next, prev, seek, setVolume } =
     usePlayer()
 
+  if (!current) return null
+
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/85 backdrop-blur-xl">
-      <div className="mx-auto grid h-20 max-w-6xl grid-cols-[1fr_auto] items-center gap-4 px-4 md:grid-cols-[1fr_2fr_1fr]">
-        {/* 곡 정보 */}
-        <div className="flex min-w-0 items-center gap-3">
-          {current ? (
-            <>
-              <CoverArt hue={current.coverHue} src={current.coverUrl} className="size-12" />
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{current.title}</p>
-                <p className="truncate text-xs text-muted-foreground">{current.artist.name}</p>
-              </div>
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">듣고 싶은 곡을 골라보세요</p>
-          )}
-        </div>
-
-        {/* 재생 컨트롤 */}
-        <div className="flex flex-col items-center gap-1">
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={prev}
-              disabled={!current}
-              aria-label="이전 곡"
-              className="hidden sm:inline-flex"
-            >
-              <SkipBack className="fill-current" />
-            </Button>
-            <Button
-              size="icon-lg"
-              className="rounded-full"
-              onClick={toggle}
-              disabled={!current}
-              aria-label={isPlaying ? "일시정지" : "재생"}
-            >
-              {isPlaying ? (
-                <Pause className="fill-current" />
-              ) : (
-                <Play className="translate-x-px fill-current" />
-              )}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={next}
-              disabled={!current}
-              aria-label="다음 곡"
-              className="hidden sm:inline-flex"
-            >
-              <SkipForward className="fill-current" />
-            </Button>
-          </div>
-          <div className="hidden w-full items-center gap-2 md:flex">
-            <span className="w-10 text-right text-[11px] text-muted-foreground tabular-nums">
-              {formatDuration(position)}
-            </span>
-            <Slider
-              aria-label="재생 위치"
-              value={[position]}
-              max={current?.durationSec ?? 1}
-              step={1}
-              disabled={!current}
-              onValueChange={(v) => seek(first(v))}
-            />
-            <span className="w-10 text-[11px] text-muted-foreground tabular-nums">
-              {formatDuration(current?.durationSec ?? 0)}
-            </span>
-          </div>
-        </div>
-
-        {/* 볼륨 */}
-        <div className="hidden items-center justify-end gap-2 md:flex">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setVolume(volume > 0 ? 0 : 0.8)}
-            aria-label={volume > 0 ? "음소거" : "음소거 해제"}
+    <>
+      {/* 플레이어 높이만큼 페이지 아래에 자리를 만들어서 마지막 내용이 가리지 않게 해요 */}
+      <div className="h-20" aria-hidden />
+      <div className="fixed inset-x-0 bottom-0 z-40 animate-in border-t bg-card/90 backdrop-blur-xl duration-300 slide-in-from-bottom">
+        <div className="mx-auto grid h-20 max-w-6xl grid-cols-[1fr_auto] items-center gap-4 px-4 md:grid-cols-[1fr_2fr_1fr]">
+          {/* 곡 정보 */}
+          <Link
+            href={`/track/${current.id}`}
+            className="flex min-w-0 items-center gap-3 rounded-lg"
+            title="곡 페이지로"
           >
-            {volume > 0 ? <Volume2 /> : <VolumeX />}
-          </Button>
-          <Slider
-            aria-label="볼륨"
-            className="w-28"
-            value={[volume * 100]}
-            max={100}
-            step={1}
-            onValueChange={(v) => setVolume(first(v) / 100)}
-          />
-        </div>
-      </div>
+            <CoverArt hue={current.coverHue} src={current.coverUrl} className="size-12" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">{current.title}</p>
+              <p className="truncate text-xs text-muted-foreground">{current.artist.name}</p>
+            </div>
+          </Link>
 
-      {/* 모바일용 얇은 진행 바 */}
-      {current && (
+          {/* 재생 컨트롤 */}
+          <div className="flex flex-col items-center gap-1">
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={prev}
+                disabled={!current}
+                aria-label="이전 곡"
+                className="hidden sm:inline-flex"
+              >
+                <SkipBack className="fill-current" />
+              </Button>
+              <Button
+                size="icon-lg"
+                className="rounded-full bg-foreground text-background hover:bg-foreground/85"
+                onClick={toggle}
+                disabled={!current}
+                aria-label={isPlaying ? "일시정지" : "재생"}
+              >
+                {isPlaying ? (
+                  <Pause className="fill-current" />
+                ) : (
+                  <Play className="translate-x-px fill-current" />
+                )}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={next}
+                disabled={!current}
+                aria-label="다음 곡"
+                className="hidden sm:inline-flex"
+              >
+                <SkipForward className="fill-current" />
+              </Button>
+            </div>
+            <div className="hidden w-full items-center gap-2 md:flex">
+              <span className="w-10 text-right text-[11px] text-muted-foreground tabular-nums">
+                {formatDuration(position)}
+              </span>
+              <Slider
+                aria-label="재생 위치"
+                value={[position]}
+                max={current?.durationSec ?? 1}
+                step={1}
+                disabled={!current}
+                onValueChange={(v) => seek(first(v))}
+              />
+              <span className="w-10 text-[11px] text-muted-foreground tabular-nums">
+                {formatDuration(current?.durationSec ?? 0)}
+              </span>
+            </div>
+          </div>
+
+          {/* 볼륨 */}
+          <div className="hidden items-center justify-end gap-2 md:flex">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setVolume(volume > 0 ? 0 : 0.8)}
+              aria-label={volume > 0 ? "음소거" : "음소거 해제"}
+            >
+              {volume > 0 ? <Volume2 /> : <VolumeX />}
+            </Button>
+            <Slider
+              aria-label="볼륨"
+              className="w-28"
+              value={[volume * 100]}
+              max={100}
+              step={1}
+              onValueChange={(v) => setVolume(first(v) / 100)}
+            />
+          </div>
+        </div>
+
+        {/* 모바일용 얇은 진행 바 */}
         <div className="absolute inset-x-0 top-0 h-0.5 bg-muted md:hidden">
           <div
             className="h-full bg-primary"
             style={{ width: `${(position / current.durationSec) * 100}%` }}
           />
         </div>
-      )}
-    </div>
+      </div>
+    </>
   )
 }

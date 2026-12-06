@@ -6,17 +6,21 @@ import { notFound } from "next/navigation"
 import { Repeat2, Settings2 } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
+import { FollowButton } from "@/components/profile/follow-button"
 import { CommentSection } from "@/components/track/comment-section"
 import { LikeButton } from "@/components/track/like-button"
 import { ReportButton } from "@/components/track/report-button"
 import { TrackPlayer } from "@/components/track/track-player"
 import { TrackRow } from "@/components/track/track-row"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { fetchComments } from "@/lib/comments"
+import { fetchFollowInfo, type FollowInfo } from "@/lib/follows"
 import { formatCount, timeAgo } from "@/lib/format"
 import { genreLabel } from "@/lib/genres"
 import { fetchArtistTracks, fetchLikeState, fetchTrack } from "@/lib/tracks"
+import type { Artist } from "@/lib/types"
 
 // 메타데이터와 본문이 같은 요청에서 곡을 한 번만 불러오게 해요
 const getTrack = cache(fetchTrack)
@@ -58,25 +62,27 @@ export default function TrackPage({ params }: PageProps<"/track/[id]">) {
 async function loadTrackPage(id: string) {
   const track = await getTrack(id)
   if (!track) return null
-  const [others, like, comments] = await Promise.all([
+  const [others, like, comments, follow] = await Promise.all([
     track.artist.id
       ? fetchArtistTracks(track.artist.id, { excludeId: track.id })
       : Promise.resolve([]),
     fetchLikeState(track.id),
     fetchComments(track.id),
+    track.artist.id ? fetchFollowInfo(track.artist.id) : Promise.resolve(null),
   ])
   await io()
-  return { track, others, like, comments, now: Date.now() }
+  return { track, others, like, comments, follow, now: Date.now() }
 }
 
 async function TrackDetail({ id }: { id: string }) {
   const data = await loadTrackPage(id)
   if (!data) notFound()
-  const { track, others, like, comments, now } = data
+  const { track, others, like, comments, follow, now } = data
   const isMine = like.userId !== null && like.userId === track.artist.id
 
   return (
     <>
+      <CoverBackdrop hue={track.coverHue} src={track.coverUrl} />
       {/* 숨겨진 곡은 올린 본인과 운영자만 볼 수 있어요 */}
       {track.hidden && (
         <p role="status" className="rounded-xl bg-destructive/15 px-4 py-3 text-sm text-destructive">
@@ -85,11 +91,11 @@ async function TrackDetail({ id }: { id: string }) {
             : "숨겨진 곡이에요. 운영자라서 보이는 거예요."}
         </p>
       )}
-      <section className="flex flex-col gap-8 sm:flex-row sm:items-end">
+      <section className="flex flex-col gap-6 sm:flex-row sm:items-end sm:gap-8">
         <CoverArt
           hue={track.coverHue}
           src={track.coverUrl}
-          className="w-full rounded-xl shadow-2xl sm:w-60"
+          className="mx-auto w-full max-w-sm rounded-2xl shadow-2xl shadow-black/25 sm:mx-0 sm:w-64"
         />
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -130,6 +136,10 @@ async function TrackDetail({ id }: { id: string }) {
 
       <TrackPlayer track={track} queue={[track, ...others]} />
 
+      {follow && (
+        <ArtistCard artist={track.artist} follow={follow} isMine={isMine} />
+      )}
+
       {track.description && (
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-bold">소개</h2>
@@ -167,11 +177,71 @@ async function TrackDetail({ id }: { id: string }) {
   )
 }
 
+/** 곡을 올린 아티스트 카드. 여기서 바로 팔로우할 수 있어요 */
+function ArtistCard({
+  artist,
+  follow,
+  isMine,
+}: {
+  artist: Artist
+  follow: FollowInfo
+  isMine: boolean
+}) {
+  return (
+    <section className="flex items-center gap-4 rounded-2xl border bg-card p-4">
+      <Link href={`/artist/${artist.handle}`} className="flex min-w-0 flex-1 items-center gap-3">
+        <Avatar className="size-12">
+          {artist.avatarUrl && (
+            <AvatarImage src={artist.avatarUrl} alt="" referrerPolicy="no-referrer" />
+          )}
+          <AvatarFallback className="text-base font-bold">{artist.name.slice(0, 1)}</AvatarFallback>
+        </Avatar>
+        <span className="min-w-0">
+          <span className="block truncate font-bold hover:underline">{artist.name}</span>
+          <span className="block text-sm text-muted-foreground tabular-nums">
+            팔로워 {formatCount(follow.followers)}
+          </span>
+        </span>
+      </Link>
+      {!isMine && (
+        <FollowButton
+          artistId={artist.id}
+          handle={artist.handle}
+          following={follow.viewerFollows}
+          loggedIn={follow.viewerId !== null}
+        />
+      )}
+    </section>
+  )
+}
+
+/** 페이지 위쪽에 커버 색이 은은하게 번지는 배경 */
+function CoverBackdrop({ hue, src }: { hue: number; src?: string }) {
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] overflow-hidden [mask-image:linear-gradient(to_bottom,black_30%,transparent)]"
+    >
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- 흐리게 깔리는 장식이라 최적화가 필요 없어요
+        <img src={src} alt="" className="size-full scale-125 object-cover opacity-30 blur-3xl" />
+      ) : (
+        <div
+          className="size-full"
+          style={{
+            background: `radial-gradient(ellipse 70% 80% at 50% 0%, oklch(0.55 0.16 ${hue} / 0.5), transparent)`,
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
 function TrackSkeleton() {
   return (
     <div className="flex flex-col gap-10" aria-busy="true" aria-label="곡 불러오는 중">
       <div className="flex flex-col gap-8 sm:flex-row sm:items-end">
-        <div className="aspect-square w-full animate-pulse rounded-xl bg-muted sm:w-60" />
+        <div className="mx-auto aspect-square w-full max-w-sm animate-pulse rounded-2xl bg-muted sm:mx-0 sm:w-64" />
         <div className="flex flex-1 flex-col gap-3">
           <div className="h-5 w-32 animate-pulse rounded bg-muted" />
           <div className="h-10 w-2/3 animate-pulse rounded bg-muted" />

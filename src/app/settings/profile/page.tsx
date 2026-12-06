@@ -1,0 +1,41 @@
+import { Suspense } from "react"
+import type { Metadata } from "next"
+import Link from "next/link"
+
+import { ProfileForm } from "@/components/profile/profile-form"
+import { buttonVariants } from "@/components/ui/button"
+import { fetchMyProfile } from "@/lib/profiles"
+
+export const metadata: Metadata = { title: "프로필 수정" }
+
+export default function ProfileSettingsPage() {
+  return (
+    <div className="mx-auto flex max-w-md flex-col gap-8 px-4 py-10">
+      <h1 className="text-3xl font-extrabold tracking-tight">프로필 수정</h1>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-muted/40" />}>
+        <ProfileGate />
+      </Suspense>
+    </div>
+  )
+}
+
+async function ProfileGate() {
+  const profile = await fetchMyProfile()
+  if (!profile) {
+    return (
+      <div className="flex flex-col items-center rounded-xl border border-dashed px-6 py-16 text-center text-sm text-muted-foreground">
+        프로필을 고치려면 로그인이 필요해요.
+        <Link href="/login?next=/settings/profile" className={buttonVariants({ className: "mt-4" })}>
+          로그인하기
+        </Link>
+      </div>
+    )
+  }
+  return (
+    <ProfileForm
+      displayName={profile.displayName}
+      handle={profile.handle}
+      bio={profile.bio ?? ""}
+    />
+  )
+}

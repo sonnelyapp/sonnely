@@ -41,19 +41,26 @@ export function RisingCard({
           <PlayOverlay active={active} playing={isPlaying} size="lg" />
         </CoverArt>
       </button>
-      <Link href={`/track/${track.id}`} className="min-w-0 px-0.5">
-        <span
+      <span className="min-w-0 px-0.5">
+        <Link
+          href={`/track/${track.id}`}
           className={cn(
             "block truncate text-sm font-semibold hover:underline",
             active && "text-primary"
           )}
         >
           {track.title}
-        </span>
+        </Link>
         <span className="block truncate text-xs text-muted-foreground">
-          {track.artist.name} · {label}
+          <Link
+            href={`/artist/${track.artist.handle}`}
+            className="hover:text-foreground hover:underline"
+          >
+            {track.artist.name}
+          </Link>{" "}
+          · {label}
         </span>
-      </Link>
+      </span>
     </div>
   )
 }

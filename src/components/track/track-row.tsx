@@ -57,17 +57,23 @@ export function TrackRow({
         </CoverArt>
       </button>
 
-      <Link href={`/track/${track.id}`} className="min-w-0 flex-1">
-        <span
+      <span className="min-w-0 flex-1">
+        <Link
+          href={`/track/${track.id}`}
           className={cn(
             "block truncate text-sm font-semibold hover:underline",
             active && "text-primary"
           )}
         >
           {track.title}
-        </span>
-        <span className="block truncate text-xs text-muted-foreground">{track.artist.name}</span>
-      </Link>
+        </Link>
+        <Link
+          href={`/artist/${track.artist.handle}`}
+          className="block truncate text-xs text-muted-foreground hover:text-foreground hover:underline"
+        >
+          {track.artist.name}
+        </Link>
+      </span>
 
       <Badge variant="secondary" className="hidden sm:inline-flex">
         {genreLabel(track.genre)}

@@ -43,7 +43,7 @@ async function loadTrackPage(id: string) {
   const track = await getTrack(id)
   if (!track) return null
   const [others, like] = await Promise.all([
-    track.artist.id ? fetchArtistTracks(track.artist.id, track.id) : Promise.resolve([]),
+    track.artist.id ? fetchArtistTracks(track.artist.id, { excludeId: track.id }) : Promise.resolve([]),
     fetchLikeState(track.id),
   ])
   await io()
@@ -71,7 +71,12 @@ async function TrackDetail({ id }: { id: string }) {
           <h1 className="text-3xl font-extrabold tracking-tight break-words sm:text-4xl">
             {track.title}
           </h1>
-          <p className="text-lg font-semibold text-muted-foreground">{track.artist.name}</p>
+          <Link
+            href={`/artist/${track.artist.handle}`}
+            className="w-fit text-lg font-semibold text-muted-foreground hover:text-foreground hover:underline"
+          >
+            {track.artist.name}
+          </Link>
           <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground tabular-nums">
             <LikeButton
               trackId={track.id}

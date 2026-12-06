@@ -130,7 +130,10 @@ export async function fetchLikeState(trackId: string): Promise<{ loggedIn: boole
 }
 
 /** 같은 아티스트의 다른 곡 */
-export async function fetchArtistTracks(artistId: string, excludeId?: string): Promise<Track[]> {
+export async function fetchArtistTracks(
+  artistId: string,
+  { excludeId, limit = 10 }: { excludeId?: string; limit?: number } = {}
+): Promise<Track[]> {
   const supabase = await createClient()
   if (!supabase) return []
 
@@ -139,7 +142,7 @@ export async function fetchArtistTracks(artistId: string, excludeId?: string): P
     .select(TRACK_COLUMNS)
     .eq("artist_id", artistId)
     .order("created_at", { ascending: false })
-    .limit(10)
+    .limit(limit)
   if (excludeId) query = query.neq("id", excludeId)
 
   const { data } = await query

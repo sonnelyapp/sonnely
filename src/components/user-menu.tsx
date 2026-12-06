@@ -20,7 +20,11 @@ export async function UserMenu() {
 
   return (
     <div className="flex items-center gap-1">
-      <span className="flex items-center gap-2 px-1.5" title={`@${user.handle}`}>
+      <Link
+        href={`/artist/${user.handle}`}
+        className="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-muted"
+        title="내 프로필"
+      >
         <Avatar className="size-7">
           {/* 구글 프로필 사진은 다른 사이트에서 불러올 때 referrer를 보내면 막힐 수 있어요 */}
           {user.avatarUrl && (
@@ -31,7 +35,7 @@ export async function UserMenu() {
         <span className="hidden max-w-28 truncate text-sm font-medium sm:inline">
           {user.displayName}
         </span>
-      </span>
+      </Link>
       <form action={signOut}>
         <Button type="submit" variant="ghost" size="icon-sm" aria-label="로그아웃">
           <LogOut />

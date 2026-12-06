@@ -6,10 +6,13 @@ import { notFound } from "next/navigation"
 import { Repeat2 } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
+import { CommentSection } from "@/components/track/comment-section"
 import { LikeButton } from "@/components/track/like-button"
+import { ReportButton } from "@/components/track/report-button"
 import { TrackPlayer } from "@/components/track/track-player"
 import { TrackRow } from "@/components/track/track-row"
 import { Badge } from "@/components/ui/badge"
+import { fetchComments } from "@/lib/comments"
 import { formatCount, timeAgo } from "@/lib/format"
 import { genreLabel } from "@/lib/genres"
 import { fetchArtistTracks, fetchLikeState, fetchTrack } from "@/lib/tracks"
@@ -42,18 +45,22 @@ export default function TrackPage({ params }: PageProps<"/track/[id]">) {
 async function loadTrackPage(id: string) {
   const track = await getTrack(id)
   if (!track) return null
-  const [others, like] = await Promise.all([
-    track.artist.id ? fetchArtistTracks(track.artist.id, { excludeId: track.id }) : Promise.resolve([]),
+  const [others, like, comments] = await Promise.all([
+    track.artist.id
+      ? fetchArtistTracks(track.artist.id, { excludeId: track.id })
+      : Promise.resolve([]),
     fetchLikeState(track.id),
+    fetchComments(track.id),
   ])
   await io()
-  return { track, others, like, now: Date.now() }
+  return { track, others, like, comments, now: Date.now() }
 }
 
 async function TrackDetail({ id }: { id: string }) {
   const data = await loadTrackPage(id)
   if (!data) notFound()
-  const { track, others, like, now } = data
+  const { track, others, like, comments, now } = data
+  const isMine = like.userId !== null && like.userId === track.artist.id
 
   return (
     <>
@@ -103,6 +110,13 @@ async function TrackDetail({ id }: { id: string }) {
         </section>
       )}
 
+      <CommentSection
+        trackId={track.id}
+        initialComments={comments}
+        viewerId={like.userId}
+        now={now}
+      />
+
       {others.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-bold">{track.artist.name}의 다른 곡</h2>
@@ -114,9 +128,12 @@ async function TrackDetail({ id }: { id: string }) {
         </section>
       )}
 
-      <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
-        ← 차트로 돌아가기
-      </Link>
+      <div className="flex flex-wrap items-start justify-between gap-4 border-t pt-6">
+        <Link href="/" className="text-sm text-muted-foreground hover:text-foreground">
+          ← 차트로 돌아가기
+        </Link>
+        {!isMine && <ReportButton trackId={track.id} loggedIn={like.loggedIn} />}
+      </div>
     </>
   )
 }

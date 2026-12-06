@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 
 import { AuthShell, FormDivider, FormMessage } from "@/components/auth/auth-shell"
 import { EmailLoginForm } from "@/components/auth/email-forms"
+import { LegalNotice } from "@/components/legal/legal-notice"
 import { isSupabaseConfigured } from "@/lib/supabase/config"
 import { signInWithProvider } from "./actions"
 
@@ -80,6 +81,9 @@ async function LoginForms({ searchParams }: { searchParams: PageProps<"/login">[
       <FormDivider label="또는 이메일로" />
 
       <EmailLoginForm next={next} />
+
+      {/* Google 로그인은 처음이면 그대로 가입돼서, 로그인 화면에도 안내해요 */}
+      <LegalNotice action="계속하면" />
     </div>
   )
 }

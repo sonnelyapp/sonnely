@@ -10,6 +10,7 @@ import {
   updatePassword,
 } from "@/lib/auth/email-actions"
 import { initialAuthFormState, PASSWORD_MIN_LENGTH } from "@/lib/auth/form-state"
+import { LegalNotice } from "@/components/legal/legal-notice"
 import { FormMessage } from "./auth-shell"
 import { FormField, SubmitButton } from "./form-field"
 
@@ -100,6 +101,7 @@ export function SignUpForm() {
         required
       />
       <SubmitButton>가입하기</SubmitButton>
+      <LegalNotice action="가입하면" />
       <p className="text-center text-sm text-muted-foreground">
         이미 계정이 있나요?{" "}
         <Link href="/login" className="font-medium text-primary hover:underline">

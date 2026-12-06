@@ -5,6 +5,7 @@ import "./globals.css"
 
 import { PlayerBar } from "@/components/player/player-bar"
 import { PlayerProvider } from "@/components/player/player-provider"
+import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { siteUrl } from "@/lib/supabase/config"
 
@@ -37,8 +38,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <PlayerProvider>
           <SiteHeader />
-          {/* 하단 플레이어에 가리지 않도록 아래 여백 */}
-          <main className="flex-1 pb-28">{children}</main>
+          <main className="flex-1">{children}</main>
+          <SiteFooter />
           <PlayerBar />
         </PlayerProvider>
       </body>

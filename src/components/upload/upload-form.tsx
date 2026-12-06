@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useId, useRef, useState } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { FileAudio, ImagePlus, Loader2, X } from "lucide-react"
 
@@ -302,7 +303,10 @@ export function UploadForm() {
         <span>
           <span className="font-semibold">직접 만든 곡이에요.</span>
           <span className="block text-muted-foreground">
-            다른 사람의 곡, 허락받지 않은 커버나 샘플은 올릴 수 없어요. 신고되면 숨겨질 수 있어요.
+            다른 사람의 곡, 허락받지 않은 커버나 샘플은 올릴 수 없어요. 신고되면 숨겨질 수 있어요.{" "}
+            <Link href="/terms" target="_blank" className="underline hover:text-foreground">
+              이용약관
+            </Link>
           </span>
         </span>
       </label>

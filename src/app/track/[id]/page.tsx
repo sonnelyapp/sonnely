@@ -24,9 +24,21 @@ export async function generateMetadata({ params }: PageProps<"/track/[id]">): Pr
   const { id } = await params
   const track = await getTrack(id)
   if (!track) return { title: "곡을 찾을 수 없어요" }
+  const title = `${track.title} - ${track.artist.name}`
+  const description = track.description ?? `${track.artist.name}의 ${genreLabel(track.genre)} 곡`
   return {
-    title: `${track.title} - ${track.artist.name}`,
-    description: track.description ?? `${track.artist.name}의 ${genreLabel(track.genre)} 곡`,
+    title,
+    description,
+    // 카카오톡 등에 링크를 붙이면 커버와 제목이 미리보기로 나와요
+    openGraph: {
+      type: "music.song",
+      siteName: "Loop",
+      locale: "ko_KR",
+      title,
+      description,
+      url: `/track/${track.id}`,
+      images: track.coverUrl ? [{ url: track.coverUrl, alt: track.title }] : undefined,
+    },
   }
 }
 

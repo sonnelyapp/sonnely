@@ -6,18 +6,29 @@ import "./globals.css"
 import { PlayerBar } from "@/components/player/player-bar"
 import { PlayerProvider } from "@/components/player/player-provider"
 import { SiteHeader } from "@/components/site-header"
+import { siteUrl } from "@/lib/supabase/config"
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 })
 
+const DESCRIPTION = "누구나 자작곡을 올리고, 최신곡에서 급상승, 랭크까지 올라가는 음악 플랫폼"
+
 export const metadata: Metadata = {
+  // 공유 미리보기(카카오톡, X 등)에 쓰는 이미지·주소의 기준
+  metadataBase: new URL(siteUrl),
   title: {
     default: "Loop — 무명도 차트에 오르는 곳",
     template: "%s | Loop",
   },
-  description: "누구나 자작곡을 올리고, 최신곡에서 급상승, 랭크까지 올라가는 음악 플랫폼",
+  description: DESCRIPTION,
+  openGraph: {
+    siteName: "Loop",
+    locale: "ko_KR",
+    type: "website",
+    description: DESCRIPTION,
+  },
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

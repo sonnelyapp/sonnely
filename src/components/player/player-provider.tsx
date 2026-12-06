@@ -10,7 +10,20 @@ import {
   useState,
 } from "react"
 
+import { type PlayKind, recordPlay } from "@/lib/plays/actions"
 import type { Track } from "@/lib/types"
+
+/** 지금 곡을 실제로 몇 초 들었는지 (건너뛴 구간은 빼요) */
+type ListenState = {
+  trackId: string | null
+  duration: number
+  listened: number
+  last: number
+  sent: Set<PlayKind>
+}
+
+const LISTEN_SECONDS = 30
+const COMPLETE_RATIO = 0.8
 
 type PlayerContextValue = {
   current: Track | null
@@ -43,8 +56,30 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [position, setPosition] = useState(0)
   const [volume, setVolumeState] = useState(0.8)
   const positionRef = useRef(0)
+  const listenRef = useRef<ListenState>({
+    trackId: null,
+    duration: 0,
+    listened: 0,
+    last: 0,
+    sent: new Set(),
+  })
+
+  /** 재생 기록은 곡마다 종류별로 1번만 보내요 (실제 음원이 있는 곡만) */
+  const report = useCallback((kind: PlayKind) => {
+    const s = listenRef.current
+    if (!s.trackId || s.sent.has(kind)) return
+    s.sent.add(kind)
+    void recordPlay(s.trackId, kind)
+  }, [])
 
   const startTrack = useCallback((track: Track) => {
+    listenRef.current = {
+      trackId: track.audioUrl ? track.id : null,
+      duration: track.durationSec,
+      listened: 0,
+      last: 0,
+      sent: new Set(),
+    }
     positionRef.current = 0
     setCurrent(track)
     setPosition(0)
@@ -69,6 +104,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     if (position > 3) {
       setPosition(0)
       if (audioRef.current && current.audioUrl) audioRef.current.currentTime = 0
+      listenRef.current.last = 0
       return
     }
     const index = queue.findIndex((t) => t.id === current.id)
@@ -98,6 +134,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       if (!current) return
       const clamped = Math.min(Math.max(sec, 0), current.durationSec)
       setPosition(clamped)
+      // 건너뛴 구간은 들은 시간에 넣지 않아요
+      listenRef.current.last = clamped
       if (audioRef.current && current.audioUrl) audioRef.current.currentTime = clamped
     },
     [current]
@@ -117,8 +155,22 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const audio = new Audio()
     audio.preload = "metadata"
-    const onTime = () => setPosition(audio.currentTime)
-    const onEnded = () => nextRef.current()
+    const onTime = () => {
+      setPosition(audio.currentTime)
+      const s = listenRef.current
+      const delta = audio.currentTime - s.last
+      s.last = audio.currentTime
+      // 정상 재생이면 한 번에 1초 안쪽으로 흘러요. 그보다 크면 건너뛴 것
+      if (delta > 0 && delta < 1.5) {
+        s.listened += delta
+        if (s.listened >= Math.min(LISTEN_SECONDS, s.duration - 1)) report("listen30")
+      }
+    }
+    const onEnded = () => {
+      const s = listenRef.current
+      if (s.listened >= s.duration * COMPLETE_RATIO) report("complete")
+      nextRef.current()
+    }
     audio.addEventListener("timeupdate", onTime)
     audio.addEventListener("ended", onEnded)
     audioRef.current = audio
@@ -128,7 +180,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       audio.removeEventListener("ended", onEnded)
       audioRef.current = null
     }
-  }, [])
+  }, [report])
 
   // 곡이 바뀌면 음원 주소 교체
   useEffect(() => {
@@ -146,9 +198,15 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const audio = audioRef.current
     if (!audio || !current?.audioUrl) return
-    if (isPlaying) audio.play().catch(() => setIsPlaying(false))
-    else audio.pause()
-  }, [isPlaying, current])
+    if (isPlaying) {
+      audio
+        .play()
+        .then(() => report("start"))
+        .catch(() => setIsPlaying(false))
+    } else {
+      audio.pause()
+    }
+  }, [isPlaying, current, report])
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume

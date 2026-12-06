@@ -153,6 +153,40 @@ export async function searchTracks(query: string, limit = 30): Promise<Track[]> 
   return tracks.sort((a, b) => b.stats.loops - a.stats.loops)
 }
 
+/**
+ * 내가 팔로우한 아티스트들의 최근 30일 새 곡.
+ * 로그인하지 않았거나 팔로우한 사람이 없으면 빈 목록.
+ */
+export async function fetchFollowingTracks(limit = 6): Promise<Track[]> {
+  const supabase = await createClient()
+  if (!supabase) return []
+  const { data: claims } = await supabase.auth.getClaims()
+  const userId = claims?.claims?.sub
+  if (!userId) return []
+
+  const { data: follows } = await supabase
+    .from("follows")
+    .select("following_id")
+    .eq("follower_id", userId)
+    .limit(1000)
+  const artistIds = (follows ?? []).map((f) => f.following_id as string)
+  if (artistIds.length === 0) return []
+
+  const since = new Date(Date.now() - 30 * 24 * 3_600_000).toISOString()
+  const { data, error } = await supabase
+    .from("tracks")
+    .select(TRACK_COLUMNS)
+    .in("artist_id", artistIds)
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(limit)
+  if (error) {
+    console.error("[tracks] fetchFollowingTracks", error.message)
+    return []
+  }
+  return attachStats(supabase, data as unknown as TrackRow[])
+}
+
 /** 같은 아티스트의 다른 곡 */
 export async function fetchArtistTracks(
   artistId: string,

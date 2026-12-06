@@ -5,12 +5,13 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Heart, Pencil, Repeat2, Upload } from "lucide-react"
 
+import { FollowButton } from "@/components/profile/follow-button"
 import { TrackRow } from "@/components/track/track-row"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { buttonVariants } from "@/components/ui/button"
+import { fetchFollowInfo } from "@/lib/follows"
 import { formatCount, timeAgo } from "@/lib/format"
 import { fetchProfileByHandle } from "@/lib/profiles"
-import { getCurrentUser } from "@/lib/supabase/server"
 import { fetchArtistTracks } from "@/lib/tracks"
 
 const getProfile = cache(fetchProfileByHandle)
@@ -42,18 +43,18 @@ export default function ArtistPage({ params }: PageProps<"/artist/[handle]">) {
 async function loadArtistPage(handle: string) {
   const profile = await getProfile(handle)
   if (!profile) return null
-  const [tracks, viewer] = await Promise.all([
+  const [tracks, follow] = await Promise.all([
     fetchArtistTracks(profile.id, { limit: 100 }),
-    getCurrentUser(),
+    fetchFollowInfo(profile.id),
   ])
   await io()
-  return { profile, tracks, isMe: viewer?.id === profile.id, now: Date.now() }
+  return { profile, tracks, follow, isMe: follow.viewerId === profile.id, now: Date.now() }
 }
 
 async function ArtistDetail({ handle }: { handle: string }) {
   const data = await loadArtistPage(handle)
   if (!data) notFound()
-  const { profile, tracks, isMe, now } = data
+  const { profile, tracks, follow, isMe, now } = data
 
   const totalLoops = tracks.reduce((sum, t) => sum + t.stats.loops, 0)
   const totalLikes = tracks.reduce((sum, t) => sum + t.stats.likes, 0)
@@ -77,6 +78,8 @@ async function ArtistDetail({ handle }: { handle: string }) {
           <p className="text-muted-foreground">@{profile.handle}</p>
           <div className="flex flex-wrap justify-center gap-4 text-sm text-muted-foreground tabular-nums sm:justify-start">
             <span>곡 {tracks.length}</span>
+            <span>팔로워 {formatCount(follow.followers)}</span>
+            <span>팔로잉 {formatCount(follow.following)}</span>
             <span className="flex items-center gap-1.5">
               <Repeat2 className="size-4" aria-hidden />
               루프 {formatCount(totalLoops)}
@@ -87,7 +90,7 @@ async function ArtistDetail({ handle }: { handle: string }) {
             </span>
           </div>
         </div>
-        {isMe && (
+        {isMe ? (
           <Link
             href="/settings/profile"
             className={buttonVariants({ variant: "outline", className: "shrink-0" })}
@@ -95,6 +98,13 @@ async function ArtistDetail({ handle }: { handle: string }) {
             <Pencil />
             프로필 수정
           </Link>
+        ) : (
+          <FollowButton
+            artistId={profile.id}
+            handle={profile.handle}
+            following={follow.viewerFollows}
+            loggedIn={follow.viewerId !== null}
+          />
         )}
       </section>
 

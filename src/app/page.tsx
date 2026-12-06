@@ -4,6 +4,7 @@ import { Upload } from "lucide-react"
 
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { FollowingFeed } from "./following-feed"
 import { HomeCharts, HomeChartsSkeleton } from "./home-charts"
 
 export default function HomePage({ searchParams }: PageProps<"/">) {
@@ -23,6 +24,11 @@ export default function HomePage({ searchParams }: PageProps<"/">) {
           <Upload />내 곡 올리기
         </Link>
       </section>
+
+      {/* 팔로잉 새 곡: 로그인한 사람마다 달라요. 없으면 자리를 차지하지 않아요 */}
+      <Suspense fallback={null}>
+        <FollowingFeed />
+      </Suspense>
 
       {/* 차트: 장르 필터(?genre=)에 따라 달라져서 요청마다 그려요 */}
       <Suspense fallback={<HomeChartsSkeleton />}>

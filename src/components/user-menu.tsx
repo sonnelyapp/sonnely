@@ -1,12 +1,17 @@
 import Link from "next/link"
-import { LogOut } from "lucide-react"
+import { LogOut, Pencil, Upload, User } from "lucide-react"
 
 import { signOut } from "@/app/login/actions"
+import { UserMenuPopover } from "@/components/user-menu-popover"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { getCurrentUser } from "@/lib/supabase/server"
 
-/** 헤더 오른쪽: 로그인했으면 프로필과 로그아웃, 아니면 로그인 버튼 */
+const MENU_ID = "user-menu"
+const itemClass =
+  "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm hover:bg-muted [&_svg]:size-4 [&_svg]:text-muted-foreground"
+
+/** 헤더 오른쪽: 로그인했으면 프로필 메뉴, 아니면 로그인 버튼 */
 export async function UserMenu() {
   const user = await getCurrentUser()
 
@@ -19,11 +24,12 @@ export async function UserMenu() {
   }
 
   return (
-    <div className="flex items-center gap-1">
-      <Link
-        href={`/artist/${user.handle}`}
+    <>
+      <button
+        type="button"
+        popoverTarget={MENU_ID}
         className="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-muted"
-        title="내 프로필"
+        aria-label="내 메뉴"
       >
         <Avatar className="size-7">
           {/* 구글 프로필 사진은 다른 사이트에서 불러올 때 referrer를 보내면 막힐 수 있어요 */}
@@ -35,13 +41,33 @@ export async function UserMenu() {
         <span className="hidden max-w-28 truncate text-sm font-medium sm:inline">
           {user.displayName}
         </span>
-      </Link>
-      <form action={signOut}>
-        <Button type="submit" variant="ghost" size="icon-sm" aria-label="로그아웃">
-          <LogOut />
-        </Button>
-      </form>
-    </div>
+      </button>
+
+      <UserMenuPopover id={MENU_ID}>
+        <div className="flex flex-col px-2.5 py-2">
+          <span className="truncate text-sm font-semibold">{user.displayName}</span>
+          <span className="truncate text-xs text-muted-foreground">@{user.handle}</span>
+        </div>
+        <div className="my-1 h-px bg-border" />
+        <Link href={`/artist/${user.handle}`} className={itemClass}>
+          <User />내 프로필
+        </Link>
+        <Link href="/upload" className={itemClass}>
+          <Upload />곡 올리기
+        </Link>
+        <Link href="/settings/profile" className={itemClass}>
+          <Pencil />
+          프로필 수정
+        </Link>
+        <div className="my-1 h-px bg-border" />
+        <form action={signOut}>
+          <button type="submit" className={itemClass}>
+            <LogOut />
+            로그아웃
+          </button>
+        </form>
+      </UserMenuPopover>
+    </>
   )
 }
 

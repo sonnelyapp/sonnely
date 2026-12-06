@@ -4,6 +4,8 @@ export type Artist = {
   id: string
   name: string
   handle: string
+  /** 프로필 사진. 없으면 이름 첫 글자로 보여줘요 */
+  avatarUrl?: string
 }
 
 /** 차트 점수 계산에 쓰는 최근 7일 반응 지표 */

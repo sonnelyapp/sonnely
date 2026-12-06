@@ -33,7 +33,7 @@ export function SearchBox({
         aria-label="곡, 아티스트 검색"
         autoComplete="off"
         className={cn(
-          "h-9 w-full rounded-full border border-input bg-muted/40 pr-4 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+          "h-10 w-full rounded-full border border-transparent bg-muted pr-4 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
           inputClassName
         )}
       />

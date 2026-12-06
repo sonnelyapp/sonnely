@@ -17,7 +17,7 @@ type TrackRow = {
   cover_hue: number
   waveform: number[] | null
   is_hidden: boolean
-  artist: { id: string; handle: string; display_name: string } | null
+  artist: { id: string; handle: string; display_name: string; avatar_url: string | null } | null
 }
 
 type StatsRow = {
@@ -32,7 +32,7 @@ type StatsRow = {
 const TRACK_COLUMNS = `
   id, title, description, genre, duration_sec, created_at,
   audio_key, cover_key, cover_hue, waveform, is_hidden,
-  artist:profiles!tracks_artist_id_fkey ( id, handle, display_name )
+  artist:profiles!tracks_artist_id_fkey ( id, handle, display_name, avatar_url )
 `
 
 type Client = NonNullable<Awaited<ReturnType<typeof createClient>>>
@@ -54,6 +54,7 @@ async function attachStats(supabase: Client, rows: TrackRow[]): Promise<Track[]>
         id: row.artist?.id ?? "",
         handle: row.artist?.handle ?? "",
         name: row.artist?.display_name ?? "알 수 없음",
+        avatarUrl: row.artist?.avatar_url ?? undefined,
       },
       genre: row.genre,
       durationSec: row.duration_sec,

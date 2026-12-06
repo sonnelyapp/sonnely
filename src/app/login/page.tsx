@@ -58,7 +58,7 @@ async function LoginForms({ searchParams }: { searchParams: PageProps<"/login">[
           name="provider"
           value="google"
           disabled={!isSupabaseConfigured}
-          className="flex h-12 items-center justify-center gap-2 rounded-xl bg-white text-[15px] font-semibold text-black/85 transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-40"
+          className="flex h-12 items-center justify-center gap-2 rounded-xl border border-black/10 bg-white text-[15px] font-semibold text-black/85 transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-40"
         >
           <GoogleIcon />
           Google로 계속하기

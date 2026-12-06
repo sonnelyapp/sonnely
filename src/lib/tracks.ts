@@ -129,6 +129,30 @@ export async function fetchLikeState(trackId: string): Promise<{ userId: string 
   return { userId, loggedIn: true, liked: (count ?? 0) > 0 }
 }
 
+/** LIKE 검색에서 %, _ 를 글자 그대로 찾도록 바꿔요 */
+export function likePattern(query: string): string {
+  return `%${query.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+}
+
+/** 제목으로 곡 찾기. 루프 수가 많은 곡부터 */
+export async function searchTracks(query: string, limit = 30): Promise<Track[]> {
+  const supabase = await createClient()
+  if (!supabase) return []
+
+  const { data, error } = await supabase
+    .from("tracks")
+    .select(TRACK_COLUMNS)
+    .ilike("title", likePattern(query))
+    .order("created_at", { ascending: false })
+    .limit(limit)
+  if (error) {
+    console.error("[tracks] searchTracks", error.message)
+    return []
+  }
+  const tracks = await attachStats(supabase, data as unknown as TrackRow[])
+  return tracks.sort((a, b) => b.stats.loops - a.stats.loops)
+}
+
 /** 같은 아티스트의 다른 곡 */
 export async function fetchArtistTracks(
   artistId: string,

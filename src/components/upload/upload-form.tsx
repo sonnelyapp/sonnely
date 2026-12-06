@@ -11,9 +11,11 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { type AudioAnalysis, analyzeAudio, normalizeAudioType } from "@/lib/audio-analysis"
 import { formatDuration } from "@/lib/format"
-import { GENRES, type GenreId } from "@/lib/genres"
+import { GenrePicker } from "@/components/track/genre-picker"
+import type { GenreId } from "@/lib/genres"
 import { AUDIO_MAX_BYTES, COVER_MAX_BYTES, COVER_TYPES, type CoverType } from "@/lib/media"
 import { prepareUpload, publishTrack } from "@/lib/upload/actions"
+import { putFile } from "@/lib/upload/put-file"
 import { cn } from "@/lib/utils"
 
 type Status =
@@ -28,27 +30,6 @@ function formatMB(bytes: number) {
 
 function titleFromFileName(name: string) {
   return name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim().slice(0, 80)
-}
-
-/** 업로드 진행률을 보려고 fetch 대신 XMLHttpRequest를 써요 */
-function putFile(
-  url: string,
-  file: File,
-  contentType: string,
-  onProgress: (ratio: number) => void
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest()
-    xhr.open("PUT", url)
-    xhr.setRequestHeader("Content-Type", contentType)
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) onProgress(e.loaded / e.total)
-    }
-    xhr.onload = () =>
-      xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`HTTP ${xhr.status}`))
-    xhr.onerror = () => reject(new Error("network"))
-    xhr.send(file)
-  })
 }
 
 export function UploadForm() {
@@ -145,7 +126,7 @@ export function UploadForm() {
         setStatus({ step: "uploading", progress: p })
       )
       if (cover && prepared.coverUploadUrl) {
-        await putFile(prepared.coverUploadUrl, cover, cover.type, () => {})
+        await putFile(prepared.coverUploadUrl, cover, cover.type)
       }
 
       setStatus({ step: "publishing" })
@@ -290,32 +271,7 @@ export function UploadForm() {
             />
           </div>
 
-          <fieldset className="flex flex-col gap-2" disabled={busy}>
-            <legend className="mb-2 text-sm font-medium">장르</legend>
-            <div className="flex flex-wrap gap-2">
-              {GENRES.map((g) => (
-                <label
-                  key={g.id}
-                  className={cn(
-                    "inline-flex h-8 cursor-pointer items-center rounded-full border px-3.5 text-sm font-medium transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
-                    genre === g.id
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:border-foreground/30 hover:text-foreground"
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="genre"
-                    value={g.id}
-                    checked={genre === g.id}
-                    onChange={() => setGenre(g.id)}
-                    className="sr-only"
-                  />
-                  {g.label}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <GenrePicker value={genre} onChange={setGenre} disabled={busy} />
 
           <div className="flex flex-col gap-2">
             <Label htmlFor={`${ids}-desc`}>

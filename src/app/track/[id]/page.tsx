@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { io } from "next/cache"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { Repeat2 } from "lucide-react"
+import { Repeat2, Settings2 } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
 import { CommentSection } from "@/components/track/comment-section"
@@ -12,6 +12,7 @@ import { ReportButton } from "@/components/track/report-button"
 import { TrackPlayer } from "@/components/track/track-player"
 import { TrackRow } from "@/components/track/track-row"
 import { Badge } from "@/components/ui/badge"
+import { buttonVariants } from "@/components/ui/button"
 import { fetchComments } from "@/lib/comments"
 import { formatCount, timeAgo } from "@/lib/format"
 import { genreLabel } from "@/lib/genres"
@@ -107,6 +108,14 @@ async function TrackDetail({ id }: { id: string }) {
               <Repeat2 className="size-4" aria-hidden />
               루프 {formatCount(track.stats.loops)}
             </span>
+            {isMine && (
+              <Link
+                href={`/track/${track.id}/edit`}
+                className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-full" })}
+              >
+                <Settings2 />곡 관리
+              </Link>
+            )}
           </div>
         </div>
       </section>

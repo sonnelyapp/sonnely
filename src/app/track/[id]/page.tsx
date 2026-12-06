@@ -3,15 +3,16 @@ import type { Metadata } from "next"
 import { io } from "next/cache"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { Heart, Repeat2 } from "lucide-react"
+import { Repeat2 } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
+import { LikeButton } from "@/components/track/like-button"
 import { TrackPlayer } from "@/components/track/track-player"
 import { TrackRow } from "@/components/track/track-row"
 import { Badge } from "@/components/ui/badge"
 import { formatCount, timeAgo } from "@/lib/format"
 import { genreLabel } from "@/lib/genres"
-import { fetchArtistTracks, fetchTrack } from "@/lib/tracks"
+import { fetchArtistTracks, fetchLikeState, fetchTrack } from "@/lib/tracks"
 
 // 메타데이터와 본문이 같은 요청에서 곡을 한 번만 불러오게 해요
 const getTrack = cache(fetchTrack)
@@ -41,15 +42,18 @@ export default function TrackPage({ params }: PageProps<"/track/[id]">) {
 async function loadTrackPage(id: string) {
   const track = await getTrack(id)
   if (!track) return null
-  const others = track.artist.id ? await fetchArtistTracks(track.artist.id, track.id) : []
+  const [others, like] = await Promise.all([
+    track.artist.id ? fetchArtistTracks(track.artist.id, track.id) : Promise.resolve([]),
+    fetchLikeState(track.id),
+  ])
   await io()
-  return { track, others, now: Date.now() }
+  return { track, others, like, now: Date.now() }
 }
 
 async function TrackDetail({ id }: { id: string }) {
   const data = await loadTrackPage(id)
   if (!data) notFound()
-  const { track, others, now } = data
+  const { track, others, like, now } = data
 
   return (
     <>
@@ -68,14 +72,16 @@ async function TrackDetail({ id }: { id: string }) {
             {track.title}
           </h1>
           <p className="text-lg font-semibold text-muted-foreground">{track.artist.name}</p>
-          <div className="flex gap-4 text-sm text-muted-foreground tabular-nums">
-            <span className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground tabular-nums">
+            <LikeButton
+              trackId={track.id}
+              liked={like.liked}
+              count={track.stats.likes}
+              loggedIn={like.loggedIn}
+            />
+            <span className="flex items-center gap-1.5" title="로그인한 사람이 30초 이상 들은 횟수">
               <Repeat2 className="size-4" aria-hidden />
               루프 {formatCount(track.stats.loops)}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Heart className="size-4" aria-hidden />
-              좋아요 {formatCount(track.stats.likes)}
             </span>
           </div>
         </div>

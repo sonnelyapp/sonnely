@@ -69,8 +69,8 @@ export function isChartKind(value: unknown): value is ChartKind {
   return typeof value === "string" && (CHART_KINDS as string[]).includes(value)
 }
 
-/** 차트 전체보기용: 한 종류의 차트를 50위까지 */
-export async function getFullChart(kind: ChartKind, genre?: GenreId, limit = 50) {
+/** 차트 전체보기용: 한 종류의 차트를 100위까지 */
+export async function getFullChart(kind: ChartKind, genre?: GenreId, limit = 100) {
   await io()
   const now = Date.now()
   const tracks = (await fetchRecentTracks()) ?? getMockTracks(now)

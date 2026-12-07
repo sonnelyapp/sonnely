@@ -5,6 +5,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { Heart, Pencil, Repeat2, Upload } from "lucide-react"
 
+import { PlaylistCard, PlaylistGrid } from "@/components/playlist/playlist-card"
 import { FollowButton } from "@/components/profile/follow-button"
 import { ShareButton } from "@/components/share-button"
 import { TrackRow } from "@/components/track/track-row"
@@ -12,6 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { buttonVariants } from "@/components/ui/button"
 import { fetchFollowInfo } from "@/lib/follows"
 import { formatCount, timeAgo } from "@/lib/format"
+import { fetchUserPlaylists } from "@/lib/playlists"
 import { fetchProfileByHandle } from "@/lib/profiles"
 import { fetchArtistTracks } from "@/lib/tracks"
 
@@ -53,18 +55,19 @@ export default function ArtistPage({ params }: PageProps<"/artist/[handle]">) {
 async function loadArtistPage(handle: string) {
   const profile = await getProfile(handle)
   if (!profile) return null
-  const [tracks, follow] = await Promise.all([
+  const [tracks, follow, playlists] = await Promise.all([
     fetchArtistTracks(profile.id, { limit: 100 }),
     fetchFollowInfo(profile.id),
+    fetchUserPlaylists(profile.id),
   ])
   await io()
-  return { profile, tracks, follow, isMe: follow.viewerId === profile.id, now: Date.now() }
+  return { profile, tracks, follow, playlists, isMe: follow.viewerId === profile.id, now: Date.now() }
 }
 
 async function ArtistDetail({ handle }: { handle: string }) {
   const data = await loadArtistPage(handle)
   if (!data) notFound()
-  const { profile, tracks, follow, isMe, now } = data
+  const { profile, tracks, follow, playlists, isMe, now } = data
 
   const totalLoops = tracks.reduce((sum, t) => sum + t.stats.loops, 0)
   const totalLikes = tracks.reduce((sum, t) => sum + t.stats.likes, 0)
@@ -150,6 +153,22 @@ async function ArtistDetail({ handle }: { handle: string }) {
           </div>
         )}
       </section>
+
+      {playlists.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-bold">플레이리스트</h2>
+          {isMe && playlists.some((p) => !p.isPublic) && (
+            <p className="-mt-2 text-xs text-muted-foreground">자물쇠가 붙은 비공개 플레이리스트는 나에게만 보여요.</p>
+          )}
+          <PlaylistGrid>
+            {playlists.map((p) => (
+              <li key={p.id}>
+                <PlaylistCard playlist={p} />
+              </li>
+            ))}
+          </PlaylistGrid>
+        </section>
+      )}
     </>
   )
 }

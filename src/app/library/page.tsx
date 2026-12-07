@@ -3,16 +3,19 @@ import type { Metadata } from "next"
 import { io } from "next/cache"
 import Link from "next/link"
 
+import { NewPlaylistButton } from "@/components/playlist/new-playlist-button"
+import { PlaylistCard, PlaylistGrid } from "@/components/playlist/playlist-card"
 import { PlayAllButton } from "@/components/track/play-all-button"
 import { TrackRow } from "@/components/track/track-row"
 import { buttonVariants } from "@/components/ui/button"
 import { timeAgo } from "@/lib/format"
 import { fetchLikedTracks, fetchRecentPlays } from "@/lib/library"
+import { fetchMyPlaylists } from "@/lib/playlists"
 import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = { title: "보관함", robots: { index: false } }
 
-type Tab = "liked" | "recent"
+type Tab = "liked" | "recent" | "playlists"
 
 const TABS: Record<Tab, { label: string; href: string; hint: string; empty: string }> = {
   liked: {
@@ -27,6 +30,16 @@ const TABS: Record<Tab, { label: string; href: string; hint: string; empty: stri
     hint: "다른 사람 곡을 들으면 여기에 남아요",
     empty: "아직 들은 곡이 없어요. 차트에서 새로운 곡을 들어 보세요.",
   },
+  playlists: {
+    label: "플레이리스트",
+    href: "/library?tab=playlists",
+    hint: "최근에 고친 순서",
+    empty: "아직 플레이리스트가 없어요. 새로 만들거나 곡 페이지의 \"담기\"로 시작해 보세요.",
+  },
+}
+
+function toTab(value: string | string[] | undefined): Tab {
+  return value === "recent" || value === "playlists" ? value : "liked"
 }
 
 export default function LibraryPage({ searchParams }: PageProps<"/library">) {
@@ -34,34 +47,66 @@ export default function LibraryPage({ searchParams }: PageProps<"/library">) {
     <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-10">
       <h1 className="text-3xl font-extrabold tracking-tight">보관함</h1>
       <Suspense fallback={<LibrarySkeleton />}>
-        {searchParams.then(({ tab }) => (
-          <LibraryContent tab={tab === "recent" ? "recent" : "liked"} />
-        ))}
+        {searchParams.then(({ tab }) => {
+          const t = toTab(tab)
+          return t === "playlists" ? <PlaylistsContent /> : <LibraryContent tab={t} />
+        })}
       </Suspense>
     </div>
   )
 }
 
-async function loadLibrary(tab: Tab) {
+async function loadLibrary(tab: Exclude<Tab, "playlists">) {
   const items = tab === "liked" ? await fetchLikedTracks() : await fetchRecentPlays()
   await io()
   return { items, now: Date.now() }
 }
 
-async function LibraryContent({ tab }: { tab: Tab }) {
+function LoginNotice({ href }: { href: string }) {
+  return (
+    <Notice>
+      로그인하면 좋아요한 곡, 최근 들은 곡, 플레이리스트를 모아 볼 수 있어요.
+      <Link href={`/login?next=${encodeURIComponent(href)}`} className={buttonVariants({ className: "mt-4" })}>
+        로그인하기
+      </Link>
+    </Notice>
+  )
+}
+
+async function PlaylistsContent() {
+  const playlists = await fetchMyPlaylists()
+  const info = TABS.playlists
+  if (playlists === null) return <LoginNotice href={info.href} />
+
+  return (
+    <>
+      <LibraryTabs active="playlists" />
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            {playlists.length > 0 ? `플레이리스트 ${playlists.length}개 · ${info.hint}` : info.empty}
+          </p>
+          <NewPlaylistButton />
+        </div>
+        {playlists.length > 0 && (
+          <PlaylistGrid>
+            {playlists.map((p) => (
+              <li key={p.id}>
+                <PlaylistCard playlist={p} />
+              </li>
+            ))}
+          </PlaylistGrid>
+        )}
+      </section>
+    </>
+  )
+}
+
+async function LibraryContent({ tab }: { tab: Exclude<Tab, "playlists"> }) {
   const { items, now } = await loadLibrary(tab)
   const info = TABS[tab]
 
-  if (items === null) {
-    return (
-      <Notice>
-        로그인하면 좋아요한 곡과 최근 들은 곡을 모아 볼 수 있어요.
-        <Link href={`/login?next=${encodeURIComponent(info.href)}`} className={buttonVariants({ className: "mt-4" })}>
-          로그인하기
-        </Link>
-      </Notice>
-    )
-  }
+  if (items === null) return <LoginNotice href={info.href} />
 
   const tracks = items.map((i) => i.track)
 

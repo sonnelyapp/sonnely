@@ -2,6 +2,7 @@ import Link from "next/link"
 import { BadgeCheck, Library, LogOut, Settings, Upload, User } from "lucide-react"
 
 import { signOut } from "@/app/login/actions"
+import { ThemePicker } from "@/components/theme/theme-picker"
 import { UserMenuPopover } from "@/components/user-menu-popover"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { buttonVariants } from "@/components/ui/button"
@@ -71,6 +72,10 @@ export async function UserMenu() {
           <Settings />
           설정
         </Link>
+        <div className="px-2.5 pt-2 pb-1">
+          <span className="mb-1.5 block text-xs font-medium text-muted-foreground">화면 모드</span>
+          <ThemePicker size="compact" />
+        </div>
         <div className="my-1 h-px bg-border" />
         <form action={signOut}>
           <button type="submit" className={itemClass}>

@@ -9,7 +9,9 @@ import { PlayerProvider } from "@/components/player/player-provider"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { SiteSidebar } from "@/components/sidebar/site-sidebar"
+import { ThemeWatcher } from "@/components/theme/theme-mode"
 import { siteUrl } from "@/lib/supabase/config"
+import { THEME_COLORS, THEME_SCRIPT } from "@/lib/theme-script"
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
@@ -34,18 +36,23 @@ export const metadata: Metadata = {
   },
 }
 
-// 휴대폰 브라우저 위쪽 막대 색을 화면 바탕색과 맞춰요
+// 휴대폰 브라우저 위쪽 막대 색을 화면 바탕색과 맞춰요 (라이트/다크를 직접 고르면 ThemeWatcher가 바꿔요)
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafbfc" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0b0b" },
+    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
   ],
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`${geistMono.variable} h-full antialiased`}>
+    // data-theme 은 아래 스크립트가 첫 화면 전에 붙여서, 서버 HTML과 달라도 괜찮아요
+    <html lang="ko" className={`${geistMono.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col">
+        <ThemeWatcher />
         <PlayerProvider>
           {/* 컴퓨터 화면: 왼쪽 메뉴 + 오른쪽 본문. 휴대폰: 본문만 (메뉴는 아래 탭) */}
           <div className="flex flex-1">

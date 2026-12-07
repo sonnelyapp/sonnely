@@ -12,7 +12,7 @@ export function UserMenuPopover({ id, children }: { id: string; children: React.
       onClick={(e) => {
         if ((e.target as HTMLElement).closest("a")) e.currentTarget.hidePopover()
       }}
-      className="fixed inset-auto top-14 right-[max(1rem,calc((100vw-72rem)/2+1rem))] m-0 w-56 rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-2xl"
+      className="fixed inset-auto top-14 right-[max(1rem,calc((100vw-72rem)/2+1rem))] md:right-[max(1rem,calc((100vw-15rem-72rem)/2+1rem))] m-0 w-56 rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-2xl"
     >
       {children}
     </div>

@@ -8,6 +8,7 @@ import { PlayerBar } from "@/components/player/player-bar"
 import { PlayerProvider } from "@/components/player/player-provider"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
+import { SiteSidebar } from "@/components/sidebar/site-sidebar"
 import { siteUrl } from "@/lib/supabase/config"
 
 const geistMono = Geist_Mono({
@@ -46,9 +47,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ko" className={`${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <PlayerProvider>
-          <SiteHeader />
-          <main className="flex-1">{children}</main>
-          <SiteFooter />
+          {/* 컴퓨터 화면: 왼쪽 메뉴 + 오른쪽 본문. 휴대폰: 본문만 (메뉴는 아래 탭) */}
+          <div className="flex flex-1">
+            <SiteSidebar />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <SiteHeader />
+              <main className="flex-1">{children}</main>
+              <SiteFooter />
+            </div>
+          </div>
           <PlayerBar />
           <BottomTabs />
         </PlayerProvider>

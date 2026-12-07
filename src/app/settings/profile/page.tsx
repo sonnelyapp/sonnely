@@ -3,7 +3,6 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { AvatarPicker } from "@/components/profile/avatar-picker"
-import { DeleteAccount } from "@/components/profile/delete-account"
 import { ProfileForm } from "@/components/profile/profile-form"
 import { SettingsTabs } from "@/components/profile/settings-tabs"
 import { buttonVariants } from "@/components/ui/button"
@@ -43,7 +42,6 @@ async function ProfileGate() {
         handle={profile.handle}
         bio={profile.bio ?? ""}
       />
-      <DeleteAccount handle={profile.handle} />
     </div>
   )
 }

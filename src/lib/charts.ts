@@ -60,3 +60,25 @@ export async function getHomeCharts(genre?: GenreId) {
     latest: getLatestChart(tracks, genre).slice(0, 10),
   }
 }
+
+export type ChartKind = "rising" | "ranking" | "latest"
+
+export const CHART_KINDS: ChartKind[] = ["rising", "ranking", "latest"]
+
+export function isChartKind(value: unknown): value is ChartKind {
+  return typeof value === "string" && (CHART_KINDS as string[]).includes(value)
+}
+
+/** 차트 전체보기용: 한 종류의 차트를 50위까지 */
+export async function getFullChart(kind: ChartKind, genre?: GenreId, limit = 50) {
+  await io()
+  const now = Date.now()
+  const tracks = (await fetchRecentTracks()) ?? getMockTracks(now)
+  const chart =
+    kind === "rising"
+      ? getRisingChart(tracks, now, genre)
+      : kind === "ranking"
+        ? getRankingChart(tracks, genre)
+        : getLatestChart(tracks, genre)
+  return { now, tracks: chart.slice(0, limit) }
+}

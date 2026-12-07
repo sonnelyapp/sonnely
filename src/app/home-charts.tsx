@@ -36,7 +36,7 @@ export async function HomeCharts({
       <GenreFilter active={genre} />
 
       <section className="flex flex-col gap-3">
-        <SectionHeader {...SECTIONS.rising} />
+        <SectionHeader {...SECTIONS.rising} href={chartHref("rising", genre)} />
         {rising.length > 0 ? (
           // 좁은 화면에서는 옆으로 넘기는 한 줄, 넓은 화면에서는 6칸
           <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-6 lg:overflow-visible lg:px-0">
@@ -57,7 +57,7 @@ export async function HomeCharts({
 
       <div className="grid gap-10 lg:grid-cols-2">
         <section className="flex flex-col gap-3">
-          <SectionHeader {...SECTIONS.ranking} />
+          <SectionHeader {...SECTIONS.ranking} href={chartHref("ranking", genre)} />
           {ranking.length > 0 ? (
             <ol className="flex flex-col">
               {ranking.map((track, i) => (
@@ -70,7 +70,7 @@ export async function HomeCharts({
         </section>
 
         <section className="flex flex-col gap-3">
-          <SectionHeader {...SECTIONS.latest} />
+          <SectionHeader {...SECTIONS.latest} href={chartHref("latest", genre)} />
           {latest.length > 0 ? (
             <ul className="flex flex-col">
               {latest.map((track) => (
@@ -89,6 +89,11 @@ export async function HomeCharts({
       </div>
     </>
   )
+}
+
+/** 전체보기 링크. 홈에서 고른 장르를 그대로 넘겨요 */
+function chartHref(kind: "rising" | "ranking" | "latest", genre?: GenreId) {
+  return genre ? `/chart/${kind}?genre=${genre}` : `/chart/${kind}`
 }
 
 /** 차트를 불러오는 동안 보여주는 자리표시 */

@@ -18,12 +18,15 @@ export function TrackRow({
   queue,
   rank,
   meta,
+  action,
 }: {
   track: Track
   queue: Track[]
   rank?: number
   /** 오른쪽에 보여줄 보조 정보 (예: "3시간 전"). 없으면 곡 길이 */
   meta?: string
+  /** 줄 오른쪽 끝에 붙이는 버튼 (예: 플레이리스트에서 빼기) */
+  action?: React.ReactNode
 }) {
   const { current, isPlaying, play } = usePlayer()
   const active = current?.id === track.id
@@ -87,6 +90,8 @@ export function TrackRow({
       <span className="w-16 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
         {meta ?? formatDuration(track.durationSec)}
       </span>
+
+      {action}
     </li>
   )
 }

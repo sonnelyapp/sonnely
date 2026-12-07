@@ -27,6 +27,8 @@ const COMPLETE_RATIO = 0.8
 
 type PlayerContextValue = {
   current: Track | null
+  /** 지금 재생 목록 (현재 곡 포함) */
+  queue: Track[]
   isPlaying: boolean
   /** 현재 재생 위치 (초) */
   position: number
@@ -235,6 +237,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<PlayerContextValue>(
     () => ({
       current,
+      queue,
       isPlaying,
       position,
       volume,
@@ -245,7 +248,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       seek,
       setVolume,
     }),
-    [current, isPlaying, position, volume, play, toggle, next, prev, seek, setVolume]
+    [current, queue, isPlaying, position, volume, play, toggle, next, prev, seek, setVolume]
   )
 
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>

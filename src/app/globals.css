@@ -146,3 +146,99 @@
     --tabbar-h: 0px;
   }
 }
+
+/*
+ * 지금 재생 중 화면.
+ * --np-c1~3 은 곡 커버에서 뽑은 색이에요. 색으로 등록해 두면 곡이 바뀔 때 배경색이 부드럽게 넘어가요.
+ */
+@property --np-c1 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #3a3a3a;
+}
+@property --np-c2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #3a3a3a;
+}
+@property --np-c3 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #3a3a3a;
+}
+.np-root {
+  transition:
+    --np-c1 0.9s ease,
+    --np-c2 0.9s ease,
+    --np-c3 0.9s ease;
+}
+
+/* 진하게·블러·움직이는 색은 바탕이 진해서 기기 설정과 관계없이 어두운 글자색 세트를 써요 */
+.np-dark {
+  color-scheme: dark;
+  --background: oklch(0.13 0 0);
+  --foreground: oklch(0.97 0 0);
+  --card: oklch(0.18 0 0);
+  --card-foreground: oklch(0.97 0 0);
+  --popover: oklch(0.2 0 0);
+  --popover-foreground: oklch(0.97 0 0);
+  --primary: oklch(0.78 0.18 152);
+  --primary-foreground: oklch(0.16 0.02 152);
+  --secondary: oklch(1 0 0 / 10%);
+  --secondary-foreground: oklch(0.97 0 0);
+  --muted: oklch(1 0 0 / 16%);
+  --muted-foreground: oklch(1 0 0 / 62%);
+  --accent: oklch(1 0 0 / 12%);
+  --accent-foreground: oklch(0.97 0 0);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 16%);
+  --ring: oklch(0.78 0.18 152 / 60%);
+}
+
+/* 기본: 위쪽만 커버 색으로 살짝 물들고 아래로 갈수록 원래 바탕색 */
+.np-bg-soft {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--np-c1) 24%, var(--background)) 0%,
+    color-mix(in oklch, var(--np-c1) 8%, var(--background)) 50%,
+    var(--background) 100%
+  );
+}
+/* 진하게: 커버 색을 화면 가득 */
+.np-bg-vivid {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--np-c1) 78%, black) 0%,
+    color-mix(in oklch, var(--np-c1) 38%, black) 50%,
+    color-mix(in oklch, var(--np-c1) 10%, black) 100%
+  );
+}
+.np-bg-flow {
+  background: color-mix(in oklch, var(--np-c3) 45%, black);
+}
+.np-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: 0.8;
+  animation: np-drift 18s ease-in-out infinite alternate;
+}
+@keyframes np-drift {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(12%, 8%) scale(1.15);
+  }
+  100% {
+    transform: translate(-8%, 12%) scale(0.95);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .np-blob {
+    animation: none;
+  }
+  .np-root {
+    transition: none;
+  }
+}

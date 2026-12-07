@@ -80,7 +80,7 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.75rem;
-  --sidebar: oklch(0.985 0 0);
+  --sidebar: oklch(0.975 0.002 250);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
   --sidebar-primary-foreground: oklch(0.985 0 0);
@@ -110,7 +110,7 @@
     --border: oklch(1 0 0 / 9%);
     --input: oklch(1 0 0 / 14%);
     --ring: oklch(0.78 0.18 152 / 60%);
-    --sidebar: oklch(0.205 0 0);
+    --sidebar: oklch(0.1 0 0);
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: oklch(0.488 0.243 264.376);
     --sidebar-primary-foreground: oklch(0.985 0 0);
@@ -132,11 +132,16 @@
     @apply font-sans;
   }
 }
-/* 휴대폰 아래 탭 높이. 넓은 화면(sm 이상)에서는 탭이 없어서 0이에요 */
+/* 휴대폰 아래 탭 높이. 넓은 화면(md 이상)에서는 왼쪽 메뉴를 써서 0이에요 */
 :root {
   --tabbar-h: calc(4rem + env(safe-area-inset-bottom));
+  /* 아래 플레이어 높이 (플레이어가 나오면 5rem) */
+  --player-h: 0px;
 }
-@media (min-width: 40rem) {
+:root:has([data-player-bar]) {
+  --player-h: 5rem;
+}
+@media (min-width: 48rem) {
   :root {
     --tabbar-h: 0px;
   }

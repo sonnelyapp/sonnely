@@ -33,7 +33,7 @@ export function BottomTabsView({ meHref, pathname = "" }: { meHref: string; path
   return (
     <nav
       aria-label="주요 메뉴"
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
     >
       <ul className="grid h-16 grid-cols-4">
         {tabs.map(({ label, href, icon: Icon, active }) => (

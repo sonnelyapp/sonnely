@@ -9,7 +9,7 @@ export function BottomTabs() {
   return (
     <>
       {/* 탭 높이만큼 페이지 아래에 자리를 만들어서 마지막 내용이 가리지 않게 해요 */}
-      <div className="h-[var(--tabbar-h)] sm:hidden" aria-hidden />
+      <div className="h-[var(--tabbar-h)] md:hidden" aria-hidden />
       <Suspense fallback={<BottomTabsView meHref="/login" />}>
         <BottomTabsWithUser />
       </Suspense>

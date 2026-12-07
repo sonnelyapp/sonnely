@@ -8,8 +8,9 @@ export const metadata: Metadata = { title: "회원가입" }
 export default function SignUpPage() {
   return (
     <AuthShell
-      title="loop 회원가입"
-      description="이메일로 가입하고 내 첫 곡을 올려보세요."
+      showcase
+      title="Loop에 오신 걸 환영해요"
+      description="가입하면 바로 곡을 듣고 모을 수 있어요. 직접 만든 곡은 아티스트로 등록한 뒤 올릴 수 있어요."
     >
       <SignUpForm />
     </AuthShell>

@@ -5,15 +5,17 @@ import Link from "next/link"
 import { AvatarPicker } from "@/components/profile/avatar-picker"
 import { DeleteAccount } from "@/components/profile/delete-account"
 import { ProfileForm } from "@/components/profile/profile-form"
+import { SettingsTabs } from "@/components/profile/settings-tabs"
 import { buttonVariants } from "@/components/ui/button"
 import { fetchMyProfile } from "@/lib/profiles"
 
-export const metadata: Metadata = { title: "프로필 수정" }
+export const metadata: Metadata = { title: "프로필 수정", robots: { index: false } }
 
 export default function ProfileSettingsPage() {
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-8 px-4 py-10">
-      <h1 className="text-3xl font-extrabold tracking-tight">프로필 수정</h1>
+    <div className="mx-auto flex max-w-md flex-col gap-6 px-4 py-10">
+      <h1 className="text-3xl font-extrabold tracking-tight">설정</h1>
+      <SettingsTabs active="profile" />
       <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-muted/40" />}>
         <ProfileGate />
       </Suspense>

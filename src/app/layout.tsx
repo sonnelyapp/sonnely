@@ -3,6 +3,7 @@ import { Geist_Mono } from "next/font/google"
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css"
 import "./globals.css"
 
+import { BottomTabs } from "@/components/bottom-tabs"
 import { PlayerBar } from "@/components/player/player-bar"
 import { PlayerProvider } from "@/components/player/player-provider"
 import { SiteFooter } from "@/components/site-footer"
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <main className="flex-1">{children}</main>
           <SiteFooter />
           <PlayerBar />
+          <BottomTabs />
         </PlayerProvider>
       </body>
     </html>

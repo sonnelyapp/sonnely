@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { io } from "next/cache"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { Heart, Pencil, Repeat2, Upload } from "lucide-react"
+import { BadgeCheck, Heart, Pencil, Repeat2, Upload } from "lucide-react"
 
 import { PlaylistCard, PlaylistGrid } from "@/components/playlist/playlist-card"
 import { FollowButton } from "@/components/profile/follow-button"
@@ -13,6 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { buttonVariants } from "@/components/ui/button"
 import { fetchFollowInfo } from "@/lib/follows"
 import { formatCount, timeAgo } from "@/lib/format"
+import { genreLabel } from "@/lib/genres"
 import { fetchUserPlaylists } from "@/lib/playlists"
 import { fetchProfileByHandle } from "@/lib/profiles"
 import { fetchArtistTracks } from "@/lib/tracks"
@@ -84,23 +85,37 @@ async function ArtistDetail({ handle }: { handle: string }) {
           </AvatarFallback>
         </Avatar>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <p className="text-sm font-semibold text-primary">아티스트</p>
+          {profile.isArtist ? (
+            <p className="flex items-center justify-center gap-1.5 text-sm font-semibold text-primary sm:justify-start">
+              <BadgeCheck className="size-4" aria-hidden />
+              아티스트
+              {profile.artistGenre && (
+                <span className="font-normal text-muted-foreground">· {genreLabel(profile.artistGenre)}</span>
+              )}
+            </p>
+          ) : (
+            <p className="text-sm font-semibold text-muted-foreground">리스너</p>
+          )}
           <h1 className="text-3xl font-extrabold tracking-tight break-words sm:text-4xl">
             {profile.displayName}
           </h1>
           <p className="text-muted-foreground">@{profile.handle}</p>
           <div className="flex flex-wrap justify-center gap-4 text-sm text-muted-foreground tabular-nums sm:justify-start">
-            <span>곡 {tracks.length}</span>
+            {profile.isArtist && <span>곡 {tracks.length}</span>}
             <span>팔로워 {formatCount(follow.followers)}</span>
             <span>팔로잉 {formatCount(follow.following)}</span>
-            <span className="flex items-center gap-1.5">
-              <Repeat2 className="size-4" aria-hidden />
-              루프 {formatCount(totalLoops)}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Heart className="size-4" aria-hidden />
-              좋아요 {formatCount(totalLikes)}
-            </span>
+            {profile.isArtist && (
+              <>
+                <span className="flex items-center gap-1.5">
+                  <Repeat2 className="size-4" aria-hidden />
+                  루프 {formatCount(totalLoops)}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Heart className="size-4" aria-hidden />
+                  좋아요 {formatCount(totalLikes)}
+                </span>
+              </>
+            )}
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -115,7 +130,7 @@ async function ArtistDetail({ handle }: { handle: string }) {
               className={buttonVariants({ variant: "outline", className: "shrink-0" })}
             >
               <Pencil />
-              프로필 수정
+              설정
             </Link>
           ) : (
             <FollowButton
@@ -134,6 +149,7 @@ async function ArtistDetail({ handle }: { handle: string }) {
         </p>
       )}
 
+      {(profile.isArtist || tracks.length > 0) && (
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-bold">곡</h2>
         {tracks.length > 0 ? (
@@ -153,6 +169,21 @@ async function ArtistDetail({ handle }: { handle: string }) {
           </div>
         )}
       </section>
+      )}
+
+      {/* 내 페이지인데 아직 리스너면 아티스트 등록을 안내해요 */}
+      {isMe && !profile.isArtist && tracks.length === 0 && (
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground sm:flex-row sm:text-left">
+          <BadgeCheck className="size-8 shrink-0 text-primary" />
+          <div className="flex-1">
+            <p className="font-semibold text-foreground">직접 만든 곡이 있나요?</p>
+            <p>아티스트로 등록하면 곡을 올리고 차트에 오를 수 있어요.</p>
+          </div>
+          <Link href="/settings/artist" className={buttonVariants({ className: "rounded-full" })}>
+            아티스트 등록
+          </Link>
+        </div>
+      )}
 
       {playlists.length > 0 && (
         <section className="flex flex-col gap-3">

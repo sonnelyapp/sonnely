@@ -16,7 +16,6 @@ import { TrackPlayer } from "@/components/track/track-player"
 import { TrackRow } from "@/components/track/track-row"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
-import { buttonVariants } from "@/components/ui/button"
 import { fetchComments } from "@/lib/comments"
 import { fetchFollowInfo, type FollowInfo } from "@/lib/follows"
 import { formatCount, timeAgo } from "@/lib/format"
@@ -104,6 +103,10 @@ async function TrackDetail({ id }: { id: string }) {
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <Badge variant="secondary">{genreLabel(track.genre)}</Badge>
             <span>{timeAgo(track.createdAt, now)} 업로드</span>
+            <span className="flex items-center gap-1 tabular-nums" title="로그인한 사람이 30초 이상 들은 횟수">
+              · <Repeat2 className="size-4" aria-hidden />
+              루프 {formatCount(track.stats.loops)}
+            </span>
           </div>
           <h1 className="text-3xl font-extrabold tracking-tight break-words sm:text-4xl">
             {track.title}
@@ -114,17 +117,13 @@ async function TrackDetail({ id }: { id: string }) {
           >
             {track.artist.name}
           </Link>
-          <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground tabular-nums">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground tabular-nums">
             <LikeButton
               trackId={track.id}
               liked={like.liked}
               count={track.stats.likes}
               loggedIn={like.loggedIn}
             />
-            <span className="flex items-center gap-1.5" title="로그인한 사람이 30초 이상 들은 횟수">
-              <Repeat2 className="size-4" aria-hidden />
-              루프 {formatCount(track.stats.loops)}
-            </span>
             <AddToPlaylist trackId={track.id} loggedIn={like.loggedIn} />
             <ShareButton
               path={`/track/${track.id}`}
@@ -134,9 +133,12 @@ async function TrackDetail({ id }: { id: string }) {
             {isMine && (
               <Link
                 href={`/track/${track.id}/edit`}
-                className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-full" })}
+                aria-label="곡 관리"
+                title="곡 관리"
+                className="inline-flex size-10 items-center justify-center gap-2 rounded-full border text-sm font-semibold text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground sm:w-auto sm:px-4 [&_svg]:size-4"
               >
-                <Settings2 />곡 관리
+                <Settings2 />
+                <span className="hidden sm:inline">곡 관리</span>
               </Link>
             )}
           </div>

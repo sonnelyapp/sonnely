@@ -149,31 +149,18 @@
 
 /*
  * 지금 재생 중 화면.
- * --np-c1~3 은 곡 커버에서 뽑은 색이에요. 색으로 등록해 두면 곡이 바뀔 때 배경색이 부드럽게 넘어가요.
+ * --np-c1 은 곡 커버에서 뽑은 색이에요. 색으로 등록해 두면 곡이 바뀔 때 배경색이 부드럽게 넘어가요.
  */
 @property --np-c1 {
   syntax: "<color>";
   inherits: true;
   initial-value: #3a3a3a;
 }
-@property --np-c2 {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #3a3a3a;
-}
-@property --np-c3 {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #3a3a3a;
-}
 .np-root {
-  transition:
-    --np-c1 0.9s ease,
-    --np-c2 0.9s ease,
-    --np-c3 0.9s ease;
+  transition: --np-c1 0.9s ease;
 }
 
-/* 진하게·블러·움직이는 색은 바탕이 진해서 기기 설정과 관계없이 어두운 글자색 세트를 써요 */
+/* 바탕이 커버 색으로 진해서, 기기 설정과 관계없이 어두운 화면용 글자색 세트를 써요 */
 .np-dark {
   color-scheme: dark;
   --background: oklch(0.13 0 0);
@@ -195,17 +182,8 @@
   --ring: oklch(0.78 0.18 152 / 60%);
 }
 
-/* 기본: 위쪽만 커버 색으로 살짝 물들고 아래로 갈수록 원래 바탕색 */
-.np-bg-soft {
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklch, var(--np-c1) 24%, var(--background)) 0%,
-    color-mix(in oklch, var(--np-c1) 8%, var(--background)) 50%,
-    var(--background) 100%
-  );
-}
-/* 진하게: 커버 색을 화면 가득 */
-.np-bg-vivid {
+/* 모든 곡의 기본 배경: 커버 색을 화면 가득 */
+.np-bg {
   background: linear-gradient(
     180deg,
     color-mix(in oklch, var(--np-c1) 78%, black) 0%,
@@ -213,32 +191,65 @@
     color-mix(in oklch, var(--np-c1) 10%, black) 100%
   );
 }
-.np-bg-flow {
-  background: color-mix(in oklch, var(--np-c3) 45%, black);
+
+/* 몰입 모드: 화면을 채운 커버가 아주 천천히 확대·이동해요 */
+.np-kenburns {
+  animation: np-kenburns 28s ease-in-out infinite alternate;
+  transform-origin: 40% 45%;
 }
-.np-blob {
-  position: absolute;
+@keyframes np-kenburns {
+  from {
+    transform: scale(1.06) translate(0, 0);
+  }
+  to {
+    transform: scale(1.2) translate(-3%, 2%);
+  }
+}
+.np-glass {
+  background: oklch(1 0 0 / 9%);
+  border: 1px solid oklch(1 0 0 / 14%);
+  backdrop-filter: blur(24px) saturate(1.3);
+  -webkit-backdrop-filter: blur(24px) saturate(1.3);
+}
+
+/* 바이닐 모드: 판(돌아가는 부분)과 빛 반사(제자리)를 나눠서 진짜 LP처럼 보여요 */
+.np-disc {
   border-radius: 9999px;
-  filter: blur(80px);
-  opacity: 0.8;
-  animation: np-drift 18s ease-in-out infinite alternate;
+  background:
+    radial-gradient(circle, transparent 0 30%, #0c0c0c 30.5% 31.5%, transparent 32%),
+    repeating-radial-gradient(circle, #121212 0 1px, #1c1c1c 1px 2px, #0b0b0b 2px 3.2px);
+  box-shadow:
+    inset 0 0 0 3px #1f1f1f,
+    inset 0 0 0 5px #0a0a0a;
+  animation: np-spin 3.2s linear infinite;
 }
-@keyframes np-drift {
-  0% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(12%, 8%) scale(1.15);
-  }
-  100% {
-    transform: translate(-8%, 12%) scale(0.95);
+.np-disc[data-paused] {
+  animation-play-state: paused;
+}
+@keyframes np-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
+.np-sheen {
+  border-radius: 9999px;
+  background: conic-gradient(
+    from 20deg,
+    transparent 0 6%,
+    oklch(1 0 0 / 13%) 11%,
+    transparent 17% 52%,
+    oklch(1 0 0 / 10%) 58%,
+    transparent 64%
+  );
+  mask-image: radial-gradient(circle, transparent 0 30%, #000 31%);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .np-blob {
-    animation: none;
-  }
   .np-root {
     transition: none;
+  }
+  .np-kenburns,
+  .np-disc {
+    animation: none;
   }
 }

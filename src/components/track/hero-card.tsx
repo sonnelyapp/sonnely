@@ -9,7 +9,7 @@ import { formatCount } from "@/lib/format"
 import type { Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-/** 홈 맨 위 "이번 주 1위" 큰 카드. 누르면 랭크 차트를 1위부터 재생해요 */
+/** 홈 맨 위 "랭크 1위" 큰 카드. 누르면 랭크 차트를 1위부터 재생해요 */
 export function HeroCard({ track, queue, label }: { track: Track; queue: Track[]; label: string }) {
   const { current, isPlaying, play } = usePlayer()
   const active = current?.id === track.id

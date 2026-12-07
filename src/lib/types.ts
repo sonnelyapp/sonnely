@@ -39,4 +39,9 @@ export type Track = {
   /** 신고로 숨겨진 곡 (올린 본인에게만 보여요) */
   hidden?: boolean
   stats: TrackStats
+  /**
+   * 급상승 점수 (최근 48시간 반응 − 그 전 7일의 48시간 평균). 차트를 불러올 때만 채워요.
+   * 없으면 올린 지 얼마 안 된 곡의 반응 속도로 대신 계산해요.
+   */
+  risingScore?: number
 }

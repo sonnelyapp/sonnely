@@ -5,9 +5,10 @@ import { cn } from "@/lib/utils"
 const TABS = [
   { id: "profile", label: "프로필", href: "/settings/profile" },
   { id: "artist", label: "아티스트", href: "/settings/artist" },
+  { id: "app", label: "앱", href: "/settings/app" },
 ] as const
 
-/** 설정 화면 위쪽 탭: 프로필 / 아티스트 */
+/** 설정 화면 위쪽 탭: 프로필 / 아티스트 / 앱 */
 export function SettingsTabs({ active }: { active: (typeof TABS)[number]["id"] }) {
   return (
     <nav aria-label="설정 메뉴" className="flex gap-2">

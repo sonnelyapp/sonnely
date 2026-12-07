@@ -6,6 +6,7 @@ import { notFound } from "next/navigation"
 import { Heart, Pencil, Repeat2, Upload } from "lucide-react"
 
 import { FollowButton } from "@/components/profile/follow-button"
+import { ShareButton } from "@/components/share-button"
 import { TrackRow } from "@/components/track/track-row"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { buttonVariants } from "@/components/ui/button"
@@ -25,6 +26,15 @@ export async function generateMetadata({
   return {
     title: `${profile.displayName} (@${profile.handle})`,
     description: profile.bio ?? `${profile.displayName}의 곡을 Loop에서 들어보세요.`,
+    openGraph: {
+      type: "profile",
+      siteName: "Loop",
+      locale: "ko_KR",
+      title: `${profile.displayName} | Loop`,
+      description: profile.bio ?? `${profile.displayName}의 곡을 Loop에서 들어보세요.`,
+      url: `/artist/${profile.handle}`,
+      ...(profile.avatarUrl ? { images: [{ url: profile.avatarUrl, alt: profile.displayName }] } : {}),
+    },
   }
 }
 
@@ -90,22 +100,29 @@ async function ArtistDetail({ handle }: { handle: string }) {
             </span>
           </div>
         </div>
-        {isMe ? (
-          <Link
-            href="/settings/profile"
-            className={buttonVariants({ variant: "outline", className: "shrink-0" })}
-          >
-            <Pencil />
-            프로필 수정
-          </Link>
-        ) : (
-          <FollowButton
-            artistId={profile.id}
-            handle={profile.handle}
-            following={follow.viewerFollows}
-            loggedIn={follow.viewerId !== null}
+        <div className="flex shrink-0 items-center gap-2">
+          <ShareButton
+            path={`/artist/${profile.handle}`}
+            title={`${profile.displayName} | Loop`}
+            text={`${profile.displayName}의 곡을 Loop에서 들어 보세요`}
           />
-        )}
+          {isMe ? (
+            <Link
+              href="/settings/profile"
+              className={buttonVariants({ variant: "outline", className: "shrink-0" })}
+            >
+              <Pencil />
+              프로필 수정
+            </Link>
+          ) : (
+            <FollowButton
+              artistId={profile.id}
+              handle={profile.handle}
+              following={follow.viewerFollows}
+              loggedIn={follow.viewerId !== null}
+            />
+          )}
+        </div>
       </section>
 
       {profile.bio && (

@@ -7,6 +7,7 @@ import { Repeat2, Settings2 } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
 import { FollowButton } from "@/components/profile/follow-button"
+import { ShareButton } from "@/components/share-button"
 import { CommentSection } from "@/components/track/comment-section"
 import { LikeButton } from "@/components/track/like-button"
 import { ReportButton } from "@/components/track/report-button"
@@ -42,7 +43,8 @@ export async function generateMetadata({ params }: PageProps<"/track/[id]">): Pr
       title,
       description,
       url: `/track/${track.id}`,
-      images: track.coverUrl ? [{ url: track.coverUrl, alt: track.title }] : undefined,
+      // 미리보기 이미지는 같은 폴더의 opengraph-image.tsx가 만들어요.
+      // 여기에 images를 넣으면(undefined라도) 그 이미지가 무시되니 넣지 마세요.
     },
   }
 }
@@ -122,6 +124,11 @@ async function TrackDetail({ id }: { id: string }) {
               <Repeat2 className="size-4" aria-hidden />
               루프 {formatCount(track.stats.loops)}
             </span>
+            <ShareButton
+              path={`/track/${track.id}`}
+              title={`${track.title} - ${track.artist.name}`}
+              text={`${track.artist.name}의 「${track.title}」 Loop에서 들어 보세요`}
+            />
             {isMine && (
               <Link
                 href={`/track/${track.id}/edit`}

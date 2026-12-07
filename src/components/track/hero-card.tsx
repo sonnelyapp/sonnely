@@ -58,7 +58,7 @@ export function HeroCard({ track, queue, label }: { track: Track; queue: Track[]
             type="button"
             onClick={() => play(track, queue)}
             className={cn(
-              "mt-1 inline-flex h-11 w-max items-center gap-2 rounded-full bg-primary pr-5 pl-4 text-sm font-bold text-primary-foreground shadow-lg shadow-black/30 transition-transform hover:scale-[1.03] active:scale-95"
+              "mt-1 inline-flex h-11 w-max items-center gap-2 rounded-full bg-white pr-5 pl-4 text-sm font-bold text-black shadow-lg shadow-black/30 transition-transform hover:scale-[1.03] active:scale-95"
             )}
           >
             {playing ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />}

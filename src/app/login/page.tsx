@@ -26,7 +26,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       showcase
       title={
         <>
-          무명도 <span className="text-primary">차트</span>에 오르는 곳
+          무명도 <span className="text-brand">차트</span>에 오르는 곳
         </>
       }
       description="로그인하고 좋아요, 댓글, 플레이리스트로 마음에 드는 곡을 응원해 보세요."

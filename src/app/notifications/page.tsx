@@ -70,7 +70,7 @@ async function NotificationList() {
 const KIND = {
   follow: { icon: UserPlus, className: "bg-sky-500" },
   like: { icon: Heart, className: "bg-rose-500" },
-  comment: { icon: MessageCircle, className: "bg-primary" },
+  comment: { icon: MessageCircle, className: "bg-violet-500" },
 } as const
 
 function NotificationItem({ n, now }: { n: Notification; now: number }) {

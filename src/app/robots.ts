@@ -18,6 +18,7 @@ export default function robots(): MetadataRoute.Robots {
         "/upload",
         "/admin/",
         "/library",
+        "/notifications",
       ],
     },
     host: siteUrl,

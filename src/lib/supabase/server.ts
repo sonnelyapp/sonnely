@@ -1,5 +1,6 @@
 import "server-only"
 
+import { cache } from "react"
 import { createServerClient } from "@supabase/ssr"
 import { io } from "next/cache"
 import { cookies } from "next/headers"
@@ -43,8 +44,11 @@ export type CurrentUser = {
   avatarUrl: string | null
 }
 
-/** 로그인한 사용자와 프로필. 로그인하지 않았으면 null */
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+/**
+ * 로그인한 사용자와 프로필. 로그인하지 않았으면 null.
+ * 헤더의 알림·프로필 메뉴처럼 한 화면에서 여러 번 불러도 요청당 한 번만 조회해요.
+ */
+export const getCurrentUser = cache(async function getCurrentUser(): Promise<CurrentUser | null> {
   const supabase = await createClient()
   if (!supabase) return null
 
@@ -65,4 +69,4 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     displayName: profile.display_name,
     avatarUrl: profile.avatar_url,
   }
-}
+})

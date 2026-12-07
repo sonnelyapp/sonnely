@@ -190,6 +190,28 @@ export async function fetchFollowingTracks(limit = 6): Promise<Track[]> {
   return attachStats(supabase, data as unknown as TrackRow[])
 }
 
+/**
+ * 주어진 순서 그대로 곡 불러오기 (보관함 등). 숨겨졌거나 지워진 곡은 빠져요.
+ */
+export async function fetchTracksByIds(ids: string[]): Promise<Track[]> {
+  if (ids.length === 0) return []
+  const supabase = await createClient()
+  if (!supabase) return []
+
+  const { data, error } = await supabase
+    .from("tracks")
+    .select(TRACK_COLUMNS)
+    .in("id", ids)
+    .eq("is_hidden", false)
+  if (error) {
+    console.error("[tracks] fetchTracksByIds", error.message)
+    return []
+  }
+  const tracks = await attachStats(supabase, data as unknown as TrackRow[])
+  const byId = new Map(tracks.map((t) => [t.id, t]))
+  return ids.flatMap((id) => byId.get(id) ?? [])
+}
+
 /** 같은 아티스트의 다른 곡 */
 export async function fetchArtistTracks(
   artistId: string,

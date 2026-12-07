@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { LogOut, Pencil, Upload, User } from "lucide-react"
+import { Library, LogOut, Pencil, Upload, User } from "lucide-react"
 
 import { signOut } from "@/app/login/actions"
 import { UserMenuPopover } from "@/components/user-menu-popover"
@@ -51,6 +51,10 @@ export async function UserMenu() {
         <div className="my-1 h-px bg-border" />
         <Link href={`/artist/${user.handle}`} className={itemClass}>
           <User />내 프로필
+        </Link>
+        <Link href="/library" className={itemClass}>
+          <Library />
+          보관함
         </Link>
         <Link href="/upload" className={itemClass}>
           <Upload />곡 올리기

@@ -4,13 +4,13 @@
  */
 export const LEGAL = {
   serviceName: "Loop",
-  /** 운영자: 개인이면 본명, 사업자등록을 했으면 상호 */
-  operator: "[운영자 이름]",
-  /** 개인정보 보호책임자 (혼자 운영하면 운영자 본인) */
-  privacyOfficer: "[개인정보 보호책임자 이름]",
-  /** 문의·신고·탈퇴 요청을 받을 이메일 */
+  /** 운영자 표시 이름. 사업자등록을 하면 상호로 바꿔요 */
+  operator: "Loop 운영자",
+  /** 개인정보 보호책임자: 개인정보보호법상 이름(또는 담당 부서)과 연락처를 적어야 해요 */
+  privacyOfficer: "최시훈",
+  /** 문의·신고·탈퇴 요청을 받을 이메일 (도메인을 산 뒤 전용 주소로, 예: help@getloopmusic.com) */
   contactEmail: "[문의 이메일]",
-  /** 시행일: 정식 공개하는 날 */
+  /** 시행일: 정식 공개(배포)하는 날 */
   effectiveDate: "[시행일 (예: 2027년 1월 1일)]",
 }
 
@@ -21,7 +21,7 @@ export const LEGAL = {
 export const PROCESSORS = [
   {
     name: "Supabase, Inc.",
-    country: "미국 (데이터 저장 지역: [Supabase 프로젝트 지역, 예: 대한민국 서울])",
+    country: "미국 (데이터 저장 지역: 대한민국 서울)",
     task: "회원 계정·로그인, 데이터베이스 보관",
     items: "이메일, 암호화된 비밀번호, 프로필, 곡 정보, 재생·좋아요·댓글·신고 기록, 접속 기록",
     privacyUrl: "https://supabase.com/privacy",

@@ -30,7 +30,14 @@ type EditableTrack = {
 }
 
 /** 곡 정보 수정과 삭제. 음원 파일은 바꿀 수 없어요 (루프 수가 다른 곡에 붙는 걸 막기 위해) */
-export function TrackEditForm({ track }: { track: EditableTrack }) {
+export function TrackEditForm({
+  track,
+  extra,
+}: {
+  track: EditableTrack
+  /** 저장 버튼과 삭제 사이에 넣을 다른 편집 칸 (가사 등) */
+  extra?: React.ReactNode
+}) {
   const router = useRouter()
   const ids = useId()
 
@@ -192,6 +199,8 @@ export function TrackEditForm({ track }: { track: EditableTrack }) {
           </Button>
         </div>
       </form>
+
+      {extra}
 
       <section className="flex flex-col gap-3 rounded-xl border border-destructive/40 p-5">
         <h2 className="font-bold">곡 삭제</h2>

@@ -2,8 +2,10 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import { LyricsEditor } from "@/components/track/lyrics-editor"
 import { TrackEditForm } from "@/components/track/track-edit-form"
 import { buttonVariants } from "@/components/ui/button"
+import { loadLyrics } from "@/lib/lyrics/actions"
 import { getCurrentUser } from "@/lib/supabase/server"
 import { fetchTrack } from "@/lib/tracks"
 
@@ -23,7 +25,7 @@ export default function TrackEditPage({ params }: PageProps<"/track/[id]/edit">)
 }
 
 async function EditGate({ id }: { id: string }) {
-  const [track, user] = await Promise.all([fetchTrack(id), getCurrentUser()])
+  const [track, user, lyrics] = await Promise.all([fetchTrack(id), getCurrentUser(), loadLyrics(id)])
 
   if (!user) {
     return (
@@ -52,6 +54,7 @@ async function EditGate({ id }: { id: string }) {
         coverUrl: track.coverUrl,
         coverHue: track.coverHue,
       }}
+      extra={<LyricsEditor trackId={track.id} audioUrl={track.audioUrl} initial={lyrics} />}
     />
   )
 }

@@ -244,6 +244,24 @@
   mask-image: radial-gradient(circle, transparent 0 30%, #000 31%);
 }
 
+/* 가사 모드: 지금 부르는 줄은 글자에 왼쪽부터 색이 차올라요 (--lp = 부른 만큼) */
+@property --lp {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+.np-karaoke {
+  background: linear-gradient(
+    90deg,
+    var(--foreground) var(--lp),
+    color-mix(in oklch, var(--foreground) 38%, transparent) var(--lp)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transition: --lp 0.3s linear;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .np-root {
     transition: none;

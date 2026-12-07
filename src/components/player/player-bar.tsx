@@ -1,12 +1,13 @@
 "use client"
 
-import Link from "next/link"
-import { Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react"
+import { useCallback, useState } from "react"
+import { Maximize2, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import { formatDuration } from "@/lib/format"
+import { NowPlaying } from "./now-playing"
 import { usePlayer } from "./player-provider"
 
 function first(value: number | readonly number[]): number {
@@ -17,6 +18,8 @@ function first(value: number | readonly number[]): number {
 export function PlayerBar() {
   const { current, isPlaying, position, volume, toggle, next, prev, seek, setVolume } =
     usePlayer()
+  const [expanded, setExpanded] = useState(false)
+  const close = useCallback(() => setExpanded(false), [])
 
   if (!current) return null
 
@@ -30,17 +33,18 @@ export function PlayerBar() {
       >
         <div className="mx-auto grid h-20 max-w-6xl grid-cols-[1fr_auto] items-center gap-4 px-4 md:grid-cols-[1fr_2fr_1fr]">
           {/* 곡 정보 */}
-          <Link
-            href={`/track/${current.id}`}
-            className="flex min-w-0 items-center gap-3 rounded-lg"
-            title="곡 페이지로"
+          <button
+            type="button"
+            onClick={() => setExpanded(true)}
+            className="flex min-w-0 items-center gap-3 rounded-lg text-left"
+            title="지금 재생 중 화면 열기"
           >
             <CoverArt hue={current.coverHue} src={current.coverUrl} className="size-12" />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{current.title}</p>
               <p className="truncate text-xs text-muted-foreground">{current.artist.name}</p>
             </div>
-          </Link>
+          </button>
 
           {/* 재생 컨트롤 */}
           <div className="flex flex-col items-center gap-1">
@@ -115,6 +119,15 @@ export function PlayerBar() {
               step={1}
               onValueChange={(v) => setVolume(first(v) / 100)}
             />
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setExpanded(true)}
+              aria-label="지금 재생 중 화면 열기"
+              title="크게 보기"
+            >
+              <Maximize2 />
+            </Button>
           </div>
         </div>
 
@@ -126,6 +139,8 @@ export function PlayerBar() {
           />
         </div>
       </div>
+      {/* 재생 바는 backdrop-blur 때문에 안쪽 fixed 요소의 기준이 되어서, 전체 화면은 바깥에 둬요 */}
+      {expanded && <NowPlaying onClose={close} />}
     </>
   )
 }

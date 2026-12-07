@@ -4,7 +4,7 @@ import { fetchFollowingTracks } from "@/lib/tracks"
 
 /** 내가 팔로우한 아티스트의 최근 새 곡. 로그인 안 했거나 새 곡이 없으면 아무것도 안 보여요 */
 export async function FollowingFeed() {
-  const tracks = (await fetchFollowingTracks()).slice(0, 8)
+  const tracks = await fetchFollowingTracks(8)
   if (tracks.length === 0) return null
 
   return (

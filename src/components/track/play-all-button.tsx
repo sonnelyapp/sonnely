@@ -1,0 +1,37 @@
+"use client"
+
+import { Pause, Play } from "lucide-react"
+
+import { usePlayer } from "@/components/player/player-provider"
+import type { Track } from "@/lib/types"
+import { cn } from "@/lib/utils"
+
+/** 목록 전체를 처음부터 재생. 이 목록을 재생 중이면 일시정지/다시 재생 버튼이 돼요 */
+export function PlayAllButton({ tracks, className }: { tracks: Track[]; className?: string }) {
+  const { current, isPlaying, play, toggle } = usePlayer()
+  const playingThis = current !== null && tracks.some((t) => t.id === current.id)
+
+  return (
+    <button
+      type="button"
+      onClick={() => (playingThis ? toggle() : play(tracks[0], tracks))}
+      disabled={tracks.length === 0}
+      className={cn(
+        "inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground transition-transform hover:scale-[1.03] active:scale-95 disabled:opacity-50",
+        className
+      )}
+    >
+      {playingThis && isPlaying ? (
+        <>
+          <Pause className="size-4 fill-current" />
+          일시정지
+        </>
+      ) : (
+        <>
+          <Play className="size-4 fill-current" />
+          {playingThis ? "이어 듣기" : "전체 재생"}
+        </>
+      )}
+    </button>
+  )
+}

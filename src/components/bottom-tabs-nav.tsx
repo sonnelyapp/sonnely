@@ -1,0 +1,57 @@
+"use client"
+
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { House, Library, Search, User } from "lucide-react"
+
+import { cn } from "@/lib/utils"
+
+/** 지금 주소에 맞춰 선택된 탭을 표시해요 */
+export function BottomTabsNav({ meHref }: { meHref: string }) {
+  return <BottomTabsView meHref={meHref} pathname={usePathname()} />
+}
+
+/** 탭 모양만 그려요. 주소를 모를 때(불러오는 중)는 pathname 없이 써요 */
+export function BottomTabsView({ meHref, pathname = "" }: { meHref: string; pathname?: string }) {
+  const tabs = [
+    { label: "홈", href: "/", icon: House, active: pathname === "/" || pathname.startsWith("/chart") },
+    { label: "검색", href: "/search", icon: Search, active: pathname.startsWith("/search") },
+    {
+      label: "보관함",
+      href: "/library",
+      icon: Library,
+      active: pathname.startsWith("/library") || pathname.startsWith("/playlist"),
+    },
+    {
+      label: "내 정보",
+      href: meHref,
+      icon: User,
+      active: pathname === meHref || pathname.startsWith("/settings"),
+    },
+  ]
+
+  return (
+    <nav
+      aria-label="주요 메뉴"
+      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl sm:hidden"
+    >
+      <ul className="grid h-16 grid-cols-4">
+        {tabs.map(({ label, href, icon: Icon, active }) => (
+          <li key={label}>
+            <Link
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex h-full flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
+                active ? "text-foreground" : "text-muted-foreground"
+              )}
+            >
+              <Icon className={cn("size-[22px]", active && "text-primary")} strokeWidth={active ? 2.4 : 2} />
+              {label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  )
+}

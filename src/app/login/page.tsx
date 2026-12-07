@@ -23,8 +23,13 @@ const ERROR_MESSAGES: Record<string, string> = {
 export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <AuthShell
-      title="loop 시작하기"
-      description="로그인하면 곡을 올리고, 좋아요와 댓글로 아티스트를 응원할 수 있어요."
+      showcase
+      title={
+        <>
+          무명도 <span className="text-primary">차트</span>에 오르는 곳
+        </>
+      }
+      description="로그인하고 좋아요, 댓글, 플레이리스트로 마음에 드는 곡을 응원해 보세요."
     >
       {!isSupabaseConfigured && (
         <p className="w-full rounded-lg border border-dashed px-4 py-3 text-center text-sm text-muted-foreground">

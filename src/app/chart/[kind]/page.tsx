@@ -64,10 +64,7 @@ async function ChartDetail({ kind, genre }: { kind: ChartKind; genre?: GenreId }
 
       {tracks.length === 0 ? (
         <div className="rounded-xl border border-dashed px-4 py-16 text-center text-sm text-muted-foreground">
-          {genre ? `아직 ${genreLabel(genre)} 장르의 곡이 없어요.` : "아직 올라온 곡이 없어요."}{" "}
-          <Link href="/upload" className="font-semibold text-primary hover:underline">
-            첫 곡의 주인공이 되어보세요!
-          </Link>
+          {genre ? `아직 ${genreLabel(genre)} 장르의 곡이 없어요.` : "아직 올라온 곡이 없어요."}
         </div>
       ) : (
         <section className="flex flex-col gap-3">

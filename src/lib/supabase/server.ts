@@ -42,6 +42,8 @@ export type CurrentUser = {
   handle: string
   displayName: string
   avatarUrl: string | null
+  /** 아티스트로 등록해서 곡을 올릴 수 있는지 */
+  isArtist: boolean
 }
 
 /**
@@ -58,7 +60,7 @@ export const getCurrentUser = cache(async function getCurrentUser(): Promise<Cur
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("handle, display_name, avatar_url")
+    .select("handle, display_name, avatar_url, is_artist")
     .eq("id", userId)
     .maybeSingle()
 
@@ -68,5 +70,6 @@ export const getCurrentUser = cache(async function getCurrentUser(): Promise<Cur
     handle: profile.handle,
     displayName: profile.display_name,
     avatarUrl: profile.avatar_url,
+    isArtist: profile.is_artist ?? false,
   }
 })

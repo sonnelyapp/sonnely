@@ -24,7 +24,7 @@ export function PlayerBar() {
     <>
       {/* 플레이어 높이만큼 페이지 아래에 자리를 만들어서 마지막 내용이 가리지 않게 해요 */}
       <div className="h-20" aria-hidden />
-      <div className="fixed inset-x-0 bottom-0 z-40 animate-in border-t bg-card/90 backdrop-blur-xl duration-300 slide-in-from-bottom">
+      <div className="fixed inset-x-0 bottom-[var(--tabbar-h)] z-40 animate-in border-t bg-card/90 backdrop-blur-xl duration-300 slide-in-from-bottom">
         <div className="mx-auto grid h-20 max-w-6xl grid-cols-[1fr_auto] items-center gap-4 px-4 md:grid-cols-[1fr_2fr_1fr]">
           {/* 곡 정보 */}
           <Link

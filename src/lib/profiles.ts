@@ -1,5 +1,6 @@
 import "server-only"
 
+import type { GenreId } from "./genres"
 import { createClient } from "./supabase/server"
 import { likePattern } from "./tracks"
 
@@ -10,6 +11,35 @@ export type Profile = {
   bio: string | null
   avatarUrl: string | null
   createdAt: string
+  /** 아티스트로 등록했는지. 아니면 듣기만 하는 리스너예요 */
+  isArtist: boolean
+  artistGenre: GenreId | null
+}
+
+const PROFILE_COLUMNS = "id, handle, display_name, bio, avatar_url, created_at, is_artist, artist_genre"
+
+type ProfileRow = {
+  id: string
+  handle: string
+  display_name: string
+  bio: string | null
+  avatar_url: string | null
+  created_at: string
+  is_artist: boolean | null
+  artist_genre: GenreId | null
+}
+
+function toProfile(data: ProfileRow): Profile {
+  return {
+    id: data.id,
+    handle: data.handle,
+    displayName: data.display_name,
+    bio: data.bio,
+    avatarUrl: data.avatar_url,
+    createdAt: data.created_at,
+    isArtist: data.is_artist ?? false,
+    artistGenre: data.artist_genre,
+  }
 }
 
 export const HANDLE_PATTERN = /^[a-z0-9_]{3,20}$/
@@ -23,19 +53,10 @@ export async function fetchProfileByHandle(handle: string): Promise<Profile | nu
 
   const { data } = await supabase
     .from("profiles")
-    .select("id, handle, display_name, bio, avatar_url, created_at")
+    .select(PROFILE_COLUMNS)
     .eq("handle", normalized)
     .maybeSingle()
-  if (!data) return null
-
-  return {
-    id: data.id,
-    handle: data.handle,
-    displayName: data.display_name,
-    bio: data.bio,
-    avatarUrl: data.avatar_url,
-    createdAt: data.created_at,
-  }
+  return data ? toProfile(data as ProfileRow) : null
 }
 
 export type ArtistHit = Pick<Profile, "id" | "handle" | "displayName" | "avatarUrl">
@@ -88,17 +109,8 @@ export async function fetchMyProfile(): Promise<Profile | null> {
 
   const { data } = await supabase
     .from("profiles")
-    .select("id, handle, display_name, bio, avatar_url, created_at")
+    .select(PROFILE_COLUMNS)
     .eq("id", userId)
     .maybeSingle()
-  if (!data) return null
-
-  return {
-    id: data.id,
-    handle: data.handle,
-    displayName: data.display_name,
-    bio: data.bio,
-    avatarUrl: data.avatar_url,
-    createdAt: data.created_at,
-  }
+  return data ? toProfile(data as ProfileRow) : null
 }

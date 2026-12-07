@@ -42,6 +42,15 @@ async function authorize(): Promise<
   const userId = data?.claims?.sub
   if (!userId) return { ok: false, error: "로그인이 필요해요." }
 
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("is_artist")
+    .eq("id", userId)
+    .maybeSingle()
+  if (!profile?.is_artist) {
+    return { ok: false, error: "곡은 아티스트로 등록한 뒤에 올릴 수 있어요. 설정에서 아티스트 등록을 해 주세요." }
+  }
+
   const since = new Date(Date.now() - 24 * 3_600_000).toISOString()
   const { count } = await supabase
     .from("tracks")

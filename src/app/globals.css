@@ -132,3 +132,12 @@
     @apply font-sans;
   }
 }
+/* 휴대폰 아래 탭 높이. 넓은 화면(sm 이상)에서는 탭이 없어서 0이에요 */
+:root {
+  --tabbar-h: calc(4rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 40rem) {
+  :root {
+    --tabbar-h: 0px;
+  }
+}

@@ -48,11 +48,8 @@ async function NotificationList() {
     return (
       <Notice>
         아직 알림이 없어요. 누가 나를 팔로우하거나 내 곡에 좋아요·댓글을 남기면 여기에 알려 드려요.
-        <Link
-          href="/upload"
-          className={buttonVariants({ variant: "outline", className: "mt-4 rounded-full" })}
-        >
-          곡 올리기
+        <Link href="/" className={buttonVariants({ variant: "outline", className: "mt-4 rounded-full" })}>
+          차트 보러 가기
         </Link>
       </Notice>
     )

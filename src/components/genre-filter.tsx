@@ -4,7 +4,14 @@ import { GENRES, type GenreId } from "@/lib/genres"
 import { cn } from "@/lib/utils"
 
 /** 장르 칩. 주소(?genre=...)로 상태를 저장해서 링크 공유도 돼요 */
-export function GenreFilter({ active }: { active?: GenreId }) {
+export function GenreFilter({
+  active,
+  basePath = "/",
+}: {
+  active?: GenreId
+  /** 칩을 눌렀을 때 갈 페이지 (예: /chart/rising) */
+  basePath?: string
+}) {
   const items = [{ id: undefined, label: "전체" }, ...GENRES]
 
   return (
@@ -19,7 +26,7 @@ export function GenreFilter({ active }: { active?: GenreId }) {
           return (
             <li key={genre.id ?? "all"}>
               <Link
-                href={genre.id ? `/?genre=${genre.id}` : "/"}
+                href={genre.id ? `${basePath}?genre=${genre.id}` : basePath}
                 scroll={false}
                 aria-current={selected ? "page" : undefined}
                 className={cn(

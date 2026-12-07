@@ -6,11 +6,14 @@ export function CoverArt({
   hue,
   src,
   className,
+  plain = false,
   children,
 }: {
   hue: number
   src?: string
   className?: string
+  /** 커버가 없을 때 가운데 음표 아이콘을 빼요 (화면을 꽉 채우는 배경 등) */
+  plain?: boolean
   children?: React.ReactNode
 }) {
   return (
@@ -32,7 +35,7 @@ export function CoverArt({
           decoding="async"
           className="absolute inset-0 size-full object-cover"
         />
-      ) : (
+      ) : plain ? null : (
         <AudioLines className="size-2/5 text-white/35" aria-hidden />
       )}
       {children}

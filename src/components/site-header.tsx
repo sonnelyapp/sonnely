@@ -3,6 +3,7 @@ import Link from "next/link"
 import { Search, Upload } from "lucide-react"
 
 import { Logo } from "@/components/logo"
+import { NotificationBell } from "@/components/notifications/notification-bell"
 
 import { SearchBox } from "@/components/search-box"
 import { buttonVariants } from "@/components/ui/button"
@@ -36,6 +37,9 @@ export function SiteHeader() {
             곡 올리기
           </Link>
           {/* 로그인 상태는 요청(쿠키)마다 달라서 따로 불러와요 */}
+          <Suspense fallback={null}>
+            <NotificationBell />
+          </Suspense>
           <Suspense fallback={<UserMenuSkeleton />}>
             <UserMenu />
           </Suspense>

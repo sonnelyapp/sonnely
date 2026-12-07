@@ -3,24 +3,10 @@ import { HeroCard } from "@/components/track/hero-card"
 import { SectionHeader } from "@/components/section-header"
 import { RisingCard } from "@/components/track/rising-card"
 import { TrackRow } from "@/components/track/track-row"
-import { getHomeCharts } from "@/lib/charts"
+import { CHART_INFO, getHomeCharts } from "@/lib/charts"
+import { RECENT_UPLOAD_DAYS } from "@/lib/tracks"
 import { timeAgo } from "@/lib/format"
 import { type GenreId, genreLabel, isGenreId } from "@/lib/genres"
-
-const SECTIONS = {
-  rising: {
-    title: "급상승",
-    description: "올라온 지 7일 이내, 반응이 빠르게 오르는 곡",
-  },
-  ranking: {
-    title: "랭크",
-    description: "최근 7일 반응 점수 기준 주간 순위",
-  },
-  latest: {
-    title: "최신곡",
-    description: "방금 올라온 곡부터. 누구에게나 첫 무대",
-  },
-} as const
 
 export async function HomeCharts({
   searchParams,
@@ -39,7 +25,7 @@ export async function HomeCharts({
         <HeroCard
           track={top}
           queue={ranking}
-          label={genre ? `이번 주 ${genreLabel(genre)} 1위` : "이번 주 1위"}
+          label={genre ? `${genreLabel(genre)} 랭크 1위` : "랭크 1위"}
         />
       ) : (
         <Intro />
@@ -48,7 +34,7 @@ export async function HomeCharts({
       <GenreFilter active={genre} />
 
       <section className="flex flex-col gap-3">
-        <SectionHeader {...SECTIONS.rising} href={chartHref("rising", genre)} />
+        <SectionHeader {...CHART_INFO.rising} href={chartHref("rising", genre)} />
         {rising.length > 0 ? (
           // 좁은 화면에서는 옆으로 넘기는 한 줄, 넓은 화면에서는 6칸
           <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:grid lg:grid-cols-6 lg:overflow-visible lg:px-0">
@@ -63,13 +49,13 @@ export async function HomeCharts({
             ))}
           </div>
         ) : (
-          <EmptyState genre={genre} />
+          <EmptyState genre={genre} message="지금 빠르게 오르는 곡이 없어요." />
         )}
       </section>
 
       <div className="grid gap-10 lg:grid-cols-2">
         <section className="flex flex-col gap-3">
-          <SectionHeader {...SECTIONS.ranking} href={chartHref("ranking", genre)} />
+          <SectionHeader {...CHART_INFO.ranking} href={chartHref("ranking", genre)} />
           {ranking.length > 0 ? (
             <ol className="flex flex-col">
               {ranking.map((track, i) => (
@@ -82,20 +68,21 @@ export async function HomeCharts({
         </section>
 
         <section className="flex flex-col gap-3">
-          <SectionHeader {...SECTIONS.latest} href={chartHref("latest", genre)} />
+          <SectionHeader {...CHART_INFO.latest} href={chartHref("latest", genre)} />
           {latest.length > 0 ? (
-            <ul className="flex flex-col">
-              {latest.map((track) => (
+            <ol className="flex flex-col">
+              {latest.map((track, i) => (
                 <TrackRow
                   key={track.id}
                   track={track}
                   queue={latest}
+                  rank={i + 1}
                   meta={timeAgo(track.createdAt, now)}
                 />
               ))}
-            </ul>
+            </ol>
           ) : (
-            <EmptyState genre={genre} />
+            <EmptyState genre={genre} message={`최근 ${RECENT_UPLOAD_DAYS}일 안에 나온 곡이 없어요.`} />
           )}
         </section>
       </div>
@@ -119,7 +106,7 @@ export function HomeChartsSkeleton() {
         ))}
       </div>
       <section className="flex flex-col gap-3">
-        <SectionHeader {...SECTIONS.rising} />
+        <SectionHeader {...CHART_INFO.rising} />
         <div className="flex gap-3 overflow-hidden lg:grid lg:grid-cols-6">
           {Array.from({ length: 6 }, (_, i) => (
             <div key={i} className="aspect-[4/5] w-40 shrink-0 animate-pulse rounded-xl bg-muted lg:w-auto" />
@@ -127,7 +114,7 @@ export function HomeChartsSkeleton() {
         </div>
       </section>
       <div className="grid gap-10 lg:grid-cols-2">
-        {[SECTIONS.ranking, SECTIONS.latest].map((section) => (
+        {[CHART_INFO.ranking, CHART_INFO.latest].map((section) => (
           <section key={section.title} className="flex flex-col gap-3">
             <SectionHeader {...section} />
             {Array.from({ length: 6 }, (_, i) => (
@@ -140,10 +127,15 @@ export function HomeChartsSkeleton() {
   )
 }
 
-function EmptyState({ genre }: { genre?: GenreId }) {
+/** 차트가 비었을 때. message가 있으면 장르를 붙여서 그 문구를 보여줘요 */
+export function EmptyState({ genre, message }: { genre?: GenreId; message?: string }) {
   return (
     <div className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
-      {genre ? `아직 ${genreLabel(genre)} 장르의 곡이 없어요.` : "아직 올라온 곡이 없어요."}
+      {message
+        ? `${genre ? `${genreLabel(genre)} 장르에서 ` : ""}${message}`
+        : genre
+          ? `아직 ${genreLabel(genre)} 장르의 곡이 없어요.`
+          : "아직 올라온 곡이 없어요."}
     </div>
   )
 }

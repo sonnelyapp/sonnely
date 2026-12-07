@@ -75,28 +75,64 @@ async function attachStats(supabase: Client, rows: TrackRow[]): Promise<Track[]>
   })
 }
 
+/** 최신곡·급상승 차트가 보는 기간 */
+export const RECENT_UPLOAD_DAYS = 30
+
 /**
- * 차트 계산에 쓸 최근 곡들. 초기에는 곡 수가 적어서 최근 30일 곡을 한 번에 불러와
- * 서버에서 순위를 계산해요. 곡이 많아지면 chart_entries 예약 계산으로 바꿔요.
+ * 차트 계산에 쓸 곡들:
+ * - 최근 30일 안에 올라온 곡 (최신곡)
+ * - 올린 날짜와 상관없이 전체 인기 상위 곡 (랭크)과 지금 반응이 빠르게 느는 곡 (급상승)
+ * 초기에는 곡 수가 적어서 한 번에 불러와 서버에서 순위를 계산해요.
+ * 곡이 많아지면 chart_entries 예약 계산으로 바꿔요.
  * Supabase가 설정되지 않았으면 null.
  */
-export async function fetchRecentTracks(limit = 500): Promise<Track[] | null> {
+export async function fetchChartTracks(limit = 500): Promise<Track[] | null> {
   const supabase = await createClient()
   if (!supabase) return null
 
-  const since = new Date(Date.now() - 30 * 24 * 3_600_000).toISOString()
-  const { data, error } = await supabase
-    .from("tracks")
-    .select(TRACK_COLUMNS)
-    .gte("created_at", since)
-    .order("created_at", { ascending: false })
-    .limit(limit)
+  const since = new Date(Date.now() - RECENT_UPLOAD_DAYS * 24 * 3_600_000).toISOString()
+  const [recent, candidates] = await Promise.all([
+    supabase
+      .from("tracks")
+      .select(TRACK_COLUMNS)
+      .gte("created_at", since)
+      .order("created_at", { ascending: false })
+      .limit(limit),
+    supabase.rpc("chart_candidates", { p_limit: limit }),
+  ])
 
-  if (error) {
-    console.error("[tracks] fetchRecentTracks", error.message)
+  if (recent.error) {
+    console.error("[tracks] fetchChartTracks", recent.error.message)
     return []
   }
-  return attachStats(supabase, data as unknown as TrackRow[])
+  const rows = recent.data as unknown as TrackRow[]
+
+  // 차트 함수가 아직 없으면(SQL 실행 전) 최근 곡만으로 계산하고, 급상승은 예전 방식으로 대신해요
+  if (candidates.error) {
+    console.error("[tracks] chart_candidates", candidates.error.message)
+  }
+  const picked = (candidates.data as { track_id: string; rising_score: number }[] | null) ?? []
+  const risingById = new Map(picked.map((c) => [c.track_id, Number(c.rising_score)]))
+  const known = new Set(rows.map((r) => r.id))
+  const olderIds = picked.map((c) => c.track_id).filter((id) => !known.has(id))
+
+  // 주소 길이 제한을 넘지 않게 100개씩 나눠서 불러와요
+  for (let i = 0; i < olderIds.length; i += 100) {
+    const { data, error } = await supabase
+      .from("tracks")
+      .select(TRACK_COLUMNS)
+      .in("id", olderIds.slice(i, i + 100))
+    if (error) {
+      console.error("[tracks] fetchChartTracks older", error.message)
+      break
+    }
+    rows.push(...(data as unknown as TrackRow[]))
+  }
+
+  const tracks = await attachStats(supabase, rows)
+  if (candidates.error) return tracks
+  // 함수가 고른 급상승 곡이 아니면 지금 오르는 중이 아니에요 (점수 0)
+  return tracks.map((t) => ({ ...t, risingScore: risingById.get(t.id) ?? 0 }))
 }
 
 export async function fetchTrack(id: string): Promise<Track | null> {

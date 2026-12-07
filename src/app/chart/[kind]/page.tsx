@@ -6,24 +6,18 @@ import { notFound } from "next/navigation"
 import { GenreFilter } from "@/components/genre-filter"
 import { PlayAllButton } from "@/components/track/play-all-button"
 import { TrackRow } from "@/components/track/track-row"
-import { CHART_KINDS, type ChartKind, getFullChart, isChartKind } from "@/lib/charts"
+import { CHART_INFO, CHART_KINDS, type ChartKind, getFullChart, isChartKind } from "@/lib/charts"
 import { timeAgo } from "@/lib/format"
 import { type GenreId, genreLabel, isGenreId } from "@/lib/genres"
+import { RECENT_UPLOAD_DAYS } from "@/lib/tracks"
 import { cn } from "@/lib/utils"
 
-const CHARTS: Record<ChartKind, { title: string; description: string }> = {
-  rising: {
-    title: "급상승",
-    description: "올라온 지 7일 이내, 반응이 빠르게 오르는 곡",
-  },
-  ranking: {
-    title: "랭크",
-    description: "최근 7일 반응 점수 기준 주간 순위",
-  },
-  latest: {
-    title: "최신곡",
-    description: "방금 올라온 곡부터. 누구에게나 첫 무대",
-  },
+const CHARTS = CHART_INFO
+
+const EMPTY_MESSAGE: Record<ChartKind, string> = {
+  rising: "지금 빠르게 오르는 곡이 없어요.",
+  ranking: "아직 올라온 곡이 없어요.",
+  latest: `최근 ${RECENT_UPLOAD_DAYS}일 안에 나온 곡이 없어요.`,
 }
 
 export async function generateMetadata({ params }: PageProps<"/chart/[kind]">): Promise<Metadata> {
@@ -64,13 +58,14 @@ async function ChartDetail({ kind, genre }: { kind: ChartKind; genre?: GenreId }
 
       {tracks.length === 0 ? (
         <div className="rounded-xl border border-dashed px-4 py-16 text-center text-sm text-muted-foreground">
-          {genre ? `아직 ${genreLabel(genre)} 장르의 곡이 없어요.` : "아직 올라온 곡이 없어요."}
+          {genre ? `${genreLabel(genre)} 장르에서 ` : ""}
+          {EMPTY_MESSAGE[kind]}
         </div>
       ) : (
         <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-4">
             <p className="text-sm text-muted-foreground">
-              {kind === "latest" ? `최근 곡 ${tracks.length}개` : `TOP ${tracks.length}`}
+              TOP {tracks.length}
             </p>
             <PlayAllButton tracks={tracks} />
           </div>
@@ -80,7 +75,7 @@ async function ChartDetail({ kind, genre }: { kind: ChartKind; genre?: GenreId }
                 key={track.id}
                 track={track}
                 queue={tracks}
-                rank={kind === "latest" ? undefined : i + 1}
+                rank={i + 1}
                 meta={kind === "ranking" ? undefined : timeAgo(track.createdAt, now)}
               />
             ))}

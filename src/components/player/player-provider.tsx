@@ -12,6 +12,7 @@ import {
 
 import { type PlayKind, recordPlay } from "@/lib/plays/actions"
 import type { Track } from "@/lib/types"
+import { useMediaSession } from "./use-media-session"
 
 /** 지금 곡을 실제로 몇 초 들었는지 (건너뛴 구간은 빼요) */
 type ListenState = {
@@ -168,6 +169,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         if (s.listened >= Math.min(LISTEN_SECONDS, s.duration - 1)) report("listen30")
       }
     }
+    // 전화가 오거나 이어폰이 빠져서 브라우저가 직접 멈췄을 때도 버튼 모양을 맞춰요
+    const onPause = () => {
+      if (!audio.ended) setIsPlaying(false)
+    }
     const onEnded = () => {
       const s = listenRef.current
       if (s.listened >= s.duration * COMPLETE_RATIO) report("complete")
@@ -175,11 +180,13 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     }
     audio.addEventListener("timeupdate", onTime)
     audio.addEventListener("ended", onEnded)
+    audio.addEventListener("pause", onPause)
     audioRef.current = audio
     return () => {
       audio.pause()
       audio.removeEventListener("timeupdate", onTime)
       audio.removeEventListener("ended", onEnded)
+      audio.removeEventListener("pause", onPause)
       audioRef.current = null
     }
   }, [report])
@@ -233,6 +240,21 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     }, TICK_MS)
     return () => window.clearInterval(id)
   }, [isPlaying, current])
+
+  const currentIndex = current ? queue.findIndex((t) => t.id === current.id) : -1
+  useMediaSession({
+    audioRef,
+    current,
+    isPlaying,
+    position,
+    hasNext: currentIndex >= 0 && currentIndex < queue.length - 1,
+    setPlaying: (playing) => {
+      if (current) setIsPlaying(playing)
+    },
+    next,
+    prev,
+    seek,
+  })
 
   const value = useMemo<PlayerContextValue>(
     () => ({

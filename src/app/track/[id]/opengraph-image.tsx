@@ -103,7 +103,7 @@ export default async function TrackOpengraphImage({ params }: { params: Promise<
                   fontWeight: 800,
                   padding: "8px 20px",
                   borderRadius: 999,
-                  background: "#1fcb75",
+                  background: "#f5f6f8",
                   color: "#0b0b0c",
                 }}
               >

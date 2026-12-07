@@ -145,7 +145,7 @@ function Intro() {
   return (
     <section className="flex flex-col gap-1.5">
       <p className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-        무명도 <span className="text-primary">차트</span>에 오르는 곳
+        무명도 <span className="text-brand">차트</span>에 오르는 곳
       </p>
       <p className="text-sm text-muted-foreground sm:text-base">
         팔로워 수가 아니라 곡에 대한 반응으로 올라가요. 오늘 올린 곡이 내일의 1위가 될 수 있어요.

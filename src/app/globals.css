@@ -36,6 +36,7 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-brand: var(--brand);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -54,7 +55,9 @@
 
   /*
    * Loop 테마: 밝은 모드는 하얀 바탕, 어두운 모드는 검정 바탕.
-   * 포인트 색은 초록 하나. 디자인을 바꿀 때는 이 변수들만 고치면 전체에 반영돼요.
+   * 버튼·재생 막대 같은 강조는 흑백(밝은 모드 검정, 어두운 모드 흰색)이고,
+   * 바이올렛(--brand)은 로고 재생 버튼처럼 Loop를 나타내는 곳에만 써요.
+   * 디자인을 바꿀 때는 이 변수들만 고치면 전체에 반영돼요.
    */
   --background: oklch(0.985 0.002 250);
   --foreground: oklch(0.2 0.008 265);
@@ -62,8 +65,9 @@
   --card-foreground: oklch(0.2 0.008 265);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.2 0.008 265);
-  --primary: oklch(0.64 0.16 152);
-  --primary-foreground: oklch(1 0 0);
+  --primary: oklch(0.2 0.008 265);
+  --primary-foreground: oklch(0.985 0 0);
+  --brand: oklch(0.56 0.22 292);
   --secondary: oklch(0.955 0.004 250);
   --secondary-foreground: oklch(0.2 0.008 265);
   --muted: oklch(0.955 0.004 250);
@@ -73,7 +77,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.92 0.004 250);
   --input: oklch(0.89 0.005 250);
-  --ring: oklch(0.64 0.16 152 / 60%);
+  --ring: oklch(0.2 0.008 265 / 45%);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -98,8 +102,9 @@
     --card-foreground: oklch(0.97 0 0);
     --popover: oklch(0.2 0 0);
     --popover-foreground: oklch(0.97 0 0);
-    --primary: oklch(0.78 0.18 152);
-    --primary-foreground: oklch(0.16 0.02 152);
+    --primary: oklch(0.97 0 0);
+    --primary-foreground: oklch(0.13 0 0);
+    --brand: oklch(0.72 0.19 295);
     --secondary: oklch(0.23 0 0);
     --secondary-foreground: oklch(0.97 0 0);
     --muted: oklch(0.23 0 0);
@@ -109,7 +114,7 @@
     --destructive: oklch(0.704 0.191 22.216);
     --border: oklch(1 0 0 / 9%);
     --input: oklch(1 0 0 / 14%);
-    --ring: oklch(0.78 0.18 152 / 60%);
+    --ring: oklch(0.97 0 0 / 45%);
     --sidebar: oklch(0.1 0 0);
     --sidebar-foreground: oklch(0.985 0 0);
     --sidebar-primary: oklch(0.488 0.243 264.376);
@@ -169,8 +174,9 @@
   --card-foreground: oklch(0.97 0 0);
   --popover: oklch(0.2 0 0);
   --popover-foreground: oklch(0.97 0 0);
-  --primary: oklch(0.78 0.18 152);
-  --primary-foreground: oklch(0.16 0.02 152);
+  --primary: oklch(0.97 0 0);
+  --primary-foreground: oklch(0.13 0 0);
+  --brand: oklch(0.72 0.19 295);
   --secondary: oklch(1 0 0 / 10%);
   --secondary-foreground: oklch(0.97 0 0);
   --muted: oklch(1 0 0 / 16%);
@@ -179,7 +185,7 @@
   --accent-foreground: oklch(0.97 0 0);
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.78 0.18 152 / 60%);
+  --ring: oklch(0.97 0 0 / 45%);
 }
 
 /* 모든 곡의 기본 배경: 커버 색을 화면 가득 */

@@ -27,7 +27,7 @@ export default async function OpengraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: 80,
-          background: "radial-gradient(circle at 85% 15%, #0f3d26 0%, #0b0b0c 55%)",
+          background: "radial-gradient(circle at 85% 15%, #251743 0%, #0b0b0c 55%)",
           color: "#f5f6f8",
           fontFamily: "Pretendard",
         }}
@@ -39,7 +39,7 @@ export default async function OpengraphImage() {
 
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <div style={{ display: "flex", fontSize: 92, fontWeight: 800, letterSpacing: -3 }}>
-            무명도&nbsp;<span style={{ color: "#1fcb75" }}>차트</span>에 오르는 곳
+            무명도&nbsp;<span style={{ color: "#af87ff" }}>차트</span>에 오르는 곳
           </div>
           <div style={{ fontSize: 36, fontWeight: 500, color: "#a4a8b3" }}>
             팔로워 수가 아니라 곡에 대한 반응으로 올라가요.

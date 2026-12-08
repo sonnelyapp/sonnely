@@ -39,7 +39,6 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
-  --color-brand: var(--brand);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -58,8 +57,7 @@
 
   /*
    * Sonnely 테마: 밝은 모드는 하얀 바탕, 어두운 모드는 검정 바탕.
-   * 버튼·재생 막대 같은 강조는 흑백(밝은 모드 검정, 어두운 모드 흰색)이고,
-   * 바이올렛(--brand)은 로고 재생 버튼처럼 Sonnely를 나타내는 곳에만 써요.
+   * 로고·버튼·재생 막대 같은 강조는 모두 흑백(밝은 모드 검정, 어두운 모드 흰색)이에요.
    * 디자인을 바꿀 때는 이 변수들만 고치면 전체에 반영돼요.
    */
   --background: oklch(0.985 0.002 250);
@@ -70,7 +68,6 @@
   --popover-foreground: oklch(0.2 0.008 265);
   --primary: oklch(0.2 0.008 265);
   --primary-foreground: oklch(0.985 0 0);
-  --brand: oklch(0.56 0.22 292);
   --secondary: oklch(0.955 0.004 250);
   --secondary-foreground: oklch(0.2 0.008 265);
   --muted: oklch(0.955 0.004 250);
@@ -107,7 +104,6 @@
   --popover-foreground: oklch(0.97 0 0);
   --primary: oklch(0.97 0 0);
   --primary-foreground: oklch(0.13 0 0);
-  --brand: oklch(0.72 0.19 295);
   --secondary: oklch(0.23 0 0);
   --secondary-foreground: oklch(0.97 0 0);
   --muted: oklch(0.23 0 0);
@@ -204,7 +200,6 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
   --popover-foreground: oklch(0.97 0 0);
   --primary: oklch(0.97 0 0);
   --primary-foreground: oklch(0.13 0 0);
-  --brand: oklch(0.72 0.19 295);
   --secondary: oklch(1 0 0 / 10%);
   --secondary-foreground: oklch(0.97 0 0);
   --muted: oklch(1 0 0 / 16%);

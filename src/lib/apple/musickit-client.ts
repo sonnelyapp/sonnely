@@ -68,7 +68,12 @@ export type MusicKitInstance = {
   addEventListener(name: MusicKitEvent, fn: (event: unknown) => void): void
   removeEventListener(name: MusicKitEvent, fn: (event: unknown) => void): void
   api: {
-    music<T>(path: string, query?: Record<string, string | number>): Promise<{ data: T }>
+    /** 담기·좋아요처럼 바꾸는 요청은 options.fetchOptions 에 method·body를 넣어요 */
+    music<T>(
+      path: string,
+      query?: Record<string, string | number>,
+      options?: { fetchOptions?: RequestInit }
+    ): Promise<{ data: T }>
   }
 }
 

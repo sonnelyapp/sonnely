@@ -15,13 +15,13 @@ export type ApiState<T> =
 
 /**
  * 내 보관함처럼 Apple ID 연결이 필요한 것을 브라우저에서 불러와요.
- * key 가 바뀌면 다시 불러와요. key 가 null 이면 부르지 않아요.
+ * key 가 바뀌거나 보관함에 무언가를 담으면 다시 불러와요. key 가 null 이면 부르지 않아요.
  */
 export function useAppleLoader<T>(
   key: string | null,
   load: (music: MusicKitInstance) => Promise<T>
 ): ApiState<T> {
-  const { status, music, authorized } = useAppleMusic()
+  const { status, music, authorized, libraryVersion } = useAppleMusic()
   const [result, setResult] = useState<{ key: string; state: ApiState<T> } | null>(null)
   const loadRef = useRef(load)
   useEffect(() => {
@@ -43,7 +43,8 @@ export function useAppleLoader<T>(
     return () => {
       alive = false
     }
-  }, [music, authorized, key])
+    // libraryVersion: 담기·플레이리스트 만들기 뒤에 목록을 새로 받아요
+  }, [music, authorized, key, libraryVersion])
 
   if (status === "loading") return { status: "loading" }
   if (status !== "ready" || !authorized) return { status: "signed-out" }

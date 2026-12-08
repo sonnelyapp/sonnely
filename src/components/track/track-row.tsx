@@ -8,6 +8,7 @@ import { albumHref, artistHref, formatDuration } from "@/lib/format"
 import { isPlayable, type Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { PlayOverlay } from "./play-overlay"
+import { TrackMenu } from "./track-menu"
 
 /** 19금 곡 표시 */
 export function ExplicitBadge({ className }: { className?: string }) {
@@ -125,6 +126,11 @@ export function TrackRow({
       <span className="w-12 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
         {formatDuration(track.durationSec)}
       </span>
+
+      <TrackMenu
+        track={track}
+        className="-ml-1 md:opacity-0 md:group-hover/track:opacity-100 md:focus-visible:opacity-100 md:data-[popup-open]:opacity-100"
+      />
     </li>
   )
 }

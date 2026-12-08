@@ -59,17 +59,21 @@ export function SettingsSheet({
   ref,
   id,
   title,
+  onClose,
   children,
 }: {
   ref: Ref<HTMLDialogElement>
   id: string
   title: string
+  /** 닫히고 나서 (Esc, 바깥 누르기, close() 모두) */
+  onClose?: () => void
   children: ReactNode
 }) {
   return (
     <dialog
       ref={ref}
       aria-labelledby={id}
+      onClose={onClose}
       onClick={(e) => {
         if (e.target === e.currentTarget) e.currentTarget.close()
       }}

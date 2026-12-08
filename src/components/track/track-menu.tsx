@@ -1,0 +1,213 @@
+"use client"
+
+import Link from "next/link"
+import { useRef, useState } from "react"
+import { Menu } from "@base-ui/react/menu"
+import { Check, ChevronRight, Disc3, Ellipsis, Heart, ListPlus, Plus, UserRound } from "lucide-react"
+
+import { useAppleMusic } from "@/components/apple/apple-music-provider"
+import { AppleMusicMark } from "@/components/apple/apple-music-mark"
+import { NewPlaylistDialog } from "@/components/library/new-playlist-dialog"
+import { usePlayer } from "@/components/player/player-provider"
+import {
+  addToPlaylist,
+  addTrackToLibrary,
+  getEditablePlaylists,
+  isLoved,
+  isTrackInLibrary,
+  setLoved,
+} from "@/lib/apple/library"
+import { albumHref, artistHref } from "@/lib/format"
+import { isPlayable, type Track } from "@/lib/types"
+import { cn } from "@/lib/utils"
+
+const FAILED = "Apple Music에 반영하지 못했어요. 잠시 후 다시 해 주세요."
+
+const popupClass = cn(
+  "min-w-56 rounded-xl bg-popover p-1 text-popover-foreground shadow-xl ring-1 ring-foreground/10 outline-none",
+  "max-h-[min(var(--available-height),22rem)] overflow-y-auto",
+  "origin-(--transform-origin) transition-[scale,opacity] duration-150",
+  "data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:opacity-0"
+)
+
+const itemClass = cn(
+  "flex h-9 w-full cursor-default items-center gap-2.5 rounded-lg px-2.5 text-sm outline-none select-none",
+  "data-[highlighted]:bg-muted data-[popup-open]:bg-muted data-[disabled]:opacity-50",
+  "[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
+)
+
+type Playlist = { id: string; name: string }
+
+/**
+ * 곡 줄 끝의 ⋯ 메뉴: 보관함에 추가, 좋아요, 플레이리스트에 담기, 앨범·아티스트로 가기.
+ * 열 때마다 이 곡이 보관함에 있는지, 좋아요했는지, 담을 수 있는 내 플레이리스트를 새로 물어봐요.
+ */
+export function TrackMenu({ track, className }: { track: Track; className?: string }) {
+  const { status, music, authorized, connect, libraryChanged } = useAppleMusic()
+  const { notify } = usePlayer()
+  const [inLibrary, setInLibrary] = useState<boolean | null>(null)
+  const [loved, setLovedState] = useState<boolean | null>(null)
+  const [playlists, setPlaylists] = useState<Playlist[] | null>(null)
+  const [creating, setCreating] = useState(false)
+  /** 메뉴가 다 닫히고 나서 새 플레이리스트 창을 열어요 (메뉴가 포커스를 되돌리며 창을 덮지 않게) */
+  const createAfterClose = useRef(false)
+
+  const ready = authorized && music !== null
+  const canSave = ready && isPlayable(track)
+
+  const load = () => {
+    if (!music || !canSave) return
+    setInLibrary(null)
+    setLovedState(null)
+    setPlaylists(null)
+    isTrackInLibrary(music, track).then(setInLibrary, () => setInLibrary(false))
+    isLoved(music, track).then(setLovedState, () => setLovedState(false))
+    getEditablePlaylists(music).then(setPlaylists, () => setPlaylists([]))
+  }
+
+  const run = async (action: () => Promise<unknown>, done: string, changesLibrary = true) => {
+    try {
+      await action()
+      if (changesLibrary) libraryChanged()
+      notify(done)
+    } catch (error) {
+      console.error(error)
+      notify(FAILED)
+    }
+  }
+
+  const toggleLove = () => {
+    if (!music || loved === null) return
+    const next = !loved
+    void run(() => setLoved(music, track, next), next ? "좋아요를 눌렀어요." : "좋아요를 취소했어요.", false)
+  }
+
+  return (
+    <>
+      <Menu.Root
+        onOpenChange={(open) => open && load()}
+        onOpenChangeComplete={(open) => {
+          if (!open && createAfterClose.current) {
+            createAfterClose.current = false
+            setCreating(true)
+          }
+        }}
+      >
+        <Menu.Trigger
+          aria-label={`${track.title} 더 보기`}
+          className={cn(
+            "grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:bg-muted data-[popup-open]:text-foreground [&_svg]:size-4",
+            className
+          )}
+        >
+          <Ellipsis />
+        </Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Positioner side="bottom" align="end" sideOffset={4} collisionPadding={8} className="z-50">
+            <Menu.Popup className={popupClass}>
+              {status === "ready" && !authorized && (
+                <Menu.Item className={itemClass} onClick={() => void connect()}>
+                  <AppleMusicMark />
+                  Apple Music 연결하고 담기
+                </Menu.Item>
+              )}
+
+              {ready && (
+                <>
+                  {inLibrary ? (
+                    <Menu.Item className={itemClass} disabled>
+                      <Check />
+                      보관함에 있음
+                    </Menu.Item>
+                  ) : (
+                    <Menu.Item
+                      className={itemClass}
+                      disabled={!canSave || inLibrary === null}
+                      onClick={() =>
+                        music && void run(() => addTrackToLibrary(music, track), "보관함에 추가했어요.")
+                      }
+                    >
+                      <Plus />
+                      보관함에 추가
+                    </Menu.Item>
+                  )}
+
+                  <Menu.Item
+                    className={itemClass}
+                    disabled={!canSave || loved === null}
+                    onClick={toggleLove}
+                  >
+                    <Heart className={cn(loved && "fill-primary text-primary!")} />
+                    {loved ? "좋아요 취소" : "좋아요"}
+                  </Menu.Item>
+
+                  <Menu.SubmenuRoot>
+                    <Menu.SubmenuTrigger className={itemClass} disabled={!canSave}>
+                      <ListPlus />
+                      플레이리스트에 추가
+                      <ChevronRight className="ml-auto" />
+                    </Menu.SubmenuTrigger>
+                    <Menu.Portal>
+                      <Menu.Positioner side="right" align="start" sideOffset={-4} collisionPadding={8} className="z-50">
+                        <Menu.Popup className={popupClass}>
+                          <Menu.Item
+                            className={itemClass}
+                            onClick={() => {
+                              createAfterClose.current = true
+                            }}
+                          >
+                            <Plus />
+                            새 플레이리스트…
+                          </Menu.Item>
+                          {playlists === null ? (
+                            <div className="px-2.5 py-2 text-xs text-muted-foreground">불러오는 중…</div>
+                          ) : (
+                            playlists.length > 0 && (
+                              <>
+                                <Menu.Separator className="mx-2 my-1 h-px bg-border" />
+                                {playlists.map((playlist) => (
+                                  <Menu.Item
+                                    key={playlist.id}
+                                    className={itemClass}
+                                    onClick={() =>
+                                      music &&
+                                      void run(
+                                        () => addToPlaylist(music, playlist.id, [track]),
+                                        `'${playlist.name}'에 담았어요.`
+                                      )
+                                    }
+                                  >
+                                    <span className="truncate">{playlist.name}</span>
+                                  </Menu.Item>
+                                ))}
+                              </>
+                            )
+                          )}
+                        </Menu.Popup>
+                      </Menu.Positioner>
+                    </Menu.Portal>
+                  </Menu.SubmenuRoot>
+                </>
+              )}
+
+              {(ready || status === "ready") && <Menu.Separator className="mx-2 my-1 h-px bg-border" />}
+
+              {track.albumId && (
+                <Menu.LinkItem className={itemClass} render={<Link href={albumHref(track)} />}>
+                  <Disc3 />
+                  앨범으로 이동
+                </Menu.LinkItem>
+              )}
+              <Menu.LinkItem className={itemClass} render={<Link href={artistHref(track)} />}>
+                <UserRound />
+                아티스트로 이동
+              </Menu.LinkItem>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Portal>
+      </Menu.Root>
+
+      {creating && <NewPlaylistDialog tracks={[track]} onClose={() => setCreating(false)} />}
+    </>
+  )
+}

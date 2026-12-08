@@ -10,7 +10,7 @@
 - **Sonnely**: Apple Music을 연결해서 듣는 음악 플레이어예요. Cider처럼 Apple Music의 다른 모습이에요. Apple과 제휴한 서비스는 아니에요.
 - 원래 이름은 **Loop**였어요. 인디 음악 업로드 플랫폼으로 시작했다가 Apple Music 클라이언트로 완전히 바꿨어요.
   - 업로드·댓글·팔로우·Supabase 로그인 같은 예전 기능은 다 지웠어요.
-  - GitHub 저장소 `loop-web`과 로컬 폴더 `loop-music`은 일부러 예전 이름 그대로 뒀어요.
+  - GitHub 저장소는 `siregon72/sonnely`예요 (예전 이름 `loop-web`, 2026-12-09에 바꿈). 로컬 폴더 `loop-music`은 예전 이름 그대로예요.
 - 구성
   - **웹**: Next.js 16.5 (App Router, `cacheComponents`), React 19, Tailwind 4, Base UI(shadcn), pnpm
   - **컴퓨터 앱**: `desktop/`, castlabs Electron(Widevine DRM). 웹 화면을 창으로 띄워요.

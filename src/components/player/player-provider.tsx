@@ -15,9 +15,21 @@ import { songToTrack } from "@/lib/apple/convert"
 import {
   type MusicKitInstance,
   type MusicKitMediaItem,
+  setMusicRepeat,
+  setMusicShuffle,
   setMusicVolume,
 } from "@/lib/apple/musickit-client"
 import type { Track } from "@/lib/types"
+import {
+  DEFAULT_PLAY_MODES,
+  loadPlayModes,
+  nextRepeat,
+  type PlayModes,
+  type RepeatMode,
+  repeatFromMusicKit,
+  repeatToMusicKit,
+  savePlayModes,
+} from "./play-modes"
 import { useMediaSession } from "./use-media-session"
 
 /** 목록을 통째로 재생할 때, 어디서 온 목록인지 알려주면 MusicKit이 그 앨범·플레이리스트로 재생해요 */
@@ -33,6 +45,13 @@ type PlayerContextValue = {
   /** 지금 곡 길이 (초). 연결 전 미리듣기는 30초예요 */
   duration: number
   volume: number
+  shuffle: boolean
+  repeat: RepeatMode
+  toggleShuffle: () => void
+  /** 끄기 → 전체 반복 → 한 곡 반복 */
+  cycleRepeat: () => void
+  /** 재생 목록에 있는 곡으로 바로 넘어가요 (목록 순서는 그대로) */
+  jumpTo: (track: Track) => void
   /** 재생할 수 없을 때 보여줄 한 줄 (Apple Music 연결 전 등) */
   notice: string | null
   dismissNotice: () => void
@@ -85,23 +104,29 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [duration, setDuration] = useState(0)
   const [volume, setVolumeState] = useState(DEFAULT_VOLUME)
   const [notice, setNotice] = useState<string | null>(null)
-  const queueRef = useRef<Track[]>([])
+  const [modes, setModes] = useState<PlayModes>(DEFAULT_PLAY_MODES)
+  /** 재생하려고 넘긴 곡들. MusicKit 재생 목록을 화면용 곡으로 바꿀 때 찾아 써요 */
+  const knownRef = useRef(new Map<string, Track>())
 
-  useEffect(() => {
-    queueRef.current = queue
-  }, [queue])
 
   // MusicKit 상태 → 화면 상태
   useEffect(() => {
     if (!music) return
+    const toTrack = (item: MusicKitMediaItem) => knownRef.current.get(item.id) ?? itemToTrack(item)
     const syncItem = () => {
       const item = music.nowPlayingItem
       if (!item) return
-      const known = queueRef.current.find((t) => sameTrack(t, item.id))
-      const track = known ?? itemToTrack(item)
+      const track = toTrack(item)
       if (track) setCurrent(track)
       setPosition(0)
     }
+    // 셔플하면 MusicKit이 순서를 바꿔서, 다음 곡 목록은 늘 MusicKit 순서를 따라요
+    const syncQueue = () => {
+      const items = music.queue.items
+      if (items.length > 0) setQueue(items.flatMap((item) => toTrack(item) ?? []))
+    }
+    const syncModes = () =>
+      setModes({ shuffle: music.shuffleMode === 1, repeat: repeatFromMusicKit(music.repeatMode) })
     const onState = () => setIsPlaying(music.isPlaying)
     const onTime = () => setPosition(music.currentPlaybackTime)
     const onDuration = () => setDuration(music.currentPlaybackDuration)
@@ -117,7 +142,18 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     music.addEventListener("playbackDurationDidChange", onDuration)
     music.addEventListener("playbackVolumeDidChange", onVolume)
     music.addEventListener("mediaPlaybackError", onError)
+    music.addEventListener("queueItemsDidChange", syncQueue)
+    music.addEventListener("shuffleModeDidChange", syncModes)
+    music.addEventListener("repeatModeDidChange", syncModes)
+    // 저장해 둔 셔플·반복을 걸고, 화면 버튼도 MusicKit 값에 맞춰요
+    const saved = loadPlayModes()
+    setMusicShuffle(music, saved.shuffle)
+    setMusicRepeat(music, repeatToMusicKit(saved.repeat))
+    void Promise.resolve().then(syncModes)
     return () => {
+      music.removeEventListener("queueItemsDidChange", syncQueue)
+      music.removeEventListener("shuffleModeDidChange", syncModes)
+      music.removeEventListener("repeatModeDidChange", syncModes)
       music.removeEventListener("nowPlayingItemDidChange", syncItem)
       music.removeEventListener("playbackStateDidChange", onState)
       music.removeEventListener("playbackTimeDidChange", onTime)
@@ -149,6 +185,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       }
       const list = (newQueue ?? [track]).filter((t) => t.playable)
       const index = Math.max(0, list.findIndex((t) => t.id === track.id))
+      for (const t of list) {
+        knownRef.current.set(t.id, t)
+        if (t.libraryId) knownRef.current.set(t.libraryId, t)
+      }
       setQueue(list)
       setCurrent(track)
       setPosition(0)
@@ -209,6 +249,36 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   const dismissNotice = useCallback(() => setNotice(null), [])
 
+  const updateModes = useCallback(
+    (next: PlayModes) => {
+      setModes(next)
+      savePlayModes(next)
+      if (!music) return
+      setMusicShuffle(music, next.shuffle)
+      setMusicRepeat(music, repeatToMusicKit(next.repeat))
+    },
+    [music]
+  )
+
+  const toggleShuffle = useCallback(
+    () => updateModes({ ...modes, shuffle: !modes.shuffle }),
+    [modes, updateModes]
+  )
+
+  const cycleRepeat = useCallback(
+    () => updateModes({ ...modes, repeat: nextRepeat(modes.repeat) }),
+    [modes, updateModes]
+  )
+
+  const jumpTo = useCallback(
+    (track: Track) => {
+      if (!music) return
+      const index = music.queue.items.findIndex((item) => sameTrack(track, item.id))
+      if (index >= 0) void music.changeToMediaAtIndex(index)
+    },
+    [music]
+  )
+
   // 알림은 잠깐 보여주고 사라져요
   useEffect(() => {
     if (!notice) return
@@ -222,7 +292,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     isPlaying,
     position,
     duration: length,
-    hasNext: currentIndex >= 0 && currentIndex < queue.length - 1,
+    // 전체 반복이면 마지막 곡 다음에 처음 곡이 와요
+    hasNext:
+      currentIndex >= 0 && (currentIndex < queue.length - 1 || (modes.repeat === "all" && queue.length > 1)),
     setPlaying: (playing) => {
       if (!music || !current) return
       if (playing) void music.play()
@@ -241,6 +313,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       position,
       duration: length,
       volume,
+      shuffle: modes.shuffle,
+      repeat: modes.repeat,
+      toggleShuffle,
+      cycleRepeat,
+      jumpTo,
       notice,
       dismissNotice,
       play,
@@ -250,7 +327,26 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       seek,
       setVolume,
     }),
-    [current, queue, isPlaying, position, length, volume, notice, dismissNotice, play, toggle, next, prev, seek, setVolume]
+    [
+      current,
+      queue,
+      isPlaying,
+      position,
+      length,
+      volume,
+      modes,
+      toggleShuffle,
+      cycleRepeat,
+      jumpTo,
+      notice,
+      dismissNotice,
+      play,
+      toggle,
+      next,
+      prev,
+      seek,
+      setVolume,
+    ]
   )
 
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>

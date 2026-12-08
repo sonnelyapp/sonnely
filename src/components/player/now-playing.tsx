@@ -26,6 +26,7 @@ import {
   setNowPlayingMode,
   useNowPlayingMode,
 } from "./now-playing-mode"
+import { RepeatButton, ShuffleButton } from "./play-mode-buttons"
 import { usePlayer } from "./player-provider"
 import { useCoverColors } from "./use-cover-colors"
 
@@ -279,7 +280,8 @@ function Controls({ compact = false }: { compact?: boolean }) {
         </div>
       </div>
 
-      <div className={cn("flex items-center justify-center", compact ? "gap-6" : "gap-8")}>
+      <div className={cn("flex items-center justify-between", compact ? "px-1" : "px-2")}>
+        <ShuffleButton className="size-10" iconClassName="size-5" />
         <button
           type="button"
           onClick={prev}
@@ -311,6 +313,7 @@ function Controls({ compact = false }: { compact?: boolean }) {
         >
           <SkipForward className="size-6 fill-current" />
         </button>
+        <RepeatButton className="size-10" iconClassName="size-5" />
       </div>
 
       {/* 볼륨은 컴퓨터에서만 (휴대폰은 기기 버튼으로 조절해요) */}
@@ -385,9 +388,16 @@ function SidePanel({
 }
 
 function QueueList({ limit }: { limit?: number }) {
-  const { current, queue, play } = usePlayer()
+  const { current, queue, repeat, jumpTo } = usePlayer()
   const index = current ? queue.findIndex((t) => t.id === current.id) : -1
-  const upcoming = index >= 0 ? queue.slice(index + 1, limit ? index + 1 + limit : undefined) : []
+  // 전체 반복이면 마지막 곡 다음에 처음 곡들이 이어져요
+  const following =
+    index < 0 ? [] : repeat === "all" ? [...queue.slice(index + 1), ...queue.slice(0, index)] : queue.slice(index + 1)
+  const upcoming = limit ? following.slice(0, limit) : following
+
+  if (repeat === "one") {
+    return <p className="py-2 text-sm text-muted-foreground">지금 곡을 계속 반복하고 있어요.</p>
+  }
 
   if (upcoming.length === 0) {
     return (
@@ -405,7 +415,7 @@ function QueueList({ limit }: { limit?: number }) {
         <li key={t.id}>
           <button
             type="button"
-            onClick={() => play(t, queue)}
+            onClick={() => jumpTo(t)}
             className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-foreground/8"
           >
             <CoverArt hue={t.coverHue} src={t.coverUrl} className="size-11" />

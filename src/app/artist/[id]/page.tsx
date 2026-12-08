@@ -76,7 +76,7 @@ async function ArtistDetail({ id }: { id: string }) {
         </div>
       </section>
 
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
         {latest && (
           <section className="flex flex-col gap-3">
             <SectionHeader title="최신 발매" />
@@ -86,7 +86,7 @@ async function ArtistDetail({ id }: { id: string }) {
         {topSongs.length > 0 && (
           <section className="flex flex-col gap-3">
             <SectionHeader title="인기 곡" />
-            <ol className="grid gap-x-8 xl:grid-cols-2">
+            <ol className="grid grid-cols-1 gap-x-8 xl:grid-cols-2">
               {topSongs.map((t) => (
                 <TrackRow key={t.id} track={t} queue={topSongs} showAlbum={false} />
               ))}

@@ -46,7 +46,7 @@ async function HomeCharts() {
 
       <section className="flex flex-col gap-3">
         <SectionHeader title="인기 곡" description="지금 한국에서 많이 듣는 곡" href="/chart" />
-        <div className="grid gap-x-10 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-10 lg:grid-cols-2">
           {[songs.slice(0, half), songs.slice(half)].map((column, c) => (
             <ol key={c} className="flex flex-col">
               {column.map((track, i) => (
@@ -90,7 +90,7 @@ function HomeSkeleton() {
       </section>
       <section className="flex flex-col gap-3">
         <SectionHeader title="인기 곡" description="지금 한국에서 많이 듣는 곡" />
-        <div className="grid gap-x-10 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-10 lg:grid-cols-2">
           {[0, 1].map((c) => (
             <div key={c} className="flex flex-col gap-2">
               {Array.from({ length: 5 }, (_, i) => (

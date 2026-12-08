@@ -78,6 +78,7 @@ pnpm dev          # http://localhost:3000
 - 라이브 라디오(Apple Music 1 등)는 Widevine이 필요해요. 그래서 **컴퓨터 앱에서만** 나오고, 일반 브라우저 미리보기에서는 `CONTENT_UNSUPPORTED`가 나요.
 - 라이브 스테이션일 때는 다음/이전/탐색/셔플/반복을 막아 뒀어요.
 - Claude 미리보기 창처럼 Widevine이 없는 브라우저는 연결해도 30초 미리듣기만 나와요. 그때 가사는 시간을 맞추지 않고 줄글로 보여줘요.
+- 가사 화면은 Apple Music처럼 지금 줄의 단어가 부른 만큼 차올라요. LRCLIB 가사는 대부분 줄 단위 시간만 있어서, 단어 시간은 글자 수(한글 1음절 ≈ 0.3초)로 나눠 추정해요 (`timeWords`). 단어별 시간이 있는 확장 LRC면 그대로 써요.
 - MusicKit `currentPlaybackTime`은 정수 초예요. 가사 화면은 MusicKit의 오디오 요소(`#apple-music-player`)의 `currentTime`을 0.1초마다 읽어요.
 
 **UI**

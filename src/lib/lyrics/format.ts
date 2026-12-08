@@ -1,6 +1,7 @@
 /**
  * 가사 형식.
  * 시간을 맞춘 가사는 줄마다 "[01:23.45]가사" 꼴이에요 (흔히 쓰는 LRC 형식).
+ * 단어마다 시간이 있는 가사는 "[01:23.45]<01:23.45>새빨간 <01:24.10>니 입술" 꼴이에요 (확장 LRC).
  * 시간이 없는 가사는 그냥 줄글이에요.
  */
 
@@ -8,6 +9,10 @@ export type LyricLine = {
   /** 이 줄이 시작하는 시각 (초). 시간을 안 맞춘 가사는 null */
   time: number | null
   text: string
+  /** 괄호로 감싼 코러스·추임새 줄. 작게 보여줘요 */
+  background?: boolean
+  /** 단어마다 시간이 있으면 (확장 LRC) */
+  stamps?: { time: number; text: string }[]
 }
 
 export type Lyrics = {
@@ -16,7 +21,36 @@ export type Lyrics = {
   synced: boolean
 }
 
+/** 부를 시간을 정한 단어. 노래방처럼 단어마다 색을 채워요 */
+export type TimedWord = { text: string; start: number; end: number }
+
 const STAMP = /^\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]\s?(.*)$/
+const WORD_STAMP = /<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>/g
+
+function seconds(min: string, sec: string, frac: string | undefined): number {
+  return Number(min) * 60 + Number(sec) + (frac ? Number(frac) / 10 ** frac.length : 0)
+}
+
+/** "<00:12.00>새빨간 <00:12.50>니" → 단어별 시간. 없으면 undefined */
+function parseWordStamps(text: string): { text: string; stamps?: LyricLine["stamps"] } {
+  if (!WORD_STAMP.test(text)) return { text }
+  WORD_STAMP.lastIndex = 0
+  const stamps: { time: number; text: string }[] = []
+  const parts = text.split(WORD_STAMP)
+  // split 결과: [앞글, 분, 초, 소수, 글, 분, 초, 소수, 글, ...]
+  for (let i = 1; i + 3 < parts.length; i += 4) {
+    const word = (parts[i + 3] ?? "").trim()
+    if (word) stamps.push({ time: seconds(parts[i], parts[i + 1], parts[i + 2]), text: word })
+  }
+  const plain = text.replace(WORD_STAMP, "").replace(/\s+/g, " ").trim()
+  return stamps.length > 0 ? { text: plain, stamps } : { text: plain }
+}
+
+/** "(새빨간 니 입술)"처럼 줄 전체가 괄호면 코러스 줄이에요 */
+function splitBackground(text: string): { text: string; background?: boolean } {
+  const m = /^[(（](.+)[)）]$/.exec(text)
+  return m ? { text: m[1].trim(), background: true } : { text }
+}
 
 /** 가사 글을 줄 목록으로. 빈 줄은 빼요 */
 export function parseLyrics(raw: string | null | undefined): Lyrics | null {
@@ -27,18 +61,20 @@ export function parseLyrics(raw: string | null | undefined): Lyrics | null {
     if (!line) continue
     const m = STAMP.exec(line)
     if (m) {
-      const frac = m[3] ? Number(m[3]) / 10 ** m[3].length : 0
-      const text = m[4].trim()
+      const { text, stamps } = parseWordStamps(m[4].trim())
       if (!text) continue
-      lines.push({ time: Number(m[1]) * 60 + Number(m[2]) + frac, text })
+      lines.push({ time: seconds(m[1], m[2], m[3]), ...splitBackground(text), ...(stamps && { stamps }) })
     } else {
-      lines.push({ time: null, text: line })
+      lines.push({ time: null, ...splitBackground(line) })
     }
   }
   if (lines.length === 0) return null
   const synced = lines.every((l) => l.time !== null)
   // 시간이 일부만 있으면 줄글로 다뤄요
-  return { lines: synced ? lines : lines.map((l) => ({ time: null, text: l.text })), synced }
+  return {
+    lines: synced ? lines : lines.map((l) => ({ time: null, text: l.text, background: l.background })),
+    synced,
+  }
 }
 
 /** 지금 재생 위치에서 부르고 있는 줄 번호. 첫 줄 전이면 -1 */
@@ -54,11 +90,49 @@ export function activeLineIndex(lines: LyricLine[], position: number): number {
   return found
 }
 
-/** 지금 줄을 얼마나 불렀는지 (0~1). 노래방처럼 글자에 색을 채울 때 써요 */
-export function lineProgress(lines: LyricLine[], index: number, position: number, duration: number): number {
-  const start = lines[index]?.time
-  if (start === null || start === undefined) return 0
-  const end = lines[index + 1]?.time ?? Math.min(duration, start + 6)
-  if (end <= start) return 1
-  return Math.min(1, Math.max(0, (position - start) / (end - start)))
+/** 한글·한자·가나는 한 글자가 한 음절, 영어는 두세 글자가 한 음절쯤이에요 */
+const SYLLABIC = /[ᄀ-ᇿ぀-ヿ㄰-㆏㐀-鿿가-힯]/
+const LETTER = /[\p{L}\p{N}]/u
+
+function weightOf(word: string): number {
+  let w = 0
+  for (const ch of word) w += SYLLABIC.test(ch) ? 1 : LETTER.test(ch) ? 0.4 : 0.05
+  return Math.max(w, 0.3)
+}
+
+/** 한 음절을 부르는 데 걸리는 시간 (대중가요 보통 빠르기) */
+const SEC_PER_SYLLABLE = 0.3
+
+/**
+ * 줄 안의 단어마다 부를 시간을 정해요.
+ * 단어별 시간이 있으면 그대로 쓰고, 없으면 글자 수에 맞춰 줄 시간을 나눠요.
+ * 줄과 다음 줄 사이가 길면(간주·길게 끄는 음) 글자 수만큼만 부르고 끝난 것으로 봐요.
+ */
+export function timeWords(lines: LyricLine[], index: number, songLength: number): TimedWord[] {
+  const line = lines[index]
+  if (!line || line.time === null) return []
+  const start = line.time
+  const nextLine = lines[index + 1]?.time
+  const next = nextLine ?? (songLength > start ? Math.min(songLength, start + 10) : start + 6)
+  const available = Math.max(0.3, next - start)
+
+  if (line.stamps && line.stamps.length > 0) {
+    return line.stamps.map((s, i) => ({
+      text: s.text,
+      start: s.time,
+      end: line.stamps?.[i + 1]?.time ?? Math.min(next, s.time + 1.5),
+    }))
+  }
+
+  const parts = line.text.split(/\s+/).filter(Boolean)
+  const weights = parts.map(weightOf)
+  const total = weights.reduce((a, b) => a + b, 0)
+  const singing = Math.min(available * 0.92, Math.max(0.8, total * SEC_PER_SYLLABLE))
+  let t = start
+  return parts.map((text, i) => {
+    const d = (singing * weights[i]) / total
+    const word = { text, start: t, end: t + d }
+    t += d
+    return word
+  })
 }

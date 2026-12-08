@@ -3,6 +3,7 @@ import "server-only"
 import { cacheLife } from "next/cache"
 import { connection } from "next/server"
 
+import { STOREFRONT } from "./storefront"
 import { getDeveloperToken, isAppleMusicConfigured } from "./token"
 import type {
   AmAlbum,
@@ -20,8 +21,6 @@ import type {
  */
 
 const API = "https://api.music.apple.com"
-/** 한국 스토어. 곡·차트·가격이 나라마다 달라요 */
-export const STOREFRONT = "kr"
 
 class NotFoundError extends Error {}
 

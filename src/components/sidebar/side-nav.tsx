@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 const ITEMS = [
   { label: "홈", href: "/", icon: House, match: (p: string) => p === "/" },
   { label: "검색", href: "/search", icon: Search, match: (p: string) => p.startsWith("/search") },
-  { label: "차트", href: "/chart/ranking", icon: ChartNoAxesColumn, match: (p: string) => p.startsWith("/chart") },
+  { label: "차트", href: "/chart", icon: ChartNoAxesColumn, match: (p: string) => p.startsWith("/chart") },
   {
     label: "보관함",
     href: "/library",

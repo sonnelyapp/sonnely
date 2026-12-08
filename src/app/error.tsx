@@ -20,7 +20,7 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
       <div className="mt-3 flex gap-2">
         <Button onClick={() => retry()}>다시 시도</Button>
         <Link href="/" className={buttonVariants({ variant: "outline" })}>
-          차트로 가기
+          홈으로 가기
         </Link>
       </div>
     </div>

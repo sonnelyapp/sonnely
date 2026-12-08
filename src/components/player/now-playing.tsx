@@ -7,7 +7,6 @@ import {
   Disc3,
   LayoutPanelLeft,
   Maximize,
-  MicVocal,
   Pause,
   Play,
   SkipBack,
@@ -18,9 +17,7 @@ import {
 
 import { CoverArt } from "@/components/cover-art"
 import { Slider } from "@/components/ui/slider"
-import { formatCount, formatDuration, timeAgo } from "@/lib/format"
-import { genreLabel } from "@/lib/genres"
-import type { Lyrics } from "@/lib/lyrics/format"
+import { albumHref, artistHref, formatDuration, formatReleaseDate } from "@/lib/format"
 import type { Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import {
@@ -29,10 +26,8 @@ import {
   setNowPlayingMode,
   useNowPlayingMode,
 } from "./now-playing-mode"
-import { LyricsView } from "./lyrics-view"
 import { usePlayer } from "./player-provider"
 import { useCoverColors } from "./use-cover-colors"
-import { useLyrics } from "./use-lyrics"
 
 function first(value: number | readonly number[]): number {
   return typeof value === "number" ? value : (value[0] ?? 0)
@@ -42,7 +37,6 @@ const MODE_ICONS: Record<NowPlayingMode, typeof Disc3> = {
   classic: LayoutPanelLeft,
   immersive: Maximize,
   vinyl: Disc3,
-  lyrics: MicVocal,
 }
 
 /** 재생 바에서 곡을 누르면 열리는 전체 화면. 왼쪽 위에서 모드를 바꿔요 */
@@ -50,7 +44,6 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
   const { current, isPlaying } = usePlayer()
   const mode = useNowPlayingMode()
   const colors = useCoverColors(current)
-  const lyrics = useLyrics(current?.id)
 
   // 열려 있는 동안 뒤 페이지가 같이 스크롤되지 않게 막고, Esc로 닫아요
   useEffect(() => {
@@ -92,10 +85,9 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
           <ModePicker value={mode} />
         </header>
 
-        {mode === "classic" && <ClassicLayout track={current} lyrics={lyrics} onNavigate={onClose} />}
-        {mode === "immersive" && <ImmersiveLayout track={current} lyrics={lyrics} onNavigate={onClose} />}
+        {mode === "classic" && <ClassicLayout track={current} onNavigate={onClose} />}
+        {mode === "immersive" && <ImmersiveLayout track={current} onNavigate={onClose} />}
         {mode === "vinyl" && <VinylLayout track={current} playing={isPlaying} onNavigate={onClose} />}
-        {mode === "lyrics" && <LyricsLayout track={current} lyrics={lyrics} onNavigate={onClose} />}
       </div>
     </div>
   )
@@ -104,9 +96,9 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
 /* ───────────── 모드별 화면 ───────────── */
 
 /** 기본: 왼쪽 큰 커버와 컨트롤, 오른쪽 다음 곡·곡 정보 */
-type LayoutProps = { track: Track; lyrics: Lyrics | null | undefined; onNavigate: () => void }
+type LayoutProps = { track: Track; onNavigate: () => void }
 
-function ClassicLayout({ track, lyrics, onNavigate }: LayoutProps) {
+function ClassicLayout({ track, onNavigate }: LayoutProps) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto md:grid md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] md:gap-16 md:overflow-hidden md:px-14 md:pb-10 lg:gap-24">
       <div className="flex flex-col gap-6 px-6 pt-4 md:justify-center md:px-0 md:pt-0">
@@ -122,7 +114,6 @@ function ClassicLayout({ track, lyrics, onNavigate }: LayoutProps) {
       </div>
       <SidePanel
         track={track}
-        lyrics={lyrics}
         onNavigate={onNavigate}
         className="px-6 pt-10 pb-8 md:px-0 md:pt-8 md:pb-0"
       />
@@ -131,7 +122,7 @@ function ClassicLayout({ track, lyrics, onNavigate }: LayoutProps) {
 }
 
 /** 몰입: 커버가 화면을 채우고, 정보와 목록은 유리 카드에 떠 있어요 */
-function ImmersiveLayout({ track, lyrics, onNavigate }: LayoutProps) {
+function ImmersiveLayout({ track, onNavigate }: LayoutProps) {
   return (
     <div className="flex min-h-0 flex-1 items-end justify-between gap-6 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:p-8">
       <div className="np-glass flex w-full max-w-md flex-col gap-4 rounded-3xl p-5">
@@ -139,7 +130,7 @@ function ImmersiveLayout({ track, lyrics, onNavigate }: LayoutProps) {
         <Controls compact />
       </div>
       <div className="np-glass hidden w-80 flex-col self-stretch overflow-hidden rounded-3xl md:flex lg:w-96">
-        <SidePanel track={track} lyrics={lyrics} onNavigate={onNavigate} className="p-5" />
+        <SidePanel track={track} onNavigate={onNavigate} className="p-5" />
       </div>
     </div>
   )
@@ -165,31 +156,6 @@ function VinylLayout({
           <p className="mb-2 text-xs font-bold text-muted-foreground">다음 곡</p>
           <QueueList limit={3} />
         </div>
-      </div>
-    </div>
-  )
-}
-
-/** 가사: 가사가 화면을 채우고, 부르는 줄은 글자에 색이 차올라요 */
-function LyricsLayout({ track, lyrics, onNavigate }: LayoutProps) {
-  return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      {lyrics ? (
-        <LyricsView lyrics={lyrics} variant="focus" className="flex-1 px-6 md:px-16 lg:px-24" />
-      ) : (
-        <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
-          <CoverArt hue={track.coverHue} src={track.coverUrl} className="size-48 rounded-xl shadow-2xl shadow-black/40 md:size-64" />
-          <p className="text-sm text-muted-foreground">
-            {lyrics === undefined ? "가사를 불러오는 중이에요…" : "이 곡은 아직 가사가 없어요."}
-          </p>
-        </div>
-      )}
-      <div className="grid shrink-0 items-center gap-4 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] md:grid-cols-[1fr_minmax(0,26rem)_1fr] md:px-8 md:pb-6">
-        <div className="flex min-w-0 items-center gap-3">
-          <CoverArt hue={track.coverHue} src={track.coverUrl} className="size-12 rounded-md" />
-          <TrackInfo track={track} onNavigate={onNavigate} size="sm" />
-        </div>
-        <Controls compact />
       </div>
     </div>
   )
@@ -264,7 +230,7 @@ function TrackInfo({
   return (
     <div className="min-w-0">
       <Link
-        href={`/track/${track.id}`}
+        href={albumHref(track)}
         onClick={onNavigate}
         className={cn(
           "block truncate font-extrabold tracking-tight hover:underline",
@@ -274,14 +240,14 @@ function TrackInfo({
         {track.title}
       </Link>
       <Link
-        href={`/artist/${track.artist.handle}`}
+        href={artistHref(track)}
         onClick={onNavigate}
         className={cn(
           "mt-0.5 block truncate font-semibold text-muted-foreground hover:text-foreground hover:underline",
           size === "lg" ? "text-base" : size === "md" ? "text-sm" : "text-xs"
         )}
       >
-        {track.artist.name}
+        {track.artistName}
       </Link>
     </div>
   )
@@ -291,9 +257,10 @@ const SLIDER_CLASS =
   "[&_[data-slot=slider-range]]:bg-foreground [&_[data-slot=slider-thumb]]:border-0 [&_[data-slot=slider-thumb]]:bg-foreground [&_[data-slot=slider-track]]:bg-foreground/15"
 
 function Controls({ compact = false }: { compact?: boolean }) {
-  const { current, isPlaying, position, volume, toggle, next, prev, seek, setVolume } = usePlayer()
+  const { current, isPlaying, position, duration, volume, toggle, next, prev, seek, setVolume } =
+    usePlayer()
   if (!current) return null
-  const remaining = Math.max(0, current.durationSec - position)
+  const remaining = Math.max(0, duration - position)
 
   return (
     <div className={cn("flex flex-col", compact ? "gap-3" : "gap-4")}>
@@ -301,7 +268,7 @@ function Controls({ compact = false }: { compact?: boolean }) {
         <Slider
           aria-label="재생 위치"
           value={[position]}
-          max={current.durationSec || 1}
+          max={duration || 1}
           step={1}
           onValueChange={(v) => seek(first(v))}
           className={SLIDER_CLASS}
@@ -371,33 +338,28 @@ function Controls({ compact = false }: { compact?: boolean }) {
   )
 }
 
-type Panel = "lyrics" | "queue" | "info"
+type Panel = "queue" | "info"
+
+const PANELS: { id: Panel; label: string }[] = [
+  { id: "queue", label: "다음 곡" },
+  { id: "info", label: "곡 정보" },
+]
 
 function SidePanel({
   track,
-  lyrics,
   onNavigate,
   className,
 }: {
   track: Track
-  lyrics: Lyrics | null | undefined
   onNavigate: () => void
   className?: string
 }) {
-  // 고르기 전에는 가사가 있으면 가사, 없으면 다음 곡을 보여줘요
-  const [picked, setPicked] = useState<Panel | null>(null)
-  const panel: Panel = picked === "lyrics" && !lyrics ? "queue" : (picked ?? (lyrics ? "lyrics" : "queue"))
-  const setPanel = setPicked
-  const tabs: { id: Panel; label: string }[] = [
-    ...(lyrics ? [{ id: "lyrics" as const, label: "가사" }] : []),
-    { id: "queue", label: "다음 곡" },
-    { id: "info", label: "곡 정보" },
-  ]
+  const [panel, setPanel] = useState<Panel>("queue")
 
   return (
     <section className={cn("flex min-h-0 flex-1 flex-col", className)}>
       <div role="tablist" className="flex shrink-0 gap-6 text-sm font-bold">
-        {tabs.map((t) => (
+        {PANELS.map((t) => (
           <button
             key={t.id}
             type="button"
@@ -415,13 +377,9 @@ function SidePanel({
           </button>
         ))}
       </div>
-      {panel === "lyrics" && lyrics ? (
-        <LyricsView lyrics={lyrics} variant="panel" className="mt-2 h-[55vh] md:h-auto md:flex-1" />
-      ) : (
-        <div className="mt-5 min-h-0 flex-1 md:overflow-y-auto md:pr-2">
-          {panel === "queue" ? <QueueList /> : <TrackDetails track={track} onNavigate={onNavigate} />}
-        </div>
-      )}
+      <div className="mt-5 min-h-0 flex-1 md:overflow-y-auto md:pr-2">
+        {panel === "queue" ? <QueueList /> : <TrackDetails track={track} onNavigate={onNavigate} />}
+      </div>
     </section>
   )
 }
@@ -436,7 +394,7 @@ function QueueList({ limit }: { limit?: number }) {
       <p className="py-2 text-sm leading-relaxed text-muted-foreground">
         다음에 나올 곡이 없어요.
         <br />
-        차트나 플레이리스트에서 &lsquo;전체 재생&rsquo;을 누르면 여기에 이어서 쌓여요.
+        앨범이나 플레이리스트에서 &lsquo;전체 재생&rsquo;을 누르면 여기에 이어서 쌓여요.
       </p>
     )
   }
@@ -453,7 +411,7 @@ function QueueList({ limit }: { limit?: number }) {
             <CoverArt hue={t.coverHue} src={t.coverUrl} className="size-11" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">{t.title}</span>
-              <span className="block truncate text-xs text-muted-foreground">{t.artist.name}</span>
+              <span className="block truncate text-xs text-muted-foreground">{t.artistName}</span>
             </span>
             <span className="text-xs text-muted-foreground tabular-nums">{formatDuration(t.durationSec)}</span>
           </button>
@@ -465,31 +423,30 @@ function QueueList({ limit }: { limit?: number }) {
 
 function TrackDetails({ track, onNavigate }: { track: Track; onNavigate: () => void }) {
   const rows = [
-    { label: "장르", value: genreLabel(track.genre) },
-    { label: "올린 날", value: timeAgo(track.createdAt) },
-    { label: "루프 수", value: formatCount(track.stats.loops) },
-    { label: "좋아요", value: formatCount(track.stats.likes) },
-  ]
+    { label: "앨범", value: track.albumName },
+    { label: "장르", value: track.genre },
+    { label: "발매일", value: track.releaseDate ? formatReleaseDate(track.releaseDate) : undefined },
+    { label: "길이", value: track.durationSec ? formatDuration(track.durationSec) : undefined },
+  ].filter((r) => r.value)
   return (
     <div className="flex flex-col gap-6">
       <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
         {rows.map((r) => (
-          <div key={r.label}>
+          <div key={r.label} className="min-w-0">
             <dt className="text-xs font-semibold text-muted-foreground">{r.label}</dt>
-            <dd className="mt-1 text-base font-bold tabular-nums">{r.value}</dd>
+            <dd className="mt-1 truncate text-base font-bold tabular-nums">{r.value}</dd>
           </div>
         ))}
       </dl>
-      {track.description && (
-        <p className="text-sm leading-relaxed whitespace-pre-line text-foreground/85">{track.description}</p>
+      {track.albumId && (
+        <Link
+          href={albumHref(track)}
+          onClick={onNavigate}
+          className="self-start rounded-full border border-foreground/20 px-4 py-2 text-sm font-semibold hover:bg-foreground/10"
+        >
+          앨범 보기
+        </Link>
       )}
-      <Link
-        href={`/track/${track.id}`}
-        onClick={onNavigate}
-        className="self-start rounded-full border border-foreground/20 px-4 py-2 text-sm font-semibold hover:bg-foreground/10"
-      >
-        곡 페이지에서 댓글 보기
-      </Link>
     </div>
   )
 }

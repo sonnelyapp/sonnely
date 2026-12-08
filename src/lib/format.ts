@@ -1,3 +1,5 @@
+import type { Track } from "./types"
+
 export function formatDuration(totalSec: number): string {
   const sec = Math.max(0, Math.floor(totalSec))
   const m = Math.floor(sec / 60)
@@ -5,25 +7,35 @@ export function formatDuration(totalSec: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`
 }
 
-/** 12345 → "1.2만", 980 → "980" */
-export function formatCount(n: number): string {
-  if (n >= 100_000_000) return `${trimZero(n / 100_000_000)}억`
-  if (n >= 10_000) return `${trimZero(n / 10_000)}만`
-  if (n >= 1_000) return `${trimZero(n / 1_000)}천`
-  return n.toLocaleString("ko-KR")
+/** 앨범·플레이리스트 전체 길이: "1시간 12분", "38분" */
+export function formatTotalDuration(seconds: number): string {
+  const min = Math.round(seconds / 60)
+  if (min >= 60) return `${Math.floor(min / 60)}시간 ${min % 60}분`
+  return `${min}분`
 }
 
-function trimZero(n: number): string {
-  return n.toFixed(1).replace(/\.0$/, "")
+/** "2024-03-15" → "2024년 3월 15일". 연도만 오면 연도만 */
+export function formatReleaseDate(date: string): string {
+  const [y, m, d] = date.split("-").map(Number)
+  if (!m) return `${y}년`
+  if (!d) return `${y}년 ${m}월`
+  return `${y}년 ${m}월 ${d}일`
 }
 
-export function timeAgo(iso: string, now: number = Date.now()): string {
-  const diffMin = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000))
-  if (diffMin < 1) return "방금 전"
-  if (diffMin < 60) return `${diffMin}분 전`
-  const diffHour = Math.floor(diffMin / 60)
-  if (diffHour < 24) return `${diffHour}시간 전`
-  const diffDay = Math.floor(diffHour / 24)
-  if (diffDay < 30) return `${diffDay}일 전`
-  return `${Math.floor(diffDay / 30)}달 전`
+export function releaseYear(date: string | undefined): string | undefined {
+  return date?.slice(0, 4)
+}
+
+/** 곡 제목을 누르면 가는 곳: 앨범에서 그 곡을 표시해요. 앨범을 모르면 검색 */
+export function albumHref(track: Track): string {
+  return track.albumId
+    ? `/album/${track.albumId}?song=${encodeURIComponent(track.id)}`
+    : `/search?q=${encodeURIComponent(`${track.title} ${track.artistName}`)}`
+}
+
+/** 아티스트 이름을 누르면 가는 곳. 아이디를 모르면 이름으로 검색해요 */
+export function artistHref(track: Pick<Track, "artistId" | "artistName">): string {
+  return track.artistId
+    ? `/artist/${track.artistId}`
+    : `/search?q=${encodeURIComponent(track.artistName)}`
 }

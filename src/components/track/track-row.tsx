@@ -1,97 +1,132 @@
 "use client"
 
 import Link from "next/link"
-import { Repeat2 } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
-import { usePlayer } from "@/components/player/player-provider"
-import { Badge } from "@/components/ui/badge"
-import { formatCount, formatDuration } from "@/lib/format"
-import { genreLabel } from "@/lib/genres"
+import { type QueueSource, usePlayer } from "@/components/player/player-provider"
+import { albumHref, artistHref, formatDuration } from "@/lib/format"
 import type { Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { PlayOverlay } from "./play-overlay"
 
-/** 차트 목록의 한 줄. 커버를 누르면 이 목록 순서대로 재생하고, 제목을 누르면 곡 페이지로 가요 */
+/** 19금 곡 표시 */
+export function ExplicitBadge({ className }: { className?: string }) {
+  return (
+    <span
+      title="청소년 유해 (Explicit)"
+      className={cn(
+        "inline-flex size-4 shrink-0 items-center justify-center rounded-[3px] bg-muted-foreground/25 text-[9px] font-bold text-muted-foreground",
+        className
+      )}
+    >
+      E
+    </span>
+  )
+}
+
+/**
+ * 곡 목록의 한 줄. 커버(또는 번호)를 누르면 이 목록 순서대로 재생해요.
+ * 앨범 안에서는 커버 대신 트랙 번호를 보여줘요 (number).
+ */
 export function TrackRow({
   track,
   queue,
+  source,
   rank,
-  meta,
-  action,
+  number,
+  showAlbum = true,
+  highlight = false,
 }: {
   track: Track
   queue: Track[]
+  source?: QueueSource
   rank?: number
-  /** 오른쪽에 보여줄 보조 정보 (예: "3시간 전"). 없으면 곡 길이 */
-  meta?: string
-  /** 줄 오른쪽 끝에 붙이는 버튼 (예: 플레이리스트에서 빼기) */
-  action?: React.ReactNode
+  /** 앨범 트랙 번호. 있으면 커버 대신 번호를 보여줘요 */
+  number?: number
+  /** 넓은 화면에서 앨범 이름 칸 */
+  showAlbum?: boolean
+  /** 링크로 들어온 곡을 눈에 띄게 */
+  highlight?: boolean
 }) {
   const { current, isPlaying, play } = usePlayer()
   const active = current?.id === track.id
+  const label = `${track.artistName} - ${track.title} ${active && isPlaying ? "일시정지" : "재생"}`
 
   return (
     <li
       className={cn(
         "group/track flex w-full items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted/60",
-        active && "bg-muted/60"
+        (active || highlight) && "bg-muted/60",
+        !track.playable && "opacity-50"
       )}
     >
       {rank !== undefined && (
         <span
           className={cn(
-            "w-6 shrink-0 text-center text-base font-bold tabular-nums",
-            rank <= 3 ? "text-primary" : "text-muted-foreground"
+            "w-7 shrink-0 text-center text-base font-bold tabular-nums",
+            rank <= 3 ? "text-foreground" : "text-muted-foreground"
           )}
         >
           {rank}
         </span>
       )}
 
-      <button
-        type="button"
-        onClick={() => play(track, queue)}
-        aria-label={`${track.artist.name} - ${track.title} ${active && isPlaying ? "일시정지" : "재생"}`}
-        className="shrink-0 rounded-md"
-      >
-        <CoverArt hue={track.coverHue} src={track.coverUrl} className="size-11">
-          <PlayOverlay active={active} playing={isPlaying} />
-        </CoverArt>
-      </button>
+      {number !== undefined ? (
+        <button
+          type="button"
+          onClick={() => play(track, queue, source)}
+          aria-label={label}
+          className="relative grid size-8 shrink-0 place-items-center rounded-md text-sm text-muted-foreground tabular-nums"
+        >
+          <span className={cn("group-hover/track:invisible", active && "invisible")}>{number}</span>
+          <span className="absolute inset-0 overflow-hidden rounded-md">
+            <PlayOverlay active={active} playing={isPlaying} bare />
+          </span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => play(track, queue, source)}
+          aria-label={label}
+          className="shrink-0 rounded-md"
+        >
+          <CoverArt hue={track.coverHue} src={track.coverUrl} className="size-11">
+            <PlayOverlay active={active} playing={isPlaying} />
+          </CoverArt>
+        </button>
+      )}
 
       <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => play(track, queue, source)}
+            className={cn("truncate text-left text-sm font-semibold", active && "text-primary")}
+          >
+            {track.title}
+          </button>
+          {track.explicit && <ExplicitBadge />}
+        </span>
         <Link
-          href={`/track/${track.id}`}
-          className={cn(
-            "block truncate text-sm font-semibold hover:underline",
-            active && "text-primary"
-          )}
-        >
-          {track.title}
-        </Link>
-        <Link
-          href={`/artist/${track.artist.handle}`}
+          href={artistHref(track)}
           className="block truncate text-xs text-muted-foreground hover:text-foreground hover:underline"
         >
-          {track.artist.name}
+          {track.artistName}
         </Link>
       </span>
 
-      <Badge variant="secondary" className="hidden sm:inline-flex">
-        {genreLabel(track.genre)}
-      </Badge>
+      {showAlbum && track.albumName && (
+        <Link
+          href={albumHref(track)}
+          className="hidden w-[30%] shrink-0 truncate text-xs text-muted-foreground hover:text-foreground hover:underline lg:block"
+        >
+          {track.albumName}
+        </Link>
+      )}
 
-      <span className="hidden w-16 items-center justify-end gap-1 text-xs text-muted-foreground tabular-nums sm:flex">
-        <Repeat2 className="size-3.5" aria-label="루프 수" />
-        {formatCount(track.stats.loops)}
+      <span className="w-12 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+        {formatDuration(track.durationSec)}
       </span>
-
-      <span className="w-16 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-        {meta ?? formatDuration(track.durationSec)}
-      </span>
-
-      {action}
     </li>
   )
 }

@@ -1,10 +1,8 @@
-import { Suspense } from "react"
 import Link from "next/link"
 
 import { Logo } from "@/components/logo"
-import { NotificationBell } from "@/components/notifications/notification-bell"
 import { SearchBox } from "@/components/search-box"
-import { UserMenu, UserMenuSkeleton } from "@/components/user-menu"
+import { UserMenu } from "@/components/user-menu"
 
 export function SiteHeader() {
   return (
@@ -19,13 +17,7 @@ export function SiteHeader() {
         <SearchBox className="hidden max-w-xs flex-1 sm:block md:max-w-sm" />
 
         <nav className="ml-auto flex items-center gap-2">
-          {/* 로그인 상태는 요청(쿠키)마다 달라서 따로 불러와요 */}
-          <Suspense fallback={null}>
-            <NotificationBell />
-          </Suspense>
-          <Suspense fallback={<UserMenuSkeleton />}>
-            <UserMenu />
-          </Suspense>
+          <UserMenu />
         </nav>
       </div>
     </header>

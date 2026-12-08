@@ -1,25 +1,47 @@
-import Link from "next/link"
-import { BadgeCheck, Library, LogOut, Settings, Upload, User } from "lucide-react"
+"use client"
 
-import { signOut } from "@/app/login/actions"
-import { UserMenuPopover } from "@/components/user-menu-popover"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import Link from "next/link"
+import { Library, LogOut, Settings } from "lucide-react"
+
+import { useAppleMusic } from "@/components/apple/apple-music-provider"
+import { AppleMusicMark } from "@/components/apple/apple-music-mark"
 import { buttonVariants } from "@/components/ui/button"
-import { getCurrentUser } from "@/lib/supabase/server"
+import { UserMenuPopover } from "@/components/user-menu-popover"
 
 const MENU_ID = "user-menu"
 const itemClass =
   "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm hover:bg-muted [&_svg]:size-4 [&_svg]:text-muted-foreground"
 
-/** 헤더 오른쪽: 로그인했으면 프로필 메뉴, 아니면 로그인 버튼 */
-export async function UserMenu() {
-  const user = await getCurrentUser()
+/** 헤더 오른쪽: 연결했으면 내 메뉴, 아니면 Apple Music 연결 버튼 */
+export function UserMenu() {
+  const { status, authorized, connect, disconnect } = useAppleMusic()
 
-  if (!user) {
+  if (status === "loading") {
+    return <div className="h-8 w-24 animate-pulse rounded-full bg-muted" aria-hidden />
+  }
+
+  if (!authorized) {
     return (
-      <Link href="/login" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-        로그인
-      </Link>
+      <div className="flex items-center gap-1">
+        {status === "ready" && (
+          <button
+            type="button"
+            onClick={() => void connect()}
+            className={buttonVariants({ size: "sm", className: "gap-1.5 rounded-full" })}
+          >
+            <AppleMusicMark className="size-4" />
+            Apple Music 연결
+          </button>
+        )}
+        <Link
+          href="/settings"
+          aria-label="설정"
+          title="설정"
+          className={buttonVariants({ variant: "ghost", size: "icon", className: "rounded-full" })}
+        >
+          <Settings />
+        </Link>
+      </div>
     )
   }
 
@@ -28,61 +50,42 @@ export async function UserMenu() {
       <button
         type="button"
         popoverTarget={MENU_ID}
-        className="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-muted"
+        className="flex items-center gap-2 rounded-full py-1 pr-3 pl-1 hover:bg-muted"
         aria-label="내 메뉴"
       >
-        <Avatar className="size-7">
-          {/* 구글 프로필 사진은 다른 사이트에서 불러올 때 referrer를 보내면 막힐 수 있어요 */}
-          {user.avatarUrl && (
-            <AvatarImage src={user.avatarUrl} alt="" referrerPolicy="no-referrer" />
-          )}
-          <AvatarFallback className="text-xs">{user.displayName.slice(0, 1)}</AvatarFallback>
-        </Avatar>
-        <span className="hidden max-w-28 truncate text-sm font-medium sm:inline">
-          {user.displayName}
+        <span className="grid size-7 place-items-center rounded-full bg-foreground text-background">
+          <AppleMusicMark className="size-4" />
         </span>
+        <span className="hidden text-sm font-medium sm:inline">연결됨</span>
       </button>
 
       <UserMenuPopover id={MENU_ID}>
         <div className="flex flex-col px-2.5 py-2">
-          <span className="truncate text-sm font-semibold">{user.displayName}</span>
-          <span className="truncate text-xs text-muted-foreground">@{user.handle}</span>
+          <span className="text-sm font-semibold">Apple Music 연결됨</span>
+          <span className="text-xs text-muted-foreground">내 보관함과 전곡 듣기를 쓸 수 있어요</span>
         </div>
         <div className="my-1 h-px bg-border" />
-        <Link href={`/artist/${user.handle}`} className={itemClass}>
-          <User />내 정보
-        </Link>
         <Link href="/library" className={itemClass}>
           <Library />
           보관함
         </Link>
-        {/* 곡 올리기는 아티스트로 등록한 사람에게만 보여요 */}
-        {user.isArtist ? (
-          <Link href="/upload" className={itemClass}>
-            <Upload />곡 올리기
-          </Link>
-        ) : (
-          <Link href="/settings/artist" className={itemClass}>
-            <BadgeCheck />
-            아티스트 등록
-          </Link>
-        )}
-        <Link href="/settings/profile" className={itemClass}>
+        <Link href="/settings" className={itemClass}>
           <Settings />
           설정
         </Link>
         <div className="my-1 h-px bg-border" />
-        <form action={signOut}>
-          <button type="submit" className={itemClass}>
-            <LogOut />
-            로그아웃
-          </button>
-        </form>
+        <button
+          type="button"
+          className={itemClass}
+          onClick={(e) => {
+            e.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover()
+            void disconnect()
+          }}
+        >
+          <LogOut />
+          연결 해제
+        </button>
       </UserMenuPopover>
     </>
   )
-}
-
-export function UserMenuSkeleton() {
-  return <div className="h-7 w-16 animate-pulse rounded-lg bg-muted" aria-hidden />
 }

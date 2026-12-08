@@ -3,6 +3,7 @@ import { Geist_Mono } from "next/font/google"
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css"
 import "./globals.css"
 
+import { AppleMusicProvider } from "@/components/apple/apple-music-provider"
 import { BottomTabs } from "@/components/bottom-tabs"
 import { PlayerBar } from "@/components/player/player-bar"
 import { PlayerProvider } from "@/components/player/player-provider"
@@ -10,7 +11,7 @@ import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { SiteSidebar } from "@/components/sidebar/site-sidebar"
 import { ThemeWatcher } from "@/components/theme/theme-mode"
-import { siteUrl } from "@/lib/supabase/config"
+import { siteUrl } from "@/lib/site"
 import { THEME_COLORS, THEME_SCRIPT } from "@/lib/theme-script"
 
 const geistMono = Geist_Mono({
@@ -18,13 +19,13 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 })
 
-const DESCRIPTION = "누구나 자작곡을 올리고, 최신곡에서 급상승, 랭크까지 올라가는 음악 플랫폼"
+const DESCRIPTION = "Apple Music을 연결해서 차트, 검색, 내 보관함을 예쁜 재생 화면으로 듣는 음악 플레이어"
 
 export const metadata: Metadata = {
   // 공유 미리보기(카카오톡, X 등)에 쓰는 이미지·주소의 기준
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Loop — 무명도 차트에 오르는 곳",
+    default: "Loop — Apple Music을 더 즐겁게",
     template: "%s | Loop",
   },
   description: DESCRIPTION,
@@ -53,19 +54,22 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col">
         <ThemeWatcher />
-        <PlayerProvider>
-          {/* 컴퓨터 화면: 왼쪽 메뉴 + 오른쪽 본문. 휴대폰: 본문만 (메뉴는 아래 탭) */}
-          <div className="flex flex-1">
-            <SiteSidebar />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <SiteHeader />
-              <main className="flex-1">{children}</main>
-              <SiteFooter />
+        {/* MusicKit(재생·Apple ID 연결)을 앱 전체가 같이 써요 */}
+        <AppleMusicProvider>
+          <PlayerProvider>
+            {/* 컴퓨터 화면: 왼쪽 메뉴 + 오른쪽 본문. 휴대폰: 본문만 (메뉴는 아래 탭) */}
+            <div className="flex flex-1">
+              <SiteSidebar />
+              <div className="flex min-w-0 flex-1 flex-col">
+                <SiteHeader />
+                <main className="flex-1">{children}</main>
+                <SiteFooter />
+              </div>
             </div>
-          </div>
-          <PlayerBar />
-          <BottomTabs />
-        </PlayerProvider>
+            <PlayerBar />
+            <BottomTabs />
+          </PlayerProvider>
+        </AppleMusicProvider>
       </body>
     </html>
   )

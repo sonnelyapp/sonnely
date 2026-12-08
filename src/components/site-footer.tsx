@@ -16,7 +16,9 @@ export function SiteFooter() {
             개인정보처리방침
           </Link>
         </nav>
-        <p>© {LEGAL.serviceName}</p>
+        <p>
+          © {LEGAL.serviceName} · Apple과 제휴하지 않은 서비스예요. Apple Music은 Apple Inc.의 상표예요.
+        </p>
       </div>
     </footer>
   )

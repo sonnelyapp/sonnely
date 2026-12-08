@@ -10,21 +10,18 @@ import {
   useState,
 } from "react"
 
-import { type PlayKind, recordPlay } from "@/lib/plays/actions"
+import { useAppleMusic } from "@/components/apple/apple-music-provider"
+import { songToTrack } from "@/lib/apple/convert"
+import {
+  type MusicKitInstance,
+  type MusicKitMediaItem,
+  setMusicVolume,
+} from "@/lib/apple/musickit-client"
 import type { Track } from "@/lib/types"
 import { useMediaSession } from "./use-media-session"
 
-/** 지금 곡을 실제로 몇 초 들었는지 (건너뛴 구간은 빼요) */
-type ListenState = {
-  trackId: string | null
-  duration: number
-  listened: number
-  last: number
-  sent: Set<PlayKind>
-}
-
-const LISTEN_SECONDS = 30
-const COMPLETE_RATIO = 0.8
+/** 목록을 통째로 재생할 때, 어디서 온 목록인지 알려주면 MusicKit이 그 앨범·플레이리스트로 재생해요 */
+export type QueueSource = { kind: "album" | "playlist"; id: string }
 
 type PlayerContextValue = {
   current: Track | null
@@ -33,9 +30,14 @@ type PlayerContextValue = {
   isPlaying: boolean
   /** 현재 재생 위치 (초) */
   position: number
+  /** 지금 곡 길이 (초). 연결 전 미리듣기는 30초예요 */
+  duration: number
   volume: number
+  /** 재생할 수 없을 때 보여줄 한 줄 (Apple Music 연결 전 등) */
+  notice: string | null
+  dismissNotice: () => void
   /** 곡을 재생해요. 이미 재생 중인 곡이면 일시정지/재생을 전환해요 */
-  play: (track: Track, queue?: Track[]) => void
+  play: (track: Track, queue?: Track[], source?: QueueSource) => void
   toggle: () => void
   next: () => void
   prev: () => void
@@ -45,211 +47,186 @@ type PlayerContextValue = {
 
 const PlayerContext = createContext<PlayerContextValue | null>(null)
 
-const TICK_MS = 250
+/** MusicKit 곡 하나를 화면용 곡으로 */
+function itemToTrack(item: MusicKitMediaItem): Track | null {
+  if (!item.attributes) return null
+  return songToTrack({
+    id: item.id,
+    type: item.id.startsWith("i.") ? "library-songs" : "songs",
+    attributes: item.attributes,
+  })
+}
+
+function sameTrack(track: Track, id: string): boolean {
+  return track.id === id || track.libraryId === id
+}
+
+const NOTICES = {
+  loading: "Apple Music을 준비하고 있어요. 잠시 후 다시 눌러 주세요.",
+  unavailable: "Apple Music 연결을 준비 중이에요. 곧 들을 수 있어요.",
+  error: "Apple Music을 불러오지 못했어요. 새로고침해 주세요.",
+  failed: "이 곡을 재생하지 못했어요.",
+  unplayable: "이 곡은 한국 Apple Music에서 들을 수 없어요.",
+} as const
+
+const DEFAULT_VOLUME = 0.8
 
 /**
- * 페이지를 이동해도 끊기지 않는 전역 플레이어.
- * 곡에 audioUrl이 있으면 실제로 재생하고, 없으면(목업) 진행 바만 움직여요.
+ * 페이지를 이동해도 끊기지 않는 전역 플레이어. 실제 재생은 Apple의 MusicKit이 하고,
+ * 여기서는 그 상태를 화면에 맞게 옮겨 담아요.
+ * Apple ID를 연결하지 않으면 MusicKit이 30초 미리듣기만 들려줘요.
  */
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
-  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const { status, music } = useAppleMusic()
   const [queue, setQueue] = useState<Track[]>([])
   const [current, setCurrent] = useState<Track | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
   const [position, setPosition] = useState(0)
-  const [volume, setVolumeState] = useState(0.8)
-  const positionRef = useRef(0)
-  const listenRef = useRef<ListenState>({
-    trackId: null,
-    duration: 0,
-    listened: 0,
-    last: 0,
-    sent: new Set(),
-  })
+  const [duration, setDuration] = useState(0)
+  const [volume, setVolumeState] = useState(DEFAULT_VOLUME)
+  const [notice, setNotice] = useState<string | null>(null)
+  const queueRef = useRef<Track[]>([])
 
-  /** 재생 기록은 곡마다 종류별로 1번만 보내요 (실제 음원이 있는 곡만) */
-  const report = useCallback((kind: PlayKind) => {
-    const s = listenRef.current
-    if (!s.trackId || s.sent.has(kind)) return
-    s.sent.add(kind)
-    void recordPlay(s.trackId, kind)
-  }, [])
+  useEffect(() => {
+    queueRef.current = queue
+  }, [queue])
 
-  const startTrack = useCallback((track: Track) => {
-    listenRef.current = {
-      trackId: track.audioUrl ? track.id : null,
-      duration: track.durationSec,
-      listened: 0,
-      last: 0,
-      sent: new Set(),
-    }
-    positionRef.current = 0
-    setCurrent(track)
-    setPosition(0)
-    setIsPlaying(true)
-  }, [])
-
-  const next = useCallback(() => {
-    if (!current) return
-    const index = queue.findIndex((t) => t.id === current.id)
-    const following = index >= 0 ? queue[index + 1] : undefined
-    if (following) {
-      startTrack(following)
-    } else {
-      setIsPlaying(false)
+  // MusicKit 상태 → 화면 상태
+  useEffect(() => {
+    if (!music) return
+    const syncItem = () => {
+      const item = music.nowPlayingItem
+      if (!item) return
+      const known = queueRef.current.find((t) => sameTrack(t, item.id))
+      const track = known ?? itemToTrack(item)
+      if (track) setCurrent(track)
       setPosition(0)
     }
-  }, [current, queue, startTrack])
-
-  const prev = useCallback(() => {
-    if (!current) return
-    // 3초 이상 들었으면 처음으로, 아니면 이전 곡으로
-    if (position > 3) {
-      setPosition(0)
-      if (audioRef.current && current.audioUrl) audioRef.current.currentTime = 0
-      listenRef.current.last = 0
-      return
+    const onState = () => setIsPlaying(music.isPlaying)
+    const onTime = () => setPosition(music.currentPlaybackTime)
+    const onDuration = () => setDuration(music.currentPlaybackDuration)
+    const onVolume = () => setVolumeState(music.volume)
+    const onError = (event: unknown) => {
+      console.error(event)
+      setNotice(NOTICES.failed)
     }
-    const index = queue.findIndex((t) => t.id === current.id)
-    const previous = index > 0 ? queue[index - 1] : undefined
-    if (previous) startTrack(previous)
-    else setPosition(0)
-  }, [current, position, queue, startTrack])
+    setMusicVolume(music, DEFAULT_VOLUME)
+    music.addEventListener("nowPlayingItemDidChange", syncItem)
+    music.addEventListener("playbackStateDidChange", onState)
+    music.addEventListener("playbackTimeDidChange", onTime)
+    music.addEventListener("playbackDurationDidChange", onDuration)
+    music.addEventListener("playbackVolumeDidChange", onVolume)
+    music.addEventListener("mediaPlaybackError", onError)
+    return () => {
+      music.removeEventListener("nowPlayingItemDidChange", syncItem)
+      music.removeEventListener("playbackStateDidChange", onState)
+      music.removeEventListener("playbackTimeDidChange", onTime)
+      music.removeEventListener("playbackDurationDidChange", onDuration)
+      music.removeEventListener("playbackVolumeDidChange", onVolume)
+      music.removeEventListener("mediaPlaybackError", onError)
+    }
+  }, [music])
+
+  /** MusicKit이 아직 없으면 왜 못 트는지 알려줘요 */
+  const ready = useCallback((): MusicKitInstance | null => {
+    if (music) return music
+    setNotice(NOTICES[status === "ready" ? "error" : status])
+    return null
+  }, [music, status])
 
   const play = useCallback(
-    (track: Track, newQueue?: Track[]) => {
-      if (current?.id === track.id) {
-        setIsPlaying((p) => !p)
+    (track: Track, newQueue?: Track[], source?: QueueSource) => {
+      const mk = ready()
+      if (!mk) return
+      if (current && sameTrack(current, track.id)) {
+        if (mk.isPlaying) mk.pause()
+        else void mk.play()
         return
       }
-      setQueue(newQueue ?? [track])
-      startTrack(track)
+      if (!track.playable) {
+        setNotice(NOTICES.unplayable)
+        return
+      }
+      const list = (newQueue ?? [track]).filter((t) => t.playable)
+      const index = Math.max(0, list.findIndex((t) => t.id === track.id))
+      setQueue(list)
+      setCurrent(track)
+      setPosition(0)
+      setDuration(track.durationSec)
+      setNotice(null)
+      // 앨범·플레이리스트를 빠짐없이 재생할 때는 그 목록 자체를 넘겨요 (보관함 곡도 잘 찾아요)
+      const options =
+        source && newQueue && list.length === newQueue.length
+          ? { [source.kind]: source.id, startWith: index }
+          : { songs: list.map((t) => t.id), startWith: index }
+      mk.setQueue(options)
+        .then(() => mk.play())
+        .catch((error: unknown) => {
+          console.error(error)
+          setNotice(NOTICES.failed)
+        })
     },
-    [current, startTrack]
+    [current, ready]
   )
 
   const toggle = useCallback(() => {
-    if (current) setIsPlaying((p) => !p)
-  }, [current])
+    if (!music || !current) return
+    if (music.isPlaying) music.pause()
+    else void music.play()
+  }, [music, current])
+
+  const next = useCallback(() => {
+    void music?.skipToNextItem()
+  }, [music])
+
+  const prev = useCallback(() => {
+    if (!music) return
+    // 3초 이상 들었으면 처음으로, 아니면 이전 곡으로
+    if (music.currentPlaybackTime > 3 || music.queue.position <= 0) void music.seekToTime(0)
+    else void music.skipToPreviousItem()
+  }, [music])
+
+  const length = duration || current?.durationSec || 0
 
   const seek = useCallback(
     (sec: number) => {
-      if (!current) return
-      const clamped = Math.min(Math.max(sec, 0), current.durationSec)
+      if (!music || !current) return
+      const clamped = Math.min(Math.max(sec, 0), length)
       setPosition(clamped)
-      // 건너뛴 구간은 들은 시간에 넣지 않아요
-      listenRef.current.last = clamped
-      if (audioRef.current && current.audioUrl) audioRef.current.currentTime = clamped
+      void music.seekToTime(clamped)
     },
-    [current]
+    [music, current, length]
   )
 
-  const setVolume = useCallback((v: number) => {
-    setVolumeState(Math.min(Math.max(v, 0), 1))
-  }, [])
+  const setVolume = useCallback(
+    (v: number) => {
+      const clamped = Math.min(Math.max(v, 0), 1)
+      setVolumeState(clamped)
+      if (music) setMusicVolume(music, clamped)
+    },
+    [music]
+  )
 
-  // 곡이 끝났을 때 최신 next를 부르기 위한 참조
-  const nextRef = useRef(next)
-  useEffect(() => {
-    nextRef.current = next
-  }, [next])
+  const dismissNotice = useCallback(() => setNotice(null), [])
 
-  // 실제 오디오 요소는 브라우저에서 한 번만 만들어요
+  // 알림은 잠깐 보여주고 사라져요
   useEffect(() => {
-    const audio = new Audio()
-    audio.preload = "metadata"
-    const onTime = () => {
-      setPosition(audio.currentTime)
-      const s = listenRef.current
-      const delta = audio.currentTime - s.last
-      s.last = audio.currentTime
-      // 정상 재생이면 한 번에 1초 안쪽으로 흘러요. 그보다 크면 건너뛴 것
-      if (delta > 0 && delta < 1.5) {
-        s.listened += delta
-        if (s.listened >= Math.min(LISTEN_SECONDS, s.duration - 1)) report("listen30")
-      }
-    }
-    // 전화가 오거나 이어폰이 빠져서 브라우저가 직접 멈췄을 때도 버튼 모양을 맞춰요
-    const onPause = () => {
-      if (!audio.ended) setIsPlaying(false)
-    }
-    const onEnded = () => {
-      const s = listenRef.current
-      if (s.listened >= s.duration * COMPLETE_RATIO) report("complete")
-      nextRef.current()
-    }
-    audio.addEventListener("timeupdate", onTime)
-    audio.addEventListener("ended", onEnded)
-    audio.addEventListener("pause", onPause)
-    audioRef.current = audio
-    return () => {
-      audio.pause()
-      audio.removeEventListener("timeupdate", onTime)
-      audio.removeEventListener("ended", onEnded)
-      audio.removeEventListener("pause", onPause)
-      audioRef.current = null
-    }
-  }, [report])
-
-  // 곡이 바뀌면 음원 주소 교체
-  useEffect(() => {
-    const audio = audioRef.current
-    if (!audio) return
-    if (current?.audioUrl) {
-      audio.src = current.audioUrl
-    } else {
-      audio.removeAttribute("src")
-      audio.load()
-    }
-  }, [current])
-
-  // 재생/일시정지 반영
-  useEffect(() => {
-    const audio = audioRef.current
-    if (!audio || !current?.audioUrl) return
-    if (isPlaying) {
-      audio
-        .play()
-        .then(() => report("start"))
-        .catch(() => setIsPlaying(false))
-    } else {
-      audio.pause()
-    }
-  }, [isPlaying, current, report])
-
-  useEffect(() => {
-    if (audioRef.current) audioRef.current.volume = volume
-  }, [volume])
-
-  useEffect(() => {
-    positionRef.current = position
-  }, [position])
-
-  // 목업 곡: 음원이 없으니 진행 바만 움직여요
-  useEffect(() => {
-    if (!isPlaying || !current || current.audioUrl) return
-    const id = window.setInterval(() => {
-      const nextPos = positionRef.current + TICK_MS / 1000
-      if (nextPos >= current.durationSec) {
-        positionRef.current = current.durationSec
-        nextRef.current()
-      } else {
-        positionRef.current = nextPos
-        setPosition(nextPos)
-      }
-    }, TICK_MS)
-    return () => window.clearInterval(id)
-  }, [isPlaying, current])
+    if (!notice) return
+    const id = window.setTimeout(() => setNotice(null), 4000)
+    return () => window.clearTimeout(id)
+  }, [notice])
 
   const currentIndex = current ? queue.findIndex((t) => t.id === current.id) : -1
   useMediaSession({
-    audioRef,
     current,
     isPlaying,
     position,
+    duration: length,
     hasNext: currentIndex >= 0 && currentIndex < queue.length - 1,
     setPlaying: (playing) => {
-      if (current) setIsPlaying(playing)
+      if (!music || !current) return
+      if (playing) void music.play()
+      else music.pause()
     },
     next,
     prev,
@@ -262,7 +239,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       queue,
       isPlaying,
       position,
+      duration: length,
       volume,
+      notice,
+      dismissNotice,
       play,
       toggle,
       next,
@@ -270,7 +250,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       seek,
       setVolume,
     }),
-    [current, queue, isPlaying, position, volume, play, toggle, next, prev, seek, setVolume]
+    [current, queue, isPlaying, position, length, volume, notice, dismissNotice, play, toggle, next, prev, seek, setVolume]
   )
 
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>

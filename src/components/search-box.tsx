@@ -29,8 +29,8 @@ export function SearchBox({
         defaultValue={defaultValue}
         autoFocus={autoFocus}
         maxLength={SEARCH_MAX_LENGTH}
-        placeholder="곡, 아티스트 검색"
-        aria-label="곡, 아티스트 검색"
+        placeholder="곡, 앨범, 아티스트 검색"
+        aria-label="곡, 앨범, 아티스트 검색"
         autoComplete="off"
         className={cn(
           "h-10 w-full rounded-full border border-transparent bg-muted pr-4 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",

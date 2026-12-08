@@ -1,6 +1,6 @@
-# Loop 컴퓨터 앱
+# Sonnely 컴퓨터 앱
 
-웹 Loop 화면을 창 하나로 띄우는 Windows·macOS 앱이에요.
+웹 Sonnely 화면을 창 하나로 띄우는 Windows·macOS 앱이에요.
 Apple Music 곡은 DRM(Widevine)으로 보호돼서, 일반 Electron 대신
 [castlabs Electron (ECS)](https://github.com/castlabs/electron-releases)을 써요.
 
@@ -20,7 +20,7 @@ Apple Music 곡은 DRM(Widevine)으로 보호돼서, 일반 Electron 대신
    npm start
    ```
 
-다른 주소를 띄우려면 `LOOP_URL`을 넣어요. 예: `$env:LOOP_URL="https://내-주소"; npm start`
+다른 주소를 띄우려면 `SONNELY_URL`을 넣어요. 예: `$env:SONNELY_URL="https://내-주소"; npm start`
 
 ## 들어 있는 것
 

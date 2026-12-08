@@ -5,7 +5,7 @@ import { ImageResponse } from "next/og"
 import { LogoSvg } from "./logo-svg"
 
 /** 카카오톡 등에 사이트 주소를 붙였을 때 나오는 기본 미리보기 이미지 */
-export const alt = "Loop — Apple Music을 더 즐겁게"
+export const alt = "Sonnely — Apple Music을 더 즐겁게"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
@@ -34,7 +34,7 @@ export default async function OpengraphImage() {
       >
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <LogoSvg size={84} />
-          <span style={{ fontSize: 56, fontWeight: 800, letterSpacing: -1 }}>loop</span>
+          <span style={{ fontSize: 56, fontWeight: 800, letterSpacing: -1 }}>sonnely</span>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>

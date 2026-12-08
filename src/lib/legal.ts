@@ -3,12 +3,12 @@
  * 출시 전에 [대괄호]로 된 값을 모두 실제 값으로 바꿔 주세요. 남아 있으면 문서 위에 "초안" 표시가 떠요.
  */
 export const LEGAL = {
-  serviceName: "Loop",
+  serviceName: "Sonnely",
   /** 운영자 표시 이름. 사업자등록을 하면 상호로 바꿔요 */
-  operator: "Loop 운영자",
+  operator: "Sonnely 운영자",
   /** 개인정보 보호책임자: 개인정보보호법상 이름(또는 담당 부서)과 연락처를 적어야 해요 */
   privacyOfficer: "최시훈",
-  /** 문의를 받을 이메일 (도메인을 산 뒤 전용 주소로, 예: help@getloopmusic.com) */
+  /** 문의를 받을 이메일 (도메인을 산 뒤 전용 주소로, 예: help@sonnely.app) */
   contactEmail: "[문의 이메일]",
   /** 시행일: 정식 공개(배포)하는 날 */
   effectiveDate: "[시행일 (예: 2027년 1월 1일)]",
@@ -16,7 +16,7 @@ export const LEGAL = {
 
 /**
  * 개인정보 처리를 맡기는(국외로 옮겨지는) 업체. 실제로 쓰는 업체만 남겨 주세요.
- * Loop는 회원 정보를 따로 저장하지 않아서, 사이트를 띄워 주는 업체만 있어요.
+ * Sonnely는 회원 정보를 따로 저장하지 않아서, 사이트를 띄워 주는 업체만 있어요.
  */
 export const PROCESSORS = [
   {

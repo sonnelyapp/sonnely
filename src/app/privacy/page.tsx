@@ -5,7 +5,7 @@ import { LEGAL, PROCESSORS } from "@/lib/legal"
 
 export const metadata: Metadata = {
   title: "개인정보처리방침",
-  description: "Loop가 어떤 정보를 다루고, Apple Music 연결 정보는 어디에 남는지 알려드려요.",
+  description: "Sonnely가 어떤 정보를 다루고, Apple Music 연결 정보는 어디에 남는지 알려드려요.",
 }
 
 export default function PrivacyPage() {

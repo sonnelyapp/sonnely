@@ -5,7 +5,7 @@ import { LEGAL } from "@/lib/legal"
 
 export const metadata: Metadata = {
   title: "이용약관",
-  description: "Loop를 이용할 때의 약속과 Apple Music 연결에 대해 알려드려요.",
+  description: "Sonnely를 이용할 때의 약속과 Apple Music 연결에 대해 알려드려요.",
 }
 
 export default function TermsPage() {

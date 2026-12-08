@@ -11,7 +11,7 @@ export const NOW_PLAYING_MODES = [
 
 export type NowPlayingMode = (typeof NOW_PLAYING_MODES)[number]["id"]
 
-const STORAGE_KEY = "loop:now-playing-mode"
+const STORAGE_KEY = "sonnely:now-playing-mode"
 const DEFAULT_MODE: NowPlayingMode = "classic"
 const listeners = new Set<() => void>()
 /** 저장이 막힌 브라우저(시크릿 모드 등)에서는 이번 방문 동안만 기억해요 */

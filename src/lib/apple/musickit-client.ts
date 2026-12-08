@@ -117,7 +117,7 @@ export function loadMusicKit(): Promise<MusicKitInstance> {
     // 키가 없으면 Apple 스크립트를 받지 않아요
     const token = await fetchToken()
     const MusicKit = await loadScript()
-    await MusicKit.configure({ developerToken: token, app: { name: "Loop", build: "1.0.0" } })
+    await MusicKit.configure({ developerToken: token, app: { name: "Sonnely", build: "1.0.0" } })
     return MusicKit.getInstance()
   })().catch((error: unknown) => {
     pending = null

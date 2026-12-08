@@ -4,9 +4,9 @@
 
 const { contextBridge, ipcRenderer } = require("electron")
 
-contextBridge.exposeInMainWorld("loopDesktop", {
+contextBridge.exposeInMainWorld("sonnelyDesktop", {
   platform: process.platform,
-  retry: () => ipcRenderer.send("loop:retry"),
+  retry: () => ipcRenderer.send("sonnely:retry"),
 })
 
 let lastTheme = null
@@ -25,7 +25,7 @@ function syncTitleBar() {
   const theme = currentTheme()
   if (theme === lastTheme) return
   lastTheme = theme
-  ipcRenderer.send("loop:title-bar", theme)
+  ipcRenderer.send("sonnely:title-bar", theme)
 }
 
 let scheduled = false

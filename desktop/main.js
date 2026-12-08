@@ -1,14 +1,14 @@
-// Loop 컴퓨터 앱 (Windows·macOS)
+// Sonnely 컴퓨터 앱 (Windows·macOS)
 //
-// 웹 Loop 화면을 창 하나에 띄워요. Apple Music 곡은 DRM(Widevine)으로 보호돼서,
+// 웹 Sonnely 화면을 창 하나에 띄워요. Apple Music 곡은 DRM(Widevine)으로 보호돼서,
 // 일반 Electron 대신 castlabs Electron(Widevine 포함)을 써요.
 // Apple 개인 키는 앱에 넣지 않아요. 토큰은 서버(/api/apple-music/token)가 만들어요.
 
 const path = require("node:path")
 const { app, BrowserWindow, components, ipcMain, nativeTheme, shell } = require("electron")
 
-/** 띄울 주소. 개발 중에는 `pnpm dev` 로 켠 웹, 배포하면 LOOP_URL 로 실제 주소를 넣어요 */
-const APP_URL = process.env.LOOP_URL || "http://localhost:3000"
+/** 띄울 주소. 개발 중에는 `pnpm dev` 로 켠 웹, 배포하면 SONNELY_URL 로 실제 주소를 넣어요 */
+const APP_URL = process.env.SONNELY_URL || "http://localhost:3000"
 const APP_ORIGIN = new URL(APP_URL).origin
 
 /** Apple ID 로그인 창은 앱 안 팝업으로 열어야 MusicKit 이 결과를 받아요 */
@@ -26,7 +26,7 @@ const TITLE_BAR = {
 /** Windows 창 버튼(최소화·최대화·닫기) 영역 높이. 웹 헤더(64px) 위쪽에 겹쳐요 */
 const TITLE_BAR_HEIGHT = 40
 
-// "Electron/45..", "Loop/0.1.0" 표시를 빼서 일반 Chrome 처럼 보이게 해요 (일부 서비스가 막을 수 있어요)
+// "Electron/45..", "Sonnely/0.1.0" 표시를 빼서 일반 Chrome 처럼 보이게 해요 (일부 서비스가 막을 수 있어요)
 app.userAgentFallback = app.userAgentFallback
   .replace(/ Electron\/\S+/, "")
   .replace(` ${app.getName()}/${app.getVersion()}`, "")
@@ -59,7 +59,7 @@ function createWindow() {
   const theme = nativeTheme.shouldUseDarkColors ? "dark" : "light"
 
   const win = new BrowserWindow({
-    title: "Loop",
+    title: "Sonnely",
     width: 1280,
     height: 820,
     minWidth: 940,
@@ -128,14 +128,14 @@ function createWindow() {
 }
 
 // 웹 화면 모드(라이트·다크)·재생 화면에 맞춰 창 버튼 색을 바꿔요
-ipcMain.on("loop:title-bar", (event, theme) => {
+ipcMain.on("sonnely:title-bar", (event, theme) => {
   const win = BrowserWindow.fromWebContents(event.sender)
   if (!win || isMac || !(theme in TITLE_BAR)) return
   win.setTitleBarOverlay({ ...TITLE_BAR[theme], height: TITLE_BAR_HEIGHT })
 })
 
 // 안내 화면의 "다시 시도"
-ipcMain.on("loop:retry", (event) => {
+ipcMain.on("sonnely:retry", (event) => {
   const win = BrowserWindow.fromWebContents(event.sender)
   if (win) void win.loadURL(APP_URL)
 })
@@ -154,9 +154,9 @@ if (!app.requestSingleInstanceLock()) {
     // Widevine(DRM) 모듈이 준비돼야 Apple Music 전체 곡이 재생돼요
     try {
       await components.whenReady()
-      console.log("[loop] Widevine 준비됨:", JSON.stringify(components.status()))
+      console.log("[sonnely] Widevine 준비됨:", JSON.stringify(components.status()))
     } catch (error) {
-      console.error("[loop] Widevine 준비 실패 (미리 듣기만 될 수 있어요):", error)
+      console.error("[sonnely] Widevine 준비 실패 (미리 듣기만 될 수 있어요):", error)
     }
     createWindow()
 

@@ -26,7 +26,7 @@ export const REPEAT_LABEL: Record<RepeatMode, string> = {
   one: "한 곡 반복 중",
 }
 
-const STORAGE_KEY = "loop:play-modes"
+const STORAGE_KEY = "sonnely:play-modes"
 
 /** 다음에 열어도 셔플·반복이 그대로 남게 기기(브라우저)에 저장해요 */
 export function loadPlayModes(): PlayModes {

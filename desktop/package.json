@@ -1,9 +1,9 @@
 {
-  "name": "loop-desktop",
-  "productName": "Loop",
+  "name": "sonnely-desktop",
+  "productName": "Sonnely",
   "version": "0.1.0",
   "private": true,
-  "description": "Loop 컴퓨터 앱 (Windows·macOS)",
+  "description": "Sonnely 컴퓨터 앱 (Windows·macOS)",
   "main": "main.js",
   "scripts": {
     "postinstall": "install-electron",

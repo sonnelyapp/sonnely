@@ -22,6 +22,7 @@ export function PlaylistView({ playlist, curator }: { playlist: AmPlaylist; cura
         coverUrl={artworkUrl(a.artwork?.url, 800) ?? tracks[0]?.coverUrl}
         coverHue={hueFromId(playlist.id)}
         tracks={tracks}
+        library={playlist.type === "playlists" ? { kind: "playlists", id: playlist.id } : undefined}
       />
 
       {tracks.length === 0 ? (

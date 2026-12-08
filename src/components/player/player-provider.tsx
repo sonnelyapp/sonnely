@@ -52,8 +52,9 @@ type PlayerContextValue = {
   cycleRepeat: () => void
   /** 재생 목록의 index 번째 곡으로 바로 넘어가요 (목록 순서는 그대로) */
   jumpTo: (index: number) => void
-  /** 재생할 수 없을 때 보여줄 한 줄 (Apple Music 준비 전 등) */
+  /** 재생 막대 위에 잠깐 뜨는 한 줄 (재생할 수 없을 때, 보관함에 담았을 때 등) */
   notice: string | null
+  notify: (message: string) => void
   dismissNotice: () => void
   /** 곡을 queue 순서대로 재생해요. 이미 재생 중인 곡이면 일시정지/재생을 전환해요 */
   play: (track: Track, queue?: Track[]) => void
@@ -345,6 +346,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       cycleRepeat,
       jumpTo,
       notice,
+      notify: setNotice,
       dismissNotice,
       play,
       station,

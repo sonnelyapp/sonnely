@@ -32,6 +32,7 @@ export function AlbumView({ album, highlight }: { album: AmAlbum; highlight?: st
         coverUrl={artworkUrl(a.artwork?.url, 800)}
         coverHue={hueFromId(album.id)}
         explicit={a.contentRating === "explicit"}
+        library={album.type === "albums" ? { kind: "albums", id: album.id } : undefined}
         tracks={tracks}
       />
 

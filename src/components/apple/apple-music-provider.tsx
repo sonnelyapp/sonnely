@@ -24,6 +24,9 @@ type AppleMusicValue = {
   authorized: boolean
   connect: () => Promise<void>
   disconnect: () => Promise<void>
+  /** 보관함을 바꿀 때마다 1씩 올라요. 보관함 목록은 이 값이 바뀌면 다시 불러와요 */
+  libraryVersion: number
+  libraryChanged: () => void
 }
 
 const AppleMusicContext = createContext<AppleMusicValue | null>(null)
@@ -33,6 +36,8 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
   const [status, setStatus] = useState<AppleMusicStatus>("loading")
   const [music, setMusic] = useState<MusicKitInstance | null>(null)
   const [authorized, setAuthorized] = useState(false)
+  const [libraryVersion, setLibraryVersion] = useState(0)
+  const libraryChanged = useCallback(() => setLibraryVersion((v) => v + 1), [])
 
   useEffect(() => {
     let alive = true
@@ -82,8 +87,8 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
   }, [music])
 
   const value = useMemo(
-    () => ({ status, music, authorized, connect, disconnect }),
-    [status, music, authorized, connect, disconnect]
+    () => ({ status, music, authorized, connect, disconnect, libraryVersion, libraryChanged }),
+    [status, music, authorized, connect, disconnect, libraryVersion, libraryChanged]
   )
 
   return <AppleMusicContext.Provider value={value}>{children}</AppleMusicContext.Provider>

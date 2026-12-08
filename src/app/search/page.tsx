@@ -83,7 +83,7 @@ async function SearchResults({ query }: { query: string }) {
       {tracks.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-bold">곡</h2>
-          <ul className="grid gap-x-10 lg:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-x-10 lg:grid-cols-2">
             {tracks.map((t) => (
               <TrackRow key={t.id} track={t} queue={tracks} showAlbum={false} />
             ))}

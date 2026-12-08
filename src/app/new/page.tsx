@@ -47,9 +47,9 @@ async function NewReleases() {
       {songs.length > 0 && (
         <section className="flex flex-col gap-3">
           <SectionHeader title="요즘 나온 인기 곡" description="최근 30일 안에 나온 차트 곡" />
-          <div className="grid gap-x-10 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-10 lg:grid-cols-2">
             {[songs.slice(0, half), songs.slice(half)].map((column, c) => (
-              <ol key={c} className="flex flex-col">
+              <ol key={c} className="flex min-w-0 flex-col">
                 {column.map((track) => (
                   <TrackRow key={track.id} track={track} queue={songs} showAlbum={false} />
                 ))}
@@ -81,7 +81,7 @@ function NewSkeleton() {
           />
         ))}
       </div>
-      <div className="grid gap-x-10 gap-y-2 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-10 gap-y-2 lg:grid-cols-2">
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i} className="h-13 animate-pulse rounded-lg bg-muted" />
         ))}

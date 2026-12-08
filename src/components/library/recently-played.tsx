@@ -3,18 +3,36 @@
 import { CollectionCard, FeaturedCard } from "@/components/collection/collection-card"
 import { ShelfSection } from "@/components/collection/shelf-section"
 import { useAppleApi } from "@/components/apple/use-apple-api"
-import { toCollections } from "@/lib/apple/convert"
+import { FeaturedStationCard, StationCard } from "@/components/radio/station-card"
+import { stationToCard, toCollections } from "@/lib/apple/convert"
 import type { AmAlbum, AmList, AmPlaylist, AmRecommendation, AmStation } from "@/lib/apple/types"
+import type { Collection, Station } from "@/lib/types"
 
 type Content = AmAlbum | AmPlaylist | AmStation
 
-/** 스테이션은 아직 재생할 수 없어서 앨범·플레이리스트만 남겨요 */
-function playable(items: Content[] | undefined): (AmAlbum | AmPlaylist)[] {
-  return (items ?? []).filter((item): item is AmAlbum | AmPlaylist => item.type !== "stations")
+/** 줄 하나에 들어가는 카드: 앨범·플레이리스트 또는 라디오 스테이션 */
+type ShelfItem = { kind: "collection"; key: string; item: Collection } | { kind: "station"; key: string; station: Station }
+
+/** Apple이 준 순서 그대로, 앨범·플레이리스트와 스테이션을 섞어서 카드로 바꿔요 */
+function toShelfItems(items: Content[] | undefined): ShelfItem[] {
+  return (items ?? []).flatMap((content): ShelfItem[] => {
+    if (content.type === "stations") {
+      const station = stationToCard(content)
+      return station ? [{ kind: "station", key: `station-${station.id}`, station }] : []
+    }
+    return toCollections([content]).map((item) => ({ kind: "collection", key: `${item.kind}-${item.id}`, item }))
+  })
+}
+
+function ShelfCard({ entry, large = false }: { entry: ShelfItem; large?: boolean }) {
+  if (entry.kind === "station") {
+    return large ? <FeaturedStationCard station={entry.station} /> : <StationCard station={entry.station} />
+  }
+  return large ? <FeaturedCard item={entry.item} /> : <CollectionCard item={entry.item} />
 }
 
 /** 추천 묶음을 이만큼까지 보여줘요 (첫 묶음은 큰 카드, 나머지는 보통 카드 줄) */
-const MAX_GROUPS = 4
+const MAX_GROUPS = 5
 
 /**
  * 홈: Apple Music이 골라 주는 "나만을 위한 추천" (Apple ID를 연결했을 때만).
@@ -25,10 +43,12 @@ export function ForYou() {
   if (state.status !== "done") return null
 
   const groups = state.data.data
+    // "최근 재생한 음악" 묶음은 바로 아래 RecentlyPlayed 줄과 겹쳐서 빼요
+    .filter((group) => group.attributes?.kind !== "recently-played")
     .map((group) => ({
       id: group.id,
       title: group.attributes?.title?.stringForDisplay ?? "추천",
-      items: toCollections(playable(group.relationships?.contents?.data)),
+      items: toShelfItems(group.relationships?.contents?.data),
     }))
     .filter((group) => group.items.length > 0)
     .slice(0, MAX_GROUPS)
@@ -38,14 +58,14 @@ export function ForYou() {
   return (
     <>
       <ShelfSection title={first.title} size="large">
-        {first.items.map((item) => (
-          <FeaturedCard key={`${item.kind}-${item.id}`} item={item} />
+        {first.items.map((entry) => (
+          <ShelfCard key={entry.key} entry={entry} large />
         ))}
       </ShelfSection>
       {rest.map((group) => (
         <ShelfSection key={group.id} title={group.title}>
-          {group.items.map((item) => (
-            <CollectionCard key={`${item.kind}-${item.id}`} item={item} />
+          {group.items.map((entry) => (
+            <ShelfCard key={entry.key} entry={entry} />
           ))}
         </ShelfSection>
       ))}
@@ -53,18 +73,18 @@ export function ForYou() {
   )
 }
 
-/** 홈: 최근에 들은 앨범·플레이리스트 (Apple ID를 연결했을 때만) */
+/** 홈: 최근에 들은 앨범·플레이리스트·라디오 (Apple ID를 연결했을 때만) */
 export function RecentlyPlayed() {
   const state = useAppleApi<AmList<Content>>("/v1/me/recent/played", { limit: 10 })
   if (state.status !== "done") return null
 
-  const items = toCollections(playable(state.data.data))
+  const items = toShelfItems(state.data.data)
   if (items.length === 0) return null
 
   return (
     <ShelfSection title="최근 재생한 음악" href="/library">
-      {items.map((item) => (
-        <CollectionCard key={`${item.kind}-${item.id}`} item={item} />
+      {items.map((entry) => (
+        <ShelfCard key={entry.key} entry={entry} />
       ))}
     </ShelfSection>
   )

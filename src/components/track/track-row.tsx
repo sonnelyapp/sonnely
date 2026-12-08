@@ -3,9 +3,9 @@
 import Link from "next/link"
 
 import { CoverArt } from "@/components/cover-art"
-import { type QueueSource, usePlayer } from "@/components/player/player-provider"
+import { usePlayer } from "@/components/player/player-provider"
 import { albumHref, artistHref, formatDuration } from "@/lib/format"
-import type { Track } from "@/lib/types"
+import { isPlayable, type Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { PlayOverlay } from "./play-overlay"
 
@@ -31,7 +31,6 @@ export function ExplicitBadge({ className }: { className?: string }) {
 export function TrackRow({
   track,
   queue,
-  source,
   rank,
   number,
   showAlbum = true,
@@ -39,7 +38,6 @@ export function TrackRow({
 }: {
   track: Track
   queue: Track[]
-  source?: QueueSource
   rank?: number
   /** 앨범 트랙 번호. 있으면 커버 대신 번호를 보여줘요 */
   number?: number
@@ -57,7 +55,7 @@ export function TrackRow({
       className={cn(
         "group/track flex w-full items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted/60",
         (active || highlight) && "bg-muted/60",
-        !track.playable && "opacity-50"
+        !isPlayable(track) && "opacity-50"
       )}
     >
       {rank !== undefined && (
@@ -74,7 +72,7 @@ export function TrackRow({
       {number !== undefined ? (
         <button
           type="button"
-          onClick={() => play(track, queue, source)}
+          onClick={() => play(track, queue)}
           aria-label={label}
           className="relative grid size-8 shrink-0 place-items-center rounded-md text-sm text-muted-foreground tabular-nums"
         >
@@ -86,7 +84,7 @@ export function TrackRow({
       ) : (
         <button
           type="button"
-          onClick={() => play(track, queue, source)}
+          onClick={() => play(track, queue)}
           aria-label={label}
           className="shrink-0 rounded-md"
         >
@@ -100,7 +98,7 @@ export function TrackRow({
         <span className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => play(track, queue, source)}
+            onClick={() => play(track, queue)}
             className={cn("truncate text-left text-sm font-semibold", active && "text-primary")}
           >
             {track.title}

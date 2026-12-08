@@ -1,3 +1,5 @@
+import type { AmPlayParams } from "@/lib/apple/types"
+
 /** 화면에서 쓰는 곡. Apple Music 카탈로그 곡과 내 보관함 곡을 같은 모양으로 맞춰요 */
 export type Track = {
   /** 카탈로그 아이디 (보관함에만 있는 곡이면 보관함 아이디) */
@@ -24,8 +26,16 @@ export type Track = {
   genre?: string
   trackNumber?: number
   discNumber?: number
-  /** 재생할 수 없는 곡 (이 지역에서 서비스하지 않는 곡 등) */
-  playable: boolean
+  /** MusicKit에 그대로 넘기는 재생 정보. 없으면 이 지역에서 들을 수 없는 곡이에요 */
+  playParams?: AmPlayParams
+  /** 30초 미리듣기 주소. Apple ID 연결 전이나 DRM이 없는 브라우저에서 MusicKit이 써요 */
+  previewUrl?: string
+}
+
+export type PlayableTrack = Track & { playParams: AmPlayParams }
+
+export function isPlayable(track: Track): track is PlayableTrack {
+  return track.playParams !== undefined
 }
 
 /** 앨범·플레이리스트 카드 */

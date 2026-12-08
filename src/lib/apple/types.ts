@@ -41,6 +41,8 @@ export type AmSong = {
     trackNumber?: number
     discNumber?: number
     url?: string
+    /** 30초 미리듣기 */
+    previews?: { url: string }[]
   }
   relationships?: {
     artists?: Rel<{ id: string }>
@@ -104,8 +106,6 @@ export type AmArtist = {
   /** 보관함 아티스트(r.xxx)를 include=catalog 로 부르면 카탈로그 아티스트가 붙어요 */
   relationships?: { catalog?: Rel<AmArtist> }
 }
-
-export type AmResource = AmSong | AmAlbum | AmPlaylist | AmArtist
 
 export type AmChart<T> = { chart: string; name: string; data: T[] }
 

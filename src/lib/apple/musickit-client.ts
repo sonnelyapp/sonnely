@@ -4,12 +4,13 @@
  * https://js-cdn.music.apple.com/musickit/v3/docs
  */
 
+import type { PlayableTrack } from "@/lib/types"
 import { STOREFRONT } from "./storefront"
 import type { AmSong } from "./types"
 
 const SCRIPT_URL = "https://js-cdn.music.apple.com/musickit/v3/musickit.js"
 
-export type MusicKitEvent =
+type MusicKitEvent =
   | "authorizationStatusDidChange"
   | "playbackStateDidChange"
   | "playbackTimeDidChange"
@@ -22,26 +23,22 @@ export type MusicKitEvent =
   | "repeatModeDidChange"
   | "mediaPlaybackError"
 
-/** 재생 목록의 곡 하나. attributes 는 Apple Music API 곡과 같은 모양이에요 */
+/** 재생 목록의 곡 하나. Apple Music API 곡과 같은 모양이에요 */
 export type MusicKitMediaItem = {
   id: string
-  type: string
+  type: AmSong["type"]
   attributes?: AmSong["attributes"]
-  playbackDuration?: number
 }
 
-export type SetQueueOptions = {
-  songs?: string[]
-  album?: string
-  playlist?: string
-  startWith?: number
-  startPlaying?: boolean
+type SetQueueOptions = {
+  items: MusicKitMediaItem[]
+  startWith: number
+  startPlaying: boolean
 }
 
 export type MusicKitInstance = {
   isAuthorized: boolean
   isPlaying: boolean
-  storefrontId: string
   volume: number
   /** 0 끄기, 1 곡 섞기 */
   shuffleMode: number
@@ -65,6 +62,28 @@ export type MusicKitInstance = {
   removeEventListener(name: MusicKitEvent, fn: (event: unknown) => void): void
   api: {
     music<T>(path: string, query?: Record<string, string | number>): Promise<{ data: T }>
+  }
+}
+
+/**
+ * 화면용 곡을 MusicKit 재생 목록에 바로 넣을 수 있는 모양으로 바꿔요.
+ * 아이디만 넘기면 MusicKit이 곡 정보를 Apple에 다시 물어보는데, 100곡이면 요청이 한꺼번에
+ * 몰려 429(요청 과다)로 재생이 실패해요. 이미 가진 정보를 넘기면 추가 요청이 없어요.
+ */
+export function toQueueItem(track: PlayableTrack): MusicKitMediaItem {
+  const { playParams } = track
+  return {
+    id: playParams.id,
+    type: playParams.isLibrary ? "library-songs" : "songs",
+    attributes: {
+      playParams,
+      name: track.title,
+      artistName: track.artistName,
+      albumName: track.albumName,
+      durationInMillis: track.durationSec * 1000,
+      artwork: track.artwork ? { url: track.artwork } : undefined,
+      previews: track.previewUrl ? [{ url: track.previewUrl }] : undefined,
+    },
   }
 }
 

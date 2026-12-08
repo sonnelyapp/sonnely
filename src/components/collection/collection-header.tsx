@@ -1,7 +1,6 @@
 import Link from "next/link"
 
 import { CoverArt } from "@/components/cover-art"
-import type { QueueSource } from "@/components/player/player-provider"
 import { PlayAllButton } from "@/components/track/play-all-button"
 import { ExplicitBadge } from "@/components/track/track-row"
 import type { Track } from "@/lib/types"
@@ -18,7 +17,6 @@ export function CollectionHeader({
   coverHue,
   explicit,
   tracks,
-  source,
 }: {
   label: string
   title: string
@@ -31,7 +29,6 @@ export function CollectionHeader({
   coverHue: number
   explicit?: boolean
   tracks: Track[]
-  source?: QueueSource
 }) {
   return (
     <section className="flex flex-col gap-6 sm:flex-row sm:items-end sm:gap-8">
@@ -60,7 +57,7 @@ export function CollectionHeader({
             {description}
           </p>
         )}
-        <PlayAllButton tracks={tracks} source={source} className="mt-2 self-start" />
+        <PlayAllButton tracks={tracks} className="mt-2 self-start" />
       </div>
     </section>
   )

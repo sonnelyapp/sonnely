@@ -273,22 +273,23 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
   mask-image: radial-gradient(circle, transparent 0 30%, #000 31%);
 }
 
-/* 가사 모드: 지금 부르는 줄은 글자에 왼쪽부터 색이 차올라요 (--lp = 부른 만큼) */
-@property --lp {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 0%;
-}
-.np-karaoke {
+/* 가사: 지금 줄의 단어는 부른 만큼 왼쪽부터 하얗게 차올라요 (--lp = 부른 만큼, 경계는 부드럽게) */
+.np-word {
+  --lp: -12%;
+  display: inline-block;
   background: linear-gradient(
     90deg,
-    var(--foreground) var(--lp),
-    color-mix(in oklch, var(--foreground) 38%, transparent) var(--lp)
+    var(--foreground) calc(var(--lp) - 12%),
+    color-mix(in oklch, var(--foreground) 30%, transparent) calc(var(--lp) + 12%)
   );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  transition: --lp 0.3s linear;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* 부르기 시작한 단어는 살짝 떠올라요 */
+.np-word[data-sung] {
+  transform: translateY(-0.03em);
 }
 
 @media (prefers-reduced-motion: reduce) {

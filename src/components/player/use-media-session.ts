@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react"
 
 import type { Track } from "@/lib/types"
 
-/** 커버가 없는 곡은 Loop 아이콘을 대신 보여줘요 */
+/** 커버가 없는 곡은 Sonnely 아이콘을 대신 보여줘요 */
 const FALLBACK_ARTWORK = "/apple-icon"
 const SKIP_SECONDS = 10
 
@@ -21,7 +21,7 @@ type Options = {
 }
 
 /**
- * 잠금화면 · 알림창 · 이어폰 버튼 · 키보드 미디어 키로 Loop를 조작하게 해요 (Media Session).
+ * 잠금화면 · 알림창 · 이어폰 버튼 · 키보드 미디어 키로 Sonnely를 조작하게 해요 (Media Session).
  * 브라우저가 지원하지 않으면 아무것도 하지 않아요.
  */
 export function useMediaSession({

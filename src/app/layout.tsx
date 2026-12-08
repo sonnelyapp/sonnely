@@ -25,12 +25,12 @@ export const metadata: Metadata = {
   // 공유 미리보기(카카오톡, X 등)에 쓰는 이미지·주소의 기준
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Loop — Apple Music을 더 즐겁게",
-    template: "%s | Loop",
+    default: "Sonnely — Apple Music을 더 즐겁게",
+    template: "%s | Sonnely",
   },
   description: DESCRIPTION,
   openGraph: {
-    siteName: "Loop",
+    siteName: "Sonnely",
     locale: "ko_KR",
     type: "website",
     description: DESCRIPTION,

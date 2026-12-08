@@ -1,6 +1,6 @@
 import { LOGO_ARROW, LOGO_PLAY, LOGO_RING } from "@/components/logo"
 
-/** 이미지(앱 아이콘·공유 이미지)용 Loop 마크. 어두운 바탕 위에 흰 고리 + 바이올렛 재생 버튼 */
+/** 이미지(앱 아이콘·공유 이미지)용 Sonnely 마크. 어두운 바탕 위에 흰 고리 + 바이올렛 재생 버튼 */
 export function LogoSvg({ size }: { size: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48">

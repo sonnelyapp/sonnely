@@ -1,6 +1,6 @@
 # Apple Music 키 만들기
 
-Loop는 Apple의 MusicKit으로 Apple Music을 불러오고 재생해요.
+Sonnely는 Apple의 MusicKit으로 Apple Music을 불러오고 재생해요.
 그러려면 Apple Developer Program 회원이 만든 **MusicKit 키**가 필요해요.
 
 > 키 파일(.p8)과 ID 값은 `.env.local`(과 Vercel 환경변수)에만 넣고, 채팅이나 GitHub에는 올리지 마세요.
@@ -15,13 +15,13 @@ Loop는 Apple의 MusicKit으로 Apple Music을 불러오고 재생해요.
 1. <https://developer.apple.com/account/resources/identifiers/list> 로 가요.
 2. 오른쪽 위 필터에서 **Media IDs**를 고르고 **+** 를 눌러요.
 3. **Media IDs** → Continue
-4. Description: `Loop`, Identifier: `media.com.loop.web` 처럼 적어요.
+4. Description: `Sonnely`, Identifier: `media.com.sonnely.web` 처럼 적어요.
 5. **MusicKit**에 체크 → Continue → Register
 
 ## 3. MusicKit 키 만들기
 
 1. <https://developer.apple.com/account/resources/authkeys/list> 에서 **+** 를 눌러요.
-2. Key Name: `Loop MusicKit`
+2. Key Name: `Sonnely MusicKit`
 3. **Media Services (MusicKit, ShazamKit, Apple Music Feed)** 에 체크 → 오른쪽 **Configure** →
    2단계에서 만든 Media ID를 골라요 → Save
 4. Continue → Register

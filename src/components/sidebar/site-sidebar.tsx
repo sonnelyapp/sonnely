@@ -17,7 +17,7 @@ export function SiteSidebar() {
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar md:flex">
       {/* 컴퓨터 앱에서는 이 줄을 잡고 창을 옮겨요 (macOS는 창 버튼 아래로 내려요) */}
       <div data-drag className="desktop-traffic-inset flex min-h-16 items-center px-5">
-        <Link href="/" aria-label="Loop 홈" className="inline-flex">
+        <Link href="/" aria-label="Sonnely 홈" className="inline-flex">
           <Logo />
         </Link>
       </div>

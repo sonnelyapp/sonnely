@@ -107,7 +107,7 @@ export function colorsFromPixels(data: Uint8ClampedArray): CoverColors | null {
  * 그래서 색 뽑기용 요청은 주소 끝에 표시를 붙여 따로 받아요.
  */
 function corsUrl(url: string): string {
-  return `${url}${url.includes("?") ? "&" : "?"}loopcolor=1`
+  return `${url}${url.includes("?") ? "&" : "?"}sonnelycolor=1`
 }
 
 async function readImage(url: string): Promise<CoverColors | null> {

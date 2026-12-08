@@ -5,7 +5,6 @@ import Link from "next/link"
 
 import { Button, buttonVariants } from "@/components/ui/button"
 
-/** 화면을 그리다 오류가 나면 보여줘요. 다시 시도하면 서버에서 새로 불러와요 */
 export default function Error({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error)

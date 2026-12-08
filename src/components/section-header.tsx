@@ -9,7 +9,6 @@ export function SectionHeader({
 }: {
   title: string
   description?: string
-  /** 있으면 오른쪽에 "모두 보기" 링크 */
   href?: string
 }) {
   return (

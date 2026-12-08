@@ -4,7 +4,6 @@ import { ImageResponse } from "next/og"
 
 import { LogoSvg } from "./logo-svg"
 
-/** 카카오톡 등에 사이트 주소를 붙였을 때 나오는 기본 미리보기 이미지 */
 export const alt = "Sonnely — Apple Music을 더 즐겁게"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"

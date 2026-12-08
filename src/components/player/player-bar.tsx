@@ -5,17 +5,13 @@ import { Maximize2, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from 
 
 import { CoverArt } from "@/components/cover-art"
 import { Button } from "@/components/ui/button"
-import { Slider } from "@/components/ui/slider"
 import { formatDuration } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { LiveBadge } from "./live-badge"
 import { NowPlaying } from "./now-playing"
 import { RepeatButton, ShuffleButton } from "./play-mode-buttons"
 import { usePlayer } from "./player-provider"
-
-function first(value: number | readonly number[]): number {
-  return typeof value === "number" ? value : (value[0] ?? 0)
-}
+import { SeekSlider, VolumeSlider } from "./sliders"
 
 /** 화면 하단에 고정된 플레이어. 곡을 처음 재생하면 아래에서 올라와요 */
 export function PlayerBar() {
@@ -29,7 +25,6 @@ export function PlayerBar() {
     toggle,
     next,
     prev,
-    seek,
     setVolume,
   } = usePlayer()
   const live = station?.isLive === true
@@ -52,7 +47,6 @@ export function PlayerBar() {
         className="fixed inset-x-0 bottom-[var(--tabbar-h)] z-40 animate-in border-t bg-card/90 backdrop-blur-xl duration-300 slide-in-from-bottom md:bottom-4 md:left-[calc(15rem+1.25rem)] md:right-5 md:overflow-hidden md:rounded-2xl md:border md:shadow-2xl md:shadow-black/30"
       >
         <div className="grid h-20 grid-cols-[1fr_auto] items-center gap-4 px-4 md:h-[4.75rem] md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] md:px-3">
-          {/* 곡 정보 */}
           <button
             type="button"
             onClick={() => setExpanded(true)}
@@ -66,7 +60,6 @@ export function PlayerBar() {
             </div>
           </button>
 
-          {/* 재생 컨트롤 */}
           <div className="flex flex-col items-center gap-1">
             <div className="flex items-center gap-1">
               {/* 셔플·반복은 넓은 화면에서만. 휴대폰은 재생 화면에서 바꿔요 */}
@@ -112,14 +105,7 @@ export function PlayerBar() {
                 <span className="w-10 text-right text-[11px] text-muted-foreground tabular-nums">
                   {formatDuration(position)}
                 </span>
-                <Slider
-                  aria-label="재생 위치"
-                  value={[position]}
-                  max={duration || 1}
-                  step={1}
-                  onValueChange={(v) => seek(first(v))}
-                />
-                {/* 남은 시간 */}
+                <SeekSlider />
                 <span className="w-10 text-[11px] text-muted-foreground tabular-nums">
                   -{formatDuration(Math.max(0, duration - position))}
                 </span>
@@ -127,7 +113,6 @@ export function PlayerBar() {
             )}
           </div>
 
-          {/* 볼륨 */}
           <div className="hidden items-center justify-end gap-2 md:flex">
             <Button
               variant="ghost"
@@ -137,14 +122,7 @@ export function PlayerBar() {
             >
               {volume > 0 ? <Volume2 /> : <VolumeX />}
             </Button>
-            <Slider
-              aria-label="볼륨"
-              className="w-28"
-              value={[volume * 100]}
-              max={100}
-              step={1}
-              onValueChange={(v) => setVolume(first(v) / 100)}
-            />
+            <VolumeSlider className="w-28" />
             <Button
               variant="ghost"
               size="icon"
@@ -157,7 +135,6 @@ export function PlayerBar() {
           </div>
         </div>
 
-        {/* 모바일용 얇은 진행 바 */}
         <div className={cn("absolute inset-x-0 top-0 h-0.5 bg-muted md:hidden", live && "hidden")}>
           <div
             className="h-full bg-primary"

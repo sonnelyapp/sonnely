@@ -31,7 +31,6 @@ type AppleMusicValue = {
 
 const AppleMusicContext = createContext<AppleMusicValue | null>(null)
 
-/** 앱 전체에서 MusicKit 하나를 같이 써요 */
 export function AppleMusicProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<AppleMusicStatus>("loading")
   const [music, setMusic] = useState<MusicKitInstance | null>(null)

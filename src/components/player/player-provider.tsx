@@ -40,7 +40,6 @@ type PlayerContextValue = {
   /** 재생 목록에서 지금 곡의 자리. 같은 곡이 두 번 있어도 헷갈리지 않게 아이디 대신 써요 */
   queueIndex: number
   isPlaying: boolean
-  /** 현재 재생 위치 (초) */
   position: number
   /** 지금 곡 길이 (초). 미리듣기는 30초예요 */
   duration: number
@@ -103,7 +102,6 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   /** 지금 재생 목록의 곡들 (MusicKit 아이디 → 화면용 곡). 커버·앨범 정보를 그대로 쓰려고 들고 있어요 */
   const knownRef = useRef(new Map<string, Track>())
 
-  // MusicKit 상태 → 화면 상태
   useEffect(() => {
     if (!music) return
     const toTrack = (item: MusicKitMediaItem): Track | null => {
@@ -306,7 +304,6 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     [music]
   )
 
-  // 알림은 잠깐 보여주고 사라져요
   useEffect(() => {
     if (!notice) return
     const id = window.setTimeout(() => setNotice(null), 4000)

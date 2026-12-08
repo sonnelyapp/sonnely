@@ -10,7 +10,6 @@ import { cn } from "@/lib/utils"
 import { PlayOverlay } from "./play-overlay"
 import { TrackMenu } from "./track-menu"
 
-/** 19금 곡 표시 */
 export function ExplicitBadge({ className }: { className?: string }) {
   return (
     <span

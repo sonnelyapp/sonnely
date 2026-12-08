@@ -15,7 +15,6 @@ export default function HomePage() {
   return (
     <div className="mx-auto flex max-w-[100rem] flex-col gap-9 px-4 pt-6 md:px-8 md:pt-2">
       <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight md:text-[2.25rem]">홈</h1>
-      {/* Apple ID를 연결했으면 내 추천과 최근 재생이 맨 위에 나와요 */}
       <ForYou />
       <RecentlyPlayed />
       <Suspense fallback={<HomeSkeleton />}>

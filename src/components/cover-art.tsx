@@ -27,7 +27,7 @@ export function CoverArt({
       }}
     >
       {src ? (
-        // eslint-disable-next-line @next/next/no-img-element -- 커버는 R2에서 바로 받아요 (이미지 최적화 비용 없음)
+        // eslint-disable-next-line @next/next/no-img-element -- Apple 이미지 서버에서 크기를 골라 바로 받아요
         <img
           src={src}
           alt=""

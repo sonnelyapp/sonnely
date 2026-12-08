@@ -5,7 +5,6 @@ import { releaseYear } from "@/lib/format"
 import type { ArtistSummary, Collection } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-/** 앨범·플레이리스트 카드: 정사각 커버 아래에 제목 두 줄 */
 export function CollectionCard({
   item,
   showYear = false,
@@ -32,7 +31,6 @@ export function CollectionCard({
   )
 }
 
-/** 아티스트 카드: 동그란 사진 + 이름 */
 export function ArtistCard({ artist, className }: { artist: ArtistSummary; className?: string }) {
   return (
     <Link

@@ -5,7 +5,6 @@ import { ChevronRight } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-/** 설정 목록 한 묶음 (둥근 카드 안에 줄이 쌓여요) */
 export function SettingsList({ children }: { children: ReactNode }) {
   return (
     <div className="divide-y overflow-hidden rounded-2xl border bg-card dark:divide-white/8 dark:border-transparent">

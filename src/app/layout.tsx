@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next"
-import { Geist_Mono } from "next/font/google"
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css"
 import "./globals.css"
 
@@ -13,11 +12,6 @@ import { SiteSidebar } from "@/components/sidebar/site-sidebar"
 import { ThemeWatcher } from "@/components/theme/theme-mode"
 import { siteUrl } from "@/lib/site"
 import { THEME_COLORS, THEME_SCRIPT } from "@/lib/theme-script"
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-})
 
 const DESCRIPTION = "Apple Music을 연결해서 차트, 검색, 내 보관함을 예쁜 재생 화면으로 듣는 음악 플레이어"
 
@@ -48,13 +42,12 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // data-theme 은 아래 스크립트가 첫 화면 전에 붙여서, 서버 HTML과 달라도 괜찮아요
-    <html lang="ko" className={`${geistMono.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="ko" className="h-full antialiased" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col">
         <ThemeWatcher />
-        {/* MusicKit(재생·Apple ID 연결)을 앱 전체가 같이 써요 */}
         <AppleMusicProvider>
           <PlayerProvider>
             {/* 컴퓨터 화면: 왼쪽 메뉴 + 오른쪽 본문. 휴대폰: 본문만 (메뉴는 아래 탭) */}

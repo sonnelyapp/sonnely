@@ -3,7 +3,6 @@
 import { SettingsList, SettingsRow } from "@/components/settings/settings-ui"
 import { useAppleMusic } from "./apple-music-provider"
 
-/** 설정: Apple Music 연결 / 연결 해제 */
 export function AppleMusicSetting() {
   const { status, authorized, connect, disconnect } = useAppleMusic()
 

@@ -79,8 +79,8 @@ export function parseLyrics(raw: string | null | undefined): Lyrics | null {
 
 /** 지금 재생 위치에서 부르고 있는 줄 번호. 첫 줄 전이면 -1 */
 export function activeLineIndex(lines: LyricLine[], position: number): number {
-  // 화면 반응이 조금 늦게 느껴져서 살짝 앞당겨요
-  const t = position + 0.15
+  // 눈이 따라가기 편하게 아주 살짝만 앞당겨요
+  const t = position + 0.05
   let found = -1
   for (let i = 0; i < lines.length; i++) {
     const time = lines[i].time
@@ -100,13 +100,16 @@ function weightOf(word: string): number {
   return Math.max(w, 0.3)
 }
 
-/** 한 음절을 부르는 데 걸리는 시간 (대중가요 보통 빠르기) */
-const SEC_PER_SYLLABLE = 0.3
+/**
+ * 한 음절을 가장 느리게 부르는 시간.
+ * 줄 사이가 이보다 길면 간주나 길게 끄는 음이라 보고, 그 전에 다 부른 것으로 쳐요
+ */
+const MAX_SEC_PER_SYLLABLE = 0.6
 
 /**
  * 줄 안의 단어마다 부를 시간을 정해요.
- * 단어별 시간이 있으면 그대로 쓰고, 없으면 글자 수에 맞춰 줄 시간을 나눠요.
- * 줄과 다음 줄 사이가 길면(간주·길게 끄는 음) 글자 수만큼만 부르고 끝난 것으로 봐요.
+ * 단어별 시간이 있으면 그대로 쓰고, 없으면 다음 줄이 시작하기 전까지를 글자 수에 맞춰 나눠요.
+ * 줄과 다음 줄 사이가 아주 길면(간주) 음절당 0.6초까지만 부르고 끝난 것으로 봐요.
  */
 export function timeWords(lines: LyricLine[], index: number, songLength: number): TimedWord[] {
   const line = lines[index]
@@ -127,7 +130,7 @@ export function timeWords(lines: LyricLine[], index: number, songLength: number)
   const parts = line.text.split(/\s+/).filter(Boolean)
   const weights = parts.map(weightOf)
   const total = weights.reduce((a, b) => a + b, 0)
-  const singing = Math.min(available * 0.92, Math.max(0.8, total * SEC_PER_SYLLABLE))
+  const singing = Math.min(available * 0.9, Math.max(0.8, total * MAX_SEC_PER_SYLLABLE))
   let t = start
   return parts.map((text, i) => {
     const d = (singing * weights[i]) / total

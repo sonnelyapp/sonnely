@@ -17,6 +17,8 @@ export type MusicKitEvent =
   | "nowPlayingItemDidChange"
   | "queueItemsDidChange"
   | "queuePositionDidChange"
+  | "shuffleModeDidChange"
+  | "repeatModeDidChange"
   | "mediaPlaybackError"
 
 /** 재생 목록의 곡 하나. attributes 는 Apple Music API 곡과 같은 모양이에요 */
@@ -40,6 +42,10 @@ export type MusicKitInstance = {
   isPlaying: boolean
   storefrontId: string
   volume: number
+  /** 0 끄기, 1 곡 섞기 */
+  shuffleMode: number
+  /** 0 끄기, 1 한 곡 반복, 2 전체 반복 */
+  repeatMode: number
   currentPlaybackTime: number
   currentPlaybackDuration: number
   nowPlayingItem?: MusicKitMediaItem
@@ -123,4 +129,14 @@ export function loadMusicKit(): Promise<MusicKitInstance> {
 /** 볼륨 (0~1). MusicKit은 속성에 값을 넣어서 바꿔요 */
 export function setMusicVolume(music: MusicKitInstance, volume: number) {
   music.volume = volume
+}
+
+/** 셔플 켜기/끄기. 켜면 MusicKit이 남은 재생 목록 순서를 섞어요 */
+export function setMusicShuffle(music: MusicKitInstance, on: boolean) {
+  music.shuffleMode = on ? 1 : 0
+}
+
+/** 반복: 0 끄기, 1 한 곡, 2 전체 */
+export function setMusicRepeat(music: MusicKitInstance, mode: 0 | 1 | 2) {
+  music.repeatMode = mode
 }

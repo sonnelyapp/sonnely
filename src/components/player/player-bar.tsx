@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import { formatDuration } from "@/lib/format"
 import { NowPlaying } from "./now-playing"
+import { RepeatButton, ShuffleButton } from "./play-mode-buttons"
 import { usePlayer } from "./player-provider"
 
 function first(value: number | readonly number[]): number {
@@ -50,6 +51,8 @@ export function PlayerBar() {
           {/* 재생 컨트롤 */}
           <div className="flex flex-col items-center gap-1">
             <div className="flex items-center gap-1">
+              {/* 셔플·반복은 넓은 화면에서만. 휴대폰은 재생 화면에서 바꿔요 */}
+              <ShuffleButton className="mr-1 hidden size-8 md:grid" />
               <Button
                 variant="ghost"
                 size="icon"
@@ -83,6 +86,7 @@ export function PlayerBar() {
               >
                 <SkipForward className="fill-current" />
               </Button>
+              <RepeatButton className="ml-1 hidden size-8 md:grid" />
             </div>
             <div className="hidden w-full items-center gap-2 md:flex">
               <span className="w-10 text-right text-[11px] text-muted-foreground tabular-nums">

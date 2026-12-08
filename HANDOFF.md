@@ -47,6 +47,7 @@ pnpm dev          # http://localhost:3000
 | `src/components/apple/apple-music-provider.tsx` | MusicKit 인스턴스, 연결 상태, `libraryVersion`/`libraryChanged()` (보관함이 바뀌면 다시 불러오기) |
 | `src/components/apple/use-apple-api.ts` | 로그인 사용자 데이터 불러오기 훅 |
 | `src/components/player/player-provider.tsx` | 재생 큐, 라디오 스테이션 재생, `notify()` (재생 막대 위 한 줄 알림) |
+| `src/lib/lyrics/*`, `src/components/player/use-lyrics.ts`, `lyrics-view.tsx` | 가사 찾기(LRCLIB)·표시. 재생 화면 가사 탭과 '가사' 모드 |
 | `src/components/track/track-menu.tsx` | 곡 줄 끝 ⋯ 메뉴 (Base UI Menu) |
 | `src/components/sidebar/*` | 컴퓨터 화면 왼쪽 메뉴 (Apple Music 클래식 배치) |
 | `src/components/bottom-tabs*.tsx` | 휴대폰 아래 탭: 홈·신곡·라디오·검색·보관함 |
@@ -68,6 +69,7 @@ pnpm dev          # http://localhost:3000
   - Apple 웹 플레이어 전용 비공개 API는 쓰지 않기로 했어요.
 - 보관함에 담은 직후 몇 초 동안은 `relate=library`가 "없음"으로 와요. `library.ts`의 `justAdded`가 이걸 메워요.
 - **좋아요를 누르면 그 곡이 보관함에도 들어가요.** 좋아요를 취소해도 보관함에서 빠지지 않아요.
+- **가사는 Apple에서 못 받아요.** `/songs/{id}/lyrics`는 외부 앱 토큰이면 400이에요. 그래서 공개 가사 모음 LRCLIB(키 없음, 브라우저에서 바로 호출)에서 곡 이름·아티스트·길이(±3초)로 찾고, 못 찾으면 Apple에서 영어 이름(`l=en-US`, 아이유 → IU)을 받아 한 번 더 찾아요. 한국 노래는 없는 곡이 꽤 있어요.
 - 쓰기 요청은 `music.api.music(path, query, { fetchOptions: { method, body } })`로 보내요.
 - 사용자의 실제 Apple Music 계정을 바꾸는 테스트는 API로 되돌릴 수 없어요. 보관함 추가, 플레이리스트 만들기가 그래요. **테스트 전에 꼭 사용자에게 물어보세요.** 좋아요/취소는 되돌릴 수 있어요.
 
@@ -75,6 +77,8 @@ pnpm dev          # http://localhost:3000
 - 연결 안 한 사용자는 30초 미리듣기만 돼요.
 - 라이브 라디오(Apple Music 1 등)는 Widevine이 필요해요. 그래서 **컴퓨터 앱에서만** 나오고, 일반 브라우저 미리보기에서는 `CONTENT_UNSUPPORTED`가 나요.
 - 라이브 스테이션일 때는 다음/이전/탐색/셔플/반복을 막아 뒀어요.
+- Claude 미리보기 창처럼 Widevine이 없는 브라우저는 연결해도 30초 미리듣기만 나와요. 그때 가사는 시간을 맞추지 않고 줄글로 보여줘요.
+- MusicKit `currentPlaybackTime`은 정수 초예요. 가사 화면은 MusicKit의 오디오 요소(`#apple-music-player`)의 `currentTime`을 0.1초마다 읽어요.
 
 **UI**
 - Base UI Menu는 닫힘 애니메이션이 끝나야 정리돼요. 브라우저 탭이 백그라운드(화면 밖)면 멈춘 것처럼 보이는데 버그가 아니에요.
@@ -101,7 +105,7 @@ pnpm dev          # http://localhost:3000
 
 - Apple Music 전환(#34), 셔플·반복(#35), 컴퓨터 앱(#36), 클래식 배치(#37), 이름 변경 Sonnely(#38)
 - 스토어프런트·재생 수정(#41, #42), 컴퓨터 앱 VMP 서명(#43)
-- 신곡 화면(#44), 라디오(#45), 곡 ⋯ 메뉴: 보관함·좋아요·플레이리스트 담기(#46), loop 이름 정리(#47), 전체 점검 수정(#49), 홈에 라디오 스테이션 보이기(#50)
+- 신곡 화면(#44), 라디오(#45), 곡 ⋯ 메뉴: 보관함·좋아요·플레이리스트 담기(#46), loop 이름 정리(#47), 전체 점검 수정(#49), 홈에 라디오 스테이션 보이기(#50), 가사(#51)
 
 ## 7. 다음 할 일 (사용자가 정한 순서)
 

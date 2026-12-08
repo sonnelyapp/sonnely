@@ -2,7 +2,7 @@ import { Suspense } from "react"
 
 import { BottomTabsNav, BottomTabsView } from "./bottom-tabs-nav"
 
-/** 휴대폰 화면 아래 탭: 홈 · 차트 · 검색 · 보관함 (넓은 화면에서는 숨겨요) */
+/** 휴대폰 화면 아래 탭: 홈 · 신곡 · 차트 · 검색 · 보관함 (넓은 화면에서는 숨겨요) */
 export function BottomTabs() {
   return (
     <>

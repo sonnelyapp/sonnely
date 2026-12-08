@@ -72,6 +72,45 @@ export async function getSongChart(limit: number) {
   return safeGet<AmChartsResponse>(catalog(`/charts?types=songs&limit=${limit}`))
 }
 
+/** Apple Music 에디터가 매주 고르는 신곡 플레이리스트 (오늘의 신곡, 최신곡: K-Pop·팝·OST, 새로운 핫 트랙) */
+const NEW_MUSIC_PLAYLISTS = [
+  "pl.2b0e6e332fdf4b7a91164da3162127b5",
+  "pl.a784f95d4f504d579647523ff95433be",
+  "pl.16ef2c958d6e4b20ac75d783cb787053",
+  "pl.f19f6b5be8474fe789e36a6242f6113e",
+  "pl.51a3d279b72b41f3a843bb41336de03b",
+]
+
+const NEW_RELEASE_DAYS = 30
+
+/** 오늘에서 days일 전 날짜(YYYY-MM-DD). 몇 시간에 한 번만 다시 계산해요 */
+async function dateDaysAgo(days: number) {
+  "use cache"
+  cacheLife("hours")
+  return new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+}
+
+/**
+ * 신곡 화면: 에디터 신곡 플레이리스트 + 인기 차트 100 안에서 최근 30일 안에 나온 곡·앨범.
+ * Apple의 '신규' 화면 데이터(editorial)는 외부 앱에 열려 있지 않아서 이렇게 모아요.
+ */
+export async function getNewReleases() {
+  const [charts, playlists, since] = await Promise.all([
+    safeGet<AmChartsResponse>(catalog(`/charts?types=songs,albums&limit=100`)),
+    safeGet<AmList<AmPlaylist>>(catalog(`/playlists?ids=${NEW_MUSIC_PLAYLISTS.join(",")}`)),
+    dateDaysAgo(NEW_RELEASE_DAYS),
+  ])
+  if (!charts.data) return { data: null, failed: charts.failed }
+
+  const isNew = (item: AmSong | AmAlbum) => (item.attributes?.releaseDate ?? "") >= since
+  const songs = (charts.data.results.songs?.[0]?.data ?? []).filter(isNew)
+  const albums = (charts.data.results.albums?.[0]?.data ?? [])
+    .filter(isNew)
+    .sort((a, b) => (b.attributes?.releaseDate ?? "").localeCompare(a.attributes?.releaseDate ?? ""))
+
+  return { data: { songs, albums, playlists: playlists.data?.data ?? [] }, failed: false }
+}
+
 export async function searchCatalog(term: string) {
   const q = new URLSearchParams({
     term,

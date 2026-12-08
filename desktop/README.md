@@ -6,7 +6,7 @@ Apple Music 곡은 DRM(Widevine)으로 보호돼서, 일반 Electron 대신
 
 ## 켜 보기 (개발)
 
-1. 웹을 먼저 켜요. `loop-music` 폴더에서:
+1. 웹을 먼저 켜요. 프로젝트 맨 위 폴더(desktop 바깥)에서:
 
    ```powershell
    pnpm dev

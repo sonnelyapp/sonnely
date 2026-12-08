@@ -70,7 +70,7 @@
       const url = new URLSearchParams(location.search).get("url")
       if (url && url.startsWith("http://localhost")) {
         document.getElementById("detail").textContent =
-          "개발 서버(" + url + ")가 꺼져 있어요. loop-music 폴더에서 pnpm dev 를 먼저 켜 주세요."
+          "개발 서버(" + url + ")가 꺼져 있어요. 프로젝트 폴더에서 pnpm dev 를 먼저 켜 주세요."
       }
       document.getElementById("retry").addEventListener("click", () => window.sonnelyDesktop?.retry())
     </script>

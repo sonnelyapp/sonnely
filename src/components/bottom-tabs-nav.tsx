@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ChartNoAxesColumn, House, Library, Search } from "lucide-react"
+import { ChartNoAxesColumn, House, LayoutGrid, Library, Search } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -15,6 +15,7 @@ export function BottomTabsNav() {
 export function BottomTabsView({ pathname = "" }: { pathname?: string }) {
   const tabs = [
     { label: "홈", href: "/", icon: House, active: pathname === "/" },
+    { label: "신곡", href: "/new", icon: LayoutGrid, active: pathname === "/new" },
     { label: "차트", href: "/chart", icon: ChartNoAxesColumn, active: pathname.startsWith("/chart") },
     { label: "검색", href: "/search", icon: Search, active: pathname.startsWith("/search") },
     {
@@ -30,7 +31,7 @@ export function BottomTabsView({ pathname = "" }: { pathname?: string }) {
       aria-label="주요 메뉴"
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
     >
-      <ul className="grid h-16 grid-cols-4">
+      <ul className="grid h-16 grid-cols-5">
         {tabs.map(({ label, href, icon: Icon, active }) => (
           <li key={label}>
             <Link

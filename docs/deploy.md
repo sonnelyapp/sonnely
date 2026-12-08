@@ -8,7 +8,8 @@ Sonnely를 인터넷에 공개하는 순서예요. 처음에는 Vercel이 무료
 ## 1. Vercel에 올리기
 
 1. <https://vercel.com> 에서 **GitHub 계정으로 가입**해요.
-2. **Add New… → Project** → `loop-web` 저장소 옆 **Import**.
+2. **Add New… → Project** → `loop-web` 저장소 옆 **Import**. (GitHub 저장소 이름은 아직 예전 이름이에요)
+   **Project Name**은 `sonnely`로 바꿔 주세요. 배포 주소가 이 이름으로 정해져요.
 3. Framework Preset은 **Next.js**로 자동 선택돼요. 그대로 두세요.
 4. **Environment Variables**를 펼쳐서 `.env.local`에 있는 값을 하나씩 넣어요.
 
@@ -20,7 +21,7 @@ Sonnely를 인터넷에 공개하는 순서예요. 처음에는 Vercel이 무료
 
    `NEXT_PUBLIC_SITE_URL`은 **넣지 마세요.** 도메인이 없을 때는 Vercel 주소를 자동으로 써요.
 
-5. **Deploy**를 누르고 1~2분 기다리면 `https://loop-web-xxxx.vercel.app` 같은 주소가 나와요.
+5. **Deploy**를 누르고 1~2분 기다리면 `https://sonnely.vercel.app` 같은 주소 (이름이 이미 쓰이고 있으면 `sonnely-xxxx.vercel.app`)가 나와요.
    이 주소를 아래 단계에서 **배포 주소**라고 부를게요.
 
 ## 2. 확인하기

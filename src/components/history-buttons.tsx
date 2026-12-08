@@ -24,9 +24,11 @@ export function HistoryButtons({ className }: { className?: string }) {
   useEffect(() => {
     const nav = getNavigation()
     if (!nav) return
-    const sync = () => setCan({ back: nav.canGoBack, forward: nav.canGoForward })
-    // 처음 값은 다음 틱에 맞춰요 (렌더 중 setState 를 피해요)
-    void Promise.resolve().then(sync)
+    // 항상 다음 틱에 맞춰요. currententrychange 는 Next 라우터가 useInsertionEffect 안에서
+    // history.pushState 를 부르는 순간 바로 와서, 거기서 setState 하면 React 오류가 나요
+    const sync = () =>
+      queueMicrotask(() => setCan({ back: nav.canGoBack, forward: nav.canGoForward }))
+    sync()
     nav.addEventListener("currententrychange", sync)
     return () => nav.removeEventListener("currententrychange", sync)
   }, [])

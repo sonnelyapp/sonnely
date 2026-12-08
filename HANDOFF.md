@@ -1,0 +1,118 @@
+# Sonnely 인수인계 (AI 작업자용)
+
+이 프로젝트를 이어서 작업하는 AI를 위한 문서예요. **코드를 고치기 전에 이 문서와 `AGENTS.md`를 끝까지 읽어 주세요.**
+마지막 정리: 2026-12-09 (PR #47까지 머지된 상태)
+
+---
+
+## 1. 무슨 프로젝트인가
+
+- **Sonnely**: Apple Music을 연결해서 듣는 음악 플레이어예요. Cider처럼 Apple Music의 다른 모습이에요. Apple과 제휴한 서비스는 아니에요.
+- 원래 이름은 **Loop**였어요. 인디 음악 업로드 플랫폼으로 시작했다가 Apple Music 클라이언트로 완전히 바꿨어요.
+  - 업로드·댓글·팔로우·Supabase 로그인 같은 예전 기능은 다 지웠어요.
+  - GitHub 저장소 `loop-web`과 로컬 폴더 `loop-music`은 일부러 예전 이름 그대로 뒀어요.
+- 구성
+  - **웹**: Next.js 16.5 (App Router, `cacheComponents`), React 19, Tailwind 4, Base UI(shadcn), pnpm
+  - **컴퓨터 앱**: `desktop/`, castlabs Electron(Widevine DRM). 웹 화면을 창으로 띄워요.
+  - **음악**: Apple MusicKit JS v3(브라우저) + Apple Music API
+- 배포: 아직 안 했어요. **기능을 다 끝낸 뒤에만 배포해요.** 순서는 `docs/deploy.md`(Vercel)에 있어요.
+
+## 2. 켜는 법
+
+```powershell
+pnpm install
+pnpm dev          # http://localhost:3000
+```
+
+- Apple 키는 `.env.local`에 있어요: `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`. 예시는 `.env.example`에 있어요.
+  - **키 값은 절대 채팅·코드·커밋에 넣지 마세요.**
+  - 키를 다시 넣을 때는 사용자가 `scripts/set-apple-key.ps1`을 직접 실행해요.
+- 컴퓨터 앱: `desktop/README.md`를 보세요 (`cd desktop`, `npm install`, `npm start`). desktop만 pnpm이 아니라 **npm**이에요.
+  - AI 도구로 Electron을 켤 때는 `--no-sandbox`를 붙여야 해요. 안 붙이면 Widevine VMP가 TAMPERED로 떠서 재생이 안 돼요.
+  - Electron 바이너리는 castlabs EVS로 VMP 서명돼 있어요: `npm run sign` / `npm run verify`.
+- 검사: `npx tsc --noEmit -p .` 와 `pnpm lint`. 테스트 코드는 없어요. **prettier는 안 써요** (전체 포맷 돌리지 마세요).
+
+## 3. 코드 지도
+
+| 위치 | 하는 일 |
+|---|---|
+| `src/app/*` | 화면. 홈 `/`, 신곡 `/new`, 라디오 `/radio`, 차트 `/chart`, 검색, 앨범·아티스트·플레이리스트, 보관함 `/library`, 설정, 약관 |
+| `src/app/api/apple-music/token` | 개발자 토큰(JWT)을 만들어 브라우저 MusicKit에 줘요 |
+| `src/lib/apple/token.ts` | 서버 전용 JWT 생성 |
+| `src/lib/apple/catalog.ts` | 서버에서 카탈로그(차트·신곡·라디오 등) 불러오기. `"use cache"` + `cacheLife("hours")` |
+| `src/lib/apple/library.ts` | 브라우저에서 내 보관함에 담기·좋아요·플레이리스트 만들기/담기 |
+| `src/lib/apple/convert.ts` | Apple 응답 → 앱 타입(`Track`, `Station` 등, `src/lib/types.ts`) |
+| `src/lib/apple/musickit-client.ts` | MusicKit 타입과 불러오기 |
+| `src/lib/apple/storefront.ts` | 스토어프런트는 `kr` 고정 |
+| `src/components/apple/apple-music-provider.tsx` | MusicKit 인스턴스, 연결 상태, `libraryVersion`/`libraryChanged()` (보관함이 바뀌면 다시 불러오기) |
+| `src/components/apple/use-apple-api.ts` | 로그인 사용자 데이터 불러오기 훅 |
+| `src/components/player/player-provider.tsx` | 재생 큐, 라디오 스테이션 재생, `notify()` (재생 막대 위 한 줄 알림) |
+| `src/components/track/track-menu.tsx` | 곡 줄 끝 ⋯ 메뉴 (Base UI Menu) |
+| `src/components/sidebar/*` | 컴퓨터 화면 왼쪽 메뉴 (Apple Music 클래식 배치) |
+| `src/components/bottom-tabs*.tsx` | 휴대폰 아래 탭: 홈·신곡·라디오·검색·보관함 |
+| `desktop/` | Electron 앱 (`SONNELY_URL`로 띄울 주소, 기본 localhost:3000) |
+| `docs/` | `setup-apple-music.md`(키 만들기), `deploy.md`(배포) |
+
+## 4. 꼭 알아야 할 함정
+
+**Next.js 16.5**
+- 이 버전은 학습 데이터와 달라요. 새 API를 쓰기 전에 `node_modules/next/dist/docs/`를 확인하세요.
+- `cacheComponents`가 켜져 있어요. `Date.now()`나 `new Date()`는 `"use cache"` 함수 안에 넣거나 `connection()` 뒤에서만 쓸 수 있어요.
+
+**Apple Music API**
+- 에디토리얼 그룹(`/editorial`, groupings)은 개발자 토큰이면 40012 오류가 나요.
+  - 그래서 신곡 화면은 Apple 신곡 플레이리스트 ID 고정값과, 차트에서 30일 안에 나온 곡으로 만들어요.
+- **보관함에서 지우기는 불가능해요.**
+  - 곡·플레이리스트에 `DELETE`를 보내면 Apple이 CORS 없이 막아요.
+  - 사용자는 music.apple.com이나 아이폰 음악 앱에서 직접 지워야 해요.
+  - Apple 웹 플레이어 전용 비공개 API는 쓰지 않기로 했어요.
+- 보관함에 담은 직후 몇 초 동안은 `relate=library`가 "없음"으로 와요. `library.ts`의 `justAdded`가 이걸 메워요.
+- **좋아요를 누르면 그 곡이 보관함에도 들어가요.** 좋아요를 취소해도 보관함에서 빠지지 않아요.
+- 쓰기 요청은 `music.api.music(path, query, { fetchOptions: { method, body } })`로 보내요.
+- 사용자의 실제 Apple Music 계정을 바꾸는 테스트는 API로 되돌릴 수 없어요. 보관함 추가, 플레이리스트 만들기가 그래요. **테스트 전에 꼭 사용자에게 물어보세요.** 좋아요/취소는 되돌릴 수 있어요.
+
+**재생**
+- 연결 안 한 사용자는 30초 미리듣기만 돼요.
+- 라이브 라디오(Apple Music 1 등)는 Widevine이 필요해요. 그래서 **컴퓨터 앱에서만** 나오고, 일반 브라우저 미리보기에서는 `CONTENT_UNSUPPORTED`가 나요.
+- 라이브 스테이션일 때는 다음/이전/탐색/셔플/반복을 막아 뒀어요.
+
+**UI**
+- Base UI Menu는 닫힘 애니메이션이 끝나야 정리돼요. 브라우저 탭이 백그라운드(화면 밖)면 멈춘 것처럼 보이는데 버그가 아니에요.
+- 뒤로·앞으로 버튼(`history-buttons.tsx`)은 Navigation API 이벤트에서 바로 setState 하면 안 돼요. Next 라우터가 `useInsertionEffect` 안에서 `pushState`를 불러서 React 오류가 나요 (#49에서 마이크로태스크로 미뤄 고침).
+- 곡 목록 그리드는 `grid-cols-1`을 꼭 넣어요. 안 넣으면 긴 제목이 휴대폰에서 화면을 옆으로 넘쳐요 (#49).
+
+## 5. 작업 규칙 (사용자와 정한 것)
+
+- **답변은 한국어로만.** 화면 문구도 한국어 해요체예요 ("~했어요", "~해 주세요").
+- **기능 하나 = 브랜치 하나 = PR 하나.**
+  - 브랜치 이름은 `feat/…`, `fix/…`, `chore/…`, `docs/…`.
+  - 같은 파일을 건드리는 PR은 앞 브랜치 위에 쌓고, PR 본문에 머지 순서를 적어요.
+- **머지는 사용자가 하라고 할 때만** 해요.
+- 커밋 메시지는 **한국어**로, 무엇을 왜 바꿨는지 짧게 써요.
+- 비밀값(.p8 키, Key ID, Team ID, 비밀번호, 토큰)은 `.env.local`, Vercel 환경변수, 사용자 입력에만 있어요. 채팅이나 코드에 쓰지 마세요.
+- 계정 만들기, 폼 제출, 결제, 계정 설정 변경은 사용자가 직접 해요. 비밀번호도 사용자가 직접 입력해요.
+- **디자인**
+  - 새 화면이나 큰 디자인 변경은 먼저 이미지 시안(2~3개)을 보여 주고 고르게 해요.
+  - 사용자는 "AI가 만든 티 나는" UI를 싫어해요: 과한 그라데이션, 이모지, 둥근 카드 남발.
+  - 기준은 **Apple Music 앱**이에요. 흰/검정 테마, 로고는 단색 이퀄라이저 막대 + "Sonnely"예요.
+- 사용자에게 설명할 때는 쉬운 말로, 결과 위주로 해요.
+
+## 6. 지금까지 한 것 (요약)
+
+- Apple Music 전환(#34), 셔플·반복(#35), 컴퓨터 앱(#36), 클래식 배치(#37), 이름 변경 Sonnely(#38)
+- 스토어프런트·재생 수정(#41, #42), 컴퓨터 앱 VMP 서명(#43)
+- 신곡 화면(#44), 라디오(#45), 곡 ⋯ 메뉴: 보관함·좋아요·플레이리스트 담기(#46), loop 이름 정리(#47), 전체 점검 수정(#49)
+
+## 7. 다음 할 일 (사용자가 정한 순서)
+
+1. ~~전체 점검(QA)~~: #49에서 끝냈어요. 모든 화면을 휴대폰(390px)·컴퓨터(1280px) 너비로 봤고 콘솔 오류는 없었어요. 연결 안 한 상태의 점검은 아직 안 했어요.
+2. **홈 추천·최근 재생에 라디오 스테이션 보이기**: 지금은 스테이션을 걸러내고 있어요.
+3. **컴퓨터 앱 설치 파일** (Windows·macOS): 배포 주소가 정해진 뒤에.
+
+나중에 할 수도 있는 것: Last.fm 스크로블(보류), 아이폰·안드로이드 앱(네이티브 MusicKit, 웹·컴퓨터 앱 다음).
+
+**하지 않기로 한 것 (사용자가 다시 꺼내기 전엔 제안하지 마세요)**
+- 스포티파이·유튜브 뮤직 플레이리스트 동기화 플랫폼
+- 청취 기록·통계 화면 (보관함 > 최근 들은 곡이면 충분)
+- PWA 설치 (진짜 앱을 만들 거라서)
+- Sonnely 안에서 보관함 삭제 (Apple API가 막아요)

@@ -34,7 +34,7 @@ export default async function OpengraphImage() {
       >
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <LogoSvg size={84} />
-          <span style={{ fontSize: 56, fontWeight: 800, letterSpacing: -1 }}>sonnely</span>
+          <span style={{ fontSize: 56, fontWeight: 800, letterSpacing: -1 }}>Sonnely</span>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>

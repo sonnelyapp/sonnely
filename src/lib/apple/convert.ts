@@ -1,5 +1,5 @@
-import type { ArtistSummary, Collection, Track } from "@/lib/types"
-import type { AmAlbum, AmArtist, AmArtwork, AmPlaylist, AmSong } from "./types"
+import type { ArtistSummary, Collection, Station, Track } from "@/lib/types"
+import type { AmAlbum, AmArtist, AmArtwork, AmPlaylist, AmSong, AmStation } from "./types"
 
 /** 주소 틀의 {w}x{h} 자리에 크기를 넣어요 */
 export function artworkUrl(template: string | undefined, size: number): string | undefined {
@@ -104,6 +104,37 @@ export function toCollections(items: (AmAlbum | AmPlaylist)[] | undefined, curat
     const card = isAlbum(item) ? albumToCollection(item) : playlistToCollection(item, curator)
     return card ?? []
   })
+}
+
+export function stationToCard(station: AmStation): Station | null {
+  const a = station.attributes
+  if (!a) return null
+  const notes = a.editorialNotes
+  return {
+    id: station.id,
+    name: a.name,
+    coverUrl: artworkUrl(a.artwork?.url, 400),
+    coverHue: hueFromId(station.id),
+    isLive: a.isLive === true,
+    tagline: notes?.tagline ?? notes?.short,
+  }
+}
+
+/** 라디오를 트는 동안 재생 막대에 보여줄 곡 대신 정보. 생방송은 곡 정보가 오지 않아요 */
+export function stationAsTrack(station: Station): Track {
+  return {
+    id: station.id,
+    title: station.name,
+    artistName: station.isLive ? "라이브 라디오" : "라디오",
+    durationSec: 0,
+    coverUrl: station.coverUrl,
+    coverHue: station.coverHue,
+    explicit: false,
+  }
+}
+
+export function stationsToCards(stations: AmStation[] | undefined): Station[] {
+  return (stations ?? []).flatMap((s) => stationToCard(s) ?? [])
 }
 
 export function artistToSummary(artist: AmArtist): ArtistSummary | null {

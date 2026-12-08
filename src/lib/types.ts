@@ -59,3 +59,16 @@ export type ArtistSummary = {
   imageUrl?: string
   genre?: string
 }
+
+/** 라디오 스테이션 카드. 누르면 바로 틀어요 */
+export type Station = {
+  id: string
+  name: string
+  /** 정사각 커버 */
+  coverUrl?: string
+  coverHue: number
+  /** 생방송(Apple Music 1 등). 넘기기·되감기가 안 돼요 */
+  isLive: boolean
+  /** 한 줄 소개 */
+  tagline?: string
+}

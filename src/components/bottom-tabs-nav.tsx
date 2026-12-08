@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { ChartNoAxesColumn, House, LayoutGrid, Library, Search } from "lucide-react"
+import { House, LayoutGrid, Library, Radio, Search } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -16,7 +16,7 @@ export function BottomTabsView({ pathname = "" }: { pathname?: string }) {
   const tabs = [
     { label: "홈", href: "/", icon: House, active: pathname === "/" },
     { label: "신곡", href: "/new", icon: LayoutGrid, active: pathname === "/new" },
-    { label: "차트", href: "/chart", icon: ChartNoAxesColumn, active: pathname.startsWith("/chart") },
+    { label: "라디오", href: "/radio", icon: Radio, active: pathname === "/radio" },
     { label: "검색", href: "/search", icon: Search, active: pathname.startsWith("/search") },
     {
       label: "보관함",

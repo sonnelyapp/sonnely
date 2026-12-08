@@ -13,6 +13,8 @@ import type {
   AmPlaylist,
   AmSearchResponse,
   AmSong,
+  AmStation,
+  AmStationGenre,
 } from "./types"
 
 /**
@@ -109,6 +111,27 @@ export async function getNewReleases() {
     .sort((a, b) => (b.attributes?.releaseDate ?? "").localeCompare(a.attributes?.releaseDate ?? ""))
 
   return { data: { songs, albums, playlists: playlists.data?.data ?? [] }, failed: false }
+}
+
+/** 한국 음악 스테이션 (K-Pop, K-Pop 명곡, 한국 드라마 OST) */
+const KOREAN_STATIONS = ["ra.992731732", "ra.1579092934", "ra.1231273095"]
+
+/** 라디오 화면: 생방송 + 한국 음악 + 장르별 스테이션. 장르는 한 번에 스테이션까지 붙여 받아요 */
+export async function getRadio() {
+  const [live, korean, genres] = await Promise.all([
+    safeGet<AmList<AmStation>>(catalog(`/stations?filter[featured]=apple-music-live-radio`)),
+    safeGet<AmList<AmStation>>(catalog(`/stations?ids=${KOREAN_STATIONS.join(",")}`)),
+    safeGet<AmList<AmStationGenre>>(catalog(`/station-genres?include=stations&limit=50`)),
+  ])
+  if (!genres.data) return { data: null, failed: genres.failed }
+  return {
+    data: {
+      live: live.data?.data ?? [],
+      korean: korean.data?.data ?? [],
+      genres: genres.data.data,
+    },
+    failed: false,
+  }
 }
 
 export async function searchCatalog(term: string) {

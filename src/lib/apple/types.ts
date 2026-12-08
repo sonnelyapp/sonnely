@@ -128,8 +128,28 @@ export type AmSearchResponse = {
 
 export type AmList<T> = { data: T[]; next?: string }
 
-/** 라디오 스테이션 (홈 추천에 섞여 와요. 아직 재생은 못 해서 걸러내요) */
-export type AmStation = { id: string; type: "stations" }
+/**
+ * 라디오 스테이션. isLive면 Apple Music 1 같은 생방송, 아니면 장르에 맞춰 곡을 이어 틀어줘요.
+ * 홈 추천·최근 재생에도 섞여 오는데, 거기서는 아직 걸러내요.
+ */
+export type AmStation = {
+  id: string
+  type: "stations"
+  attributes?: {
+    name: string
+    artwork?: AmArtwork
+    isLive?: boolean
+    editorialNotes?: { short?: string; tagline?: string }
+  }
+}
+
+/** 라디오 장르 (댄스, 힙합/R&B …). include=stations 로 부르면 그 장르 스테이션이 붙어요 */
+export type AmStationGenre = {
+  id: string
+  type: "station-genres"
+  attributes?: { name: string }
+  relationships?: { stations?: Rel<AmStation> }
+}
 
 /** GET /v1/me/recommendations: "나만을 위한 추천" 같은 묶음 */
 export type AmRecommendation = {

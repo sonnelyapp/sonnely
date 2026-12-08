@@ -6,7 +6,7 @@
 
 import type { PlayableTrack } from "@/lib/types"
 import { STOREFRONT } from "./storefront"
-import type { AmSong } from "./types"
+import type { AmSong, AmStation } from "./types"
 
 const SCRIPT_URL = "https://js-cdn.music.apple.com/musickit/v3/musickit.js"
 
@@ -24,17 +24,24 @@ type MusicKitEvent =
   | "mediaPlaybackError"
 
 /** 재생 목록의 곡 하나. Apple Music API 곡과 같은 모양이에요 */
-export type MusicKitMediaItem = {
+type MusicKitSong = {
   id: string
   type: AmSong["type"]
   attributes?: AmSong["attributes"]
 }
 
-type SetQueueOptions = {
-  items: MusicKitMediaItem[]
-  startWith: number
-  startPlaying: boolean
+/** 생방송 라디오를 틀면 곡 대신 스테이션 자체가 재생 항목이 돼요 */
+type MusicKitLiveStation = {
+  id: string
+  type: "radioStation"
+  attributes?: AmStation["attributes"]
 }
+
+export type MusicKitMediaItem = MusicKitSong | MusicKitLiveStation
+
+type SetQueueOptions =
+  | { items: MusicKitSong[]; startWith: number; startPlaying: boolean }
+  | { station: string; startPlaying: boolean }
 
 export type MusicKitInstance = {
   isAuthorized: boolean
@@ -70,7 +77,7 @@ export type MusicKitInstance = {
  * 아이디만 넘기면 MusicKit이 곡 정보를 Apple에 다시 물어보는데, 100곡이면 요청이 한꺼번에
  * 몰려 429(요청 과다)로 재생이 실패해요. 이미 가진 정보를 넘기면 추가 요청이 없어요.
  */
-export function toQueueItem(track: PlayableTrack): MusicKitMediaItem {
+export function toQueueItem(track: PlayableTrack): MusicKitSong {
   const { playParams } = track
   return {
     id: playParams.id,

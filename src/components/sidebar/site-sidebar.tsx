@@ -9,7 +9,7 @@ import { MyPlaylists } from "./my-playlists"
 import { SideNav, SideNavView } from "./side-nav"
 
 /**
- * 컴퓨터 화면 왼쪽 메뉴: 로고 · 검색 · 홈/신곡/차트 · 라이브러리 · 내 플레이리스트 · 맨 아래 Apple Music 연결.
+ * 컴퓨터 화면 왼쪽 메뉴: 로고 · 검색 · 홈/신곡/라디오/차트 · 라이브러리 · 내 플레이리스트 · 맨 아래 Apple Music 연결.
  * 휴대폰(md 미만)에서는 숨기고 아래 탭을 써요. 재생 막대는 오른쪽 본문 위에 떠서 이 메뉴는 늘 화면 높이를 다 써요.
  */
 export function SiteSidebar() {

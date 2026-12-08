@@ -4,6 +4,7 @@
  * https://js-cdn.music.apple.com/musickit/v3/docs
  */
 
+import { STOREFRONT } from "./storefront"
 import type { AmSong } from "./types"
 
 const SCRIPT_URL = "https://js-cdn.music.apple.com/musickit/v3/musickit.js"
@@ -71,6 +72,7 @@ type MusicKitGlobal = {
   configure(options: {
     developerToken: string
     app: { name: string; build: string }
+    storefrontId?: string
   }): Promise<MusicKitInstance>
   getInstance(): MusicKitInstance
 }
@@ -117,7 +119,13 @@ export function loadMusicKit(): Promise<MusicKitInstance> {
     // 키가 없으면 Apple 스크립트를 받지 않아요
     const token = await fetchToken()
     const MusicKit = await loadScript()
-    await MusicKit.configure({ developerToken: token, app: { name: "Sonnely", build: "1.0.0" } })
+    // 로그인 전에는 MusicKit이 미국 스토어를 써서 한국 차트 곡을 못 찾아요.
+    // 화면에 보여주는 카탈로그와 같은 스토어로 맞춰요 (로그인하면 그 계정의 스토어를 써요)
+    await MusicKit.configure({
+      developerToken: token,
+      app: { name: "Sonnely", build: "1.0.0" },
+      storefrontId: STOREFRONT,
+    })
     return MusicKit.getInstance()
   })().catch((error: unknown) => {
     pending = null

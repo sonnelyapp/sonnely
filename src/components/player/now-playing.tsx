@@ -6,7 +6,9 @@ import {
   ChevronDown,
   Disc3,
   LayoutPanelLeft,
+  ListMusic,
   Maximize,
+  MessageSquareQuote,
   MicVocal,
   Pause,
   Play,
@@ -17,6 +19,8 @@ import {
 } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
+import { TrackMenu } from "@/components/track/track-menu"
+import { artworkUrl } from "@/lib/apple/convert"
 import { albumHref, artistHref, formatDuration, formatReleaseDate } from "@/lib/format"
 import type { Lyrics } from "@/lib/lyrics/format"
 import type { Track } from "@/lib/types"
@@ -85,7 +89,10 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             onClick={onClose}
-            className="grid size-10 place-items-center rounded-full hover:bg-foreground/10"
+            className={cn(
+              "grid size-10 place-items-center rounded-full hover:bg-foreground/10",
+              mode === "immersive" && "bg-black/30 backdrop-blur-md"
+            )}
             aria-label="닫기"
             title="닫기 (Esc)"
           >
@@ -130,17 +137,84 @@ function ClassicLayout({ track, lyrics, onNavigate }: LayoutProps) {
   )
 }
 
-/** 몰입: 커버가 화면을 채우고, 정보와 목록은 유리 카드에 떠 있어요 */
-function ImmersiveLayout({ track, lyrics, onNavigate }: LayoutProps) {
+/** 몰입: 왼쪽은 커버, 오른쪽은 가사(또는 다음 곡). 곡 정보와 컨트롤은 커버 위 카드에 떠 있어요 */
+function ImmersiveLayout({ track, lyrics: { lyrics }, onNavigate }: LayoutProps) {
+  const [picked, setPicked] = useState<"lyrics" | "queue">("lyrics")
+  const panel = picked === "lyrics" && lyrics !== null ? "lyrics" : "queue"
+  const panels = [
+    { id: "queue" as const, label: "다음 곡", Icon: ListMusic },
+    ...(lyrics ? [{ id: "lyrics" as const, label: "가사", Icon: MessageSquareQuote }] : []),
+  ]
+
   return (
-    <div className="flex min-h-0 flex-1 items-end justify-between gap-6 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:p-8">
-      <div className="np-glass flex w-full max-w-md flex-col gap-4 rounded-3xl p-5">
-        <TrackInfo track={track} onNavigate={onNavigate} size="md" />
-        <Controls compact />
+    <div className="relative flex min-h-0 flex-1 flex-col md:grid md:grid-cols-2">
+      <div className="order-last flex shrink-0 items-end justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:order-none md:p-8">
+        <ImmersiveCard track={track} onNavigate={onNavigate} />
       </div>
-      <div className="np-glass hidden w-80 flex-col self-stretch overflow-hidden rounded-3xl md:flex lg:w-96">
-        <SidePanel track={track} lyrics={lyrics.lyrics} onNavigate={onNavigate} className="p-5" />
+
+      <div className="relative mt-[40vw] flex min-h-0 flex-1 flex-col md:mt-0">
+        {panel === "lyrics" ? (
+          lyrics && <LyricsView lyrics={lyrics} variant="side" className="min-h-0 flex-1 px-6 md:pr-8 md:pl-4 lg:pr-14 lg:pl-8" />
+        ) : (
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-6 md:pt-16 md:pr-8 md:pb-28 md:pl-4 lg:pr-14 lg:pl-8">
+            <p className="mb-3 text-sm font-bold text-muted-foreground">다음 곡</p>
+            <QueueList />
+          </div>
+        )}
+        {panels.length > 1 && (
+          <div
+            role="tablist"
+            aria-label="오른쪽에 보일 것"
+            className="absolute right-8 bottom-8 hidden gap-0.5 rounded-xl border border-foreground/10 bg-black/30 p-1 backdrop-blur-md md:flex"
+          >
+            {panels.map(({ id, label, Icon }) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={panel === id}
+                aria-label={label}
+                title={label}
+                onClick={() => setPicked(id)}
+                className={cn(
+                  "grid h-9 w-11 place-items-center rounded-lg transition-colors",
+                  panel === id ? "bg-foreground/20 text-foreground" : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                <Icon className="size-5" />
+              </button>
+            ))}
+          </div>
+        )}
       </div>
+    </div>
+  )
+}
+
+/** 커버 색이 비치는 밝은 유리 카드. 곡 이름과 재생 버튼, 재생 위치 */
+function ImmersiveCard({ track, onNavigate }: { track: Track; onNavigate: () => void }) {
+  const { isPlaying, station, toggle, next, prev } = usePlayer()
+  const live = station?.isLive === true
+  const button = "grid size-9 shrink-0 place-items-center rounded-full hover:bg-foreground/10 disabled:opacity-35"
+
+  return (
+    <div className="np-card flex w-full max-w-sm flex-col gap-2.5 rounded-2xl py-3 pr-2 pl-4">
+      <div className="flex items-center gap-1">
+        <div className="mr-1 min-w-0 flex-1">
+          <TrackInfo track={track} onNavigate={onNavigate} size="sm" />
+        </div>
+        <button type="button" onClick={prev} disabled={live} aria-label="이전 곡" className={button}>
+          <SkipBack className="size-4 fill-current" />
+        </button>
+        <button type="button" onClick={toggle} aria-label={isPlaying ? "일시정지" : "재생"} className={button}>
+          {isPlaying ? <Pause className="size-5 fill-current" /> : <Play className="size-5 fill-current" />}
+        </button>
+        <button type="button" onClick={next} disabled={live} aria-label="다음 곡" className={button}>
+          <SkipForward className="size-4 fill-current" />
+        </button>
+        {!live && <TrackMenu track={track} />}
+      </div>
+      {!live && <SeekSlider className={cn(SLIDER_CLASS, "mr-2")} />}
     </div>
   )
 }
@@ -203,17 +277,25 @@ function LyricsLayout({ track, lyrics: { lyrics, instrumental }, onNavigate }: L
   )
 }
 
+/** 몰입 모드 바탕: 큰 커버를 흐려서 깔고, 선명한 커버가 왼쪽(휴대폰은 위)에서 그 위로 스며들어요 */
 function CoverBackdrop({ track }: { track: Track }) {
+  const src = artworkUrl(track.artwork, 1400) ?? track.coverUrl
   return (
-    <div className="absolute inset-0 overflow-hidden" aria-hidden>
+    <div className="absolute inset-0 overflow-hidden bg-black" aria-hidden>
       <CoverArt
         hue={track.coverHue}
         src={track.coverUrl}
         plain
-        className="np-kenburns absolute inset-0 size-full rounded-none brightness-[0.8]"
+        className="absolute inset-0 size-full scale-125 rounded-none blur-3xl brightness-50 saturate-150"
       />
-      {/* 글자가 잘 읽히게 아래쪽과 오른쪽을 어둡게 */}
-      <div className="absolute inset-0 bg-[linear-gradient(0deg,rgb(0_0_0/0.6),transparent_45%),linear-gradient(90deg,transparent_50%,rgb(0_0_0/0.45))]" />
+      <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_80%_20%,rgb(0_0_0/0.35),rgb(0_0_0/0.7))]" />
+      <CoverArt
+        hue={track.coverHue}
+        src={src}
+        plain
+        className="np-cover-fade absolute top-0 left-0 w-full rounded-none md:h-full md:w-[min(100dvh,62%)]"
+      />
+      <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,transparent_30%,rgb(0_0_0/0.4)_52%,transparent_80%)] md:block" />
     </div>
   )
 }

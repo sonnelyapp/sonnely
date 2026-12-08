@@ -83,10 +83,21 @@ function useWordFill(
   }, [box, lineIndex, words, playing, roughPosition, delay])
 }
 
+const LINE_SIZE = {
+  panel: "text-2xl leading-snug md:text-[1.75rem]",
+  side: "text-[1.75rem] leading-[1.15] md:text-[2rem] lg:text-[2.75rem] lg:leading-[1.12]",
+  focus: "text-[2rem] leading-[1.15] md:text-6xl md:leading-[1.1]",
+}
+const BACKGROUND_SIZE = {
+  panel: "text-base leading-snug font-bold md:text-lg",
+  side: "text-xl leading-snug font-bold lg:text-3xl",
+  focus: "text-xl leading-snug font-bold md:text-4xl",
+}
+
 /**
  * 재생 위치에 맞춰 지금 줄이 밝아지고 화면 위쪽으로 따라가는 가사 (Apple Music 가사 화면처럼).
  * 지금 줄은 부르는 단어까지 하얗게 차오르고, 먼 줄일수록 흐려져요.
- * panel: 재생 화면 오른쪽 탭 / focus: 가사 모드 (크게)
+ * panel: 재생 화면 오른쪽 탭 / side: 몰입 모드 오른쪽 반 / focus: 가사 모드 (가장 크게)
  */
 export function LyricsView({
   lyrics,
@@ -94,7 +105,7 @@ export function LyricsView({
   className,
 }: {
   lyrics: Lyrics
-  variant: "panel" | "focus"
+  variant: "panel" | "side" | "focus"
   className?: string
 }) {
   const { current, isPlaying, position: roughPosition, duration, seek } = usePlayer()
@@ -128,7 +139,7 @@ export function LyricsView({
     manualUntil.current = Date.now() + MANUAL_SCROLL_PAUSE_MS
   }
 
-  const focus = variant === "focus"
+  const big = variant !== "panel"
 
   return (
     <div className={cn("relative flex min-h-0 flex-col", className)}>
@@ -145,9 +156,9 @@ export function LyricsView({
         <div
           className={cn(
             "flex flex-col items-start",
-            focus ? "gap-6 md:gap-9" : "gap-4",
+            big ? "gap-6 md:gap-9" : "gap-4",
             // 시간을 맞춘 가사는 첫 줄·마지막 줄도 위쪽까지 올 수 있게 위아래 여백을 둬요
-            synced ? (focus ? "pt-[28vh] pb-[60vh]" : "pt-[30%] pb-[70%]") : "py-6"
+            synced ? (big ? "pt-[28vh] pb-[60vh]" : "pt-[30%] pb-[70%]") : "py-6"
           )}
         >
           {preview && lyrics.synced && (
@@ -161,19 +172,13 @@ export function LyricsView({
             const cls = cn(
               "block max-w-full origin-left text-left font-extrabold tracking-tight break-keep",
               "transition-[opacity,transform,filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-              line.background
-                ? focus
-                  ? "text-xl leading-snug font-bold md:text-4xl"
-                  : "text-base leading-snug font-bold md:text-lg"
-                : focus
-                  ? "text-[2rem] leading-[1.15] md:text-6xl md:leading-[1.1]"
-                  : "text-2xl leading-snug md:text-[1.75rem]",
+              line.background ? BACKGROUND_SIZE[variant] : LINE_SIZE[variant],
               !synced && "opacity-90",
               synced && (on ? "opacity-100" : "scale-[0.97] opacity-30 hover:opacity-60"),
-              // 지금 줄에서 멀수록 흐릿하게 (가사 모드만, 움직임 줄이기 설정이면 안 해요)
-              focus && synced && "[filter:blur(var(--blur))] motion-reduce:[filter:none]"
+              // 지금 줄에서 멀수록 흐릿하게 (큰 가사만, 움직임 줄이기 설정이면 안 해요)
+              big && synced && "[filter:blur(var(--blur))] motion-reduce:[filter:none]"
             )
-            const style = focus && synced ? ({ "--blur": `${Math.min(distance, 4) * 0.7}px` } as React.CSSProperties) : undefined
+            const style = big && synced ? ({ "--blur": `${Math.min(distance, 4) * 0.7}px` } as React.CSSProperties) : undefined
             const content = on
               ? words.map((w, j) => (
                   <span key={j}>
@@ -210,7 +215,7 @@ export function LyricsView({
       {synced && (
         <DelayControl
           delay={delay}
-          className={focus ? "absolute top-0 right-4 md:right-8" : "absolute top-0 right-0"}
+          className={variant === "focus" ? "absolute top-0 right-4 md:right-8" : "absolute top-0 right-0"}
         />
       )}
     </div>

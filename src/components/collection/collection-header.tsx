@@ -6,7 +6,6 @@ import { PlayAllButton } from "@/components/track/play-all-button"
 import { ExplicitBadge } from "@/components/track/track-row"
 import type { Track } from "@/lib/types"
 
-/** 앨범·플레이리스트 페이지 위쪽: 큰 커버, 제목, 만든 사람, 정보 한 줄, 전체 재생 */
 export function CollectionHeader({
   label,
   title,

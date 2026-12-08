@@ -103,8 +103,6 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
   )
 }
 
-/* ───────────── 모드별 화면 ───────────── */
-
 /** 기본: 왼쪽 큰 커버와 컨트롤, 오른쪽 다음 곡·곡 정보 */
 type LayoutProps = { track: Track; lyrics: LyricsState; onNavigate: () => void }
 
@@ -205,8 +203,6 @@ function LyricsLayout({ track, lyrics: { lyrics, instrumental }, onNavigate }: L
   )
 }
 
-/* ───────────── 배경·그림 ───────────── */
-
 function CoverBackdrop({ track }: { track: Track }) {
   return (
     <div className="absolute inset-0 overflow-hidden" aria-hidden>
@@ -259,8 +255,6 @@ function Vinyl({ track, playing }: { track: Track; playing: boolean }) {
     </div>
   )
 }
-
-/* ───────────── 공통 조각 ───────────── */
 
 function TrackInfo({
   track,
@@ -528,7 +522,6 @@ function TrackDetails({ track, onNavigate }: { track: Track; onNavigate: () => v
   )
 }
 
-/** 왼쪽 위 모드 버튼 줄 */
 function ModePicker({ value }: { value: NowPlayingMode }) {
   return (
     <div

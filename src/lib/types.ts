@@ -47,7 +47,6 @@ export type Collection = {
   subtitle: string
   coverUrl?: string
   coverHue: number
-  /** 상세 페이지 주소 */
   href: string
   releaseDate?: string
   explicit?: boolean
@@ -64,11 +63,9 @@ export type ArtistSummary = {
 export type Station = {
   id: string
   name: string
-  /** 정사각 커버 */
   coverUrl?: string
   coverHue: number
   /** 생방송(Apple Music 1 등). 넘기기·되감기가 안 돼요 */
   isLive: boolean
-  /** 한 줄 소개 */
   tagline?: string
 }

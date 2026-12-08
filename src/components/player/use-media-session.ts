@@ -41,7 +41,6 @@ export function useMediaSession({
     latest.current = { setPlaying, next, prev, seek, position }
   })
 
-  // 곡 정보: 제목 · 아티스트 · 커버
   useEffect(() => {
     if (!("mediaSession" in navigator)) return
     if (!current) {
@@ -61,7 +60,6 @@ export function useMediaSession({
     navigator.mediaSession.playbackState = current ? (isPlaying ? "playing" : "paused") : "none"
   }, [current, isPlaying])
 
-  // 버튼 처리기
   useEffect(() => {
     if (!("mediaSession" in navigator)) return
     const ms = navigator.mediaSession

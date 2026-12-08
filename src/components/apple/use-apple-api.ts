@@ -52,7 +52,6 @@ export function useAppleLoader<T>(
   return result?.key === key ? result.state : { status: "loading" }
 }
 
-/** Apple Music API 한 번 부르기 */
 export function useAppleApi<T>(
   path: string | null,
   query?: Record<string, string | number>

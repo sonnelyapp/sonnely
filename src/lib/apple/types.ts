@@ -132,7 +132,6 @@ export type AmList<T> = { data: T[]; next?: string }
 
 /**
  * 라디오 스테이션. isLive면 Apple Music 1 같은 생방송, 아니면 장르에 맞춰 곡을 이어 틀어줘요.
- * 홈 추천·최근 재생에도 섞여 오는데, 거기서는 아직 걸러내요.
  */
 export type AmStation = {
   id: string

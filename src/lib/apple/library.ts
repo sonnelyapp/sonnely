@@ -38,7 +38,6 @@ export async function addToLibrary(music: MusicKitInstance, kind: LibraryKind, i
   justAdded.add(`${kind}:${id}`)
 }
 
-/** 카탈로그 항목이 이미 내 보관함에 있는지 */
 export async function isInLibrary(music: MusicKitInstance, kind: LibraryKind, id: string) {
   if (justAdded.has(`${kind}:${id}`)) return true
   const { data } = await music.api.music<AmList<{ relationships?: { library?: { data: unknown[] } } }>>(

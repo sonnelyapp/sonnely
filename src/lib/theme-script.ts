@@ -1,4 +1,3 @@
-/** 화면 모드를 저장하는 곳 (브라우저 localStorage) */
 export const THEME_STORAGE_KEY = "sonnely:theme"
 
 /** 휴대폰 브라우저 위쪽 막대 색 (화면 바탕색과 맞춰요) */

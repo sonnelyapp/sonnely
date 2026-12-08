@@ -5,11 +5,18 @@ import { useEffect, useMemo, useState } from "react"
 import { type CoverColors, colorsFromHue, loadCoverColors } from "@/lib/cover-colors"
 import type { Track } from "@/lib/types"
 
-/** 곡 커버의 대표색. 이미지에서 색을 다 뽑기 전에는 coverHue 색을 먼저 보여줘요 */
+/**
+ * 곡 커버의 대표색. 이미지에서 색을 다 뽑기 전에는 Apple이 알려준 커버 대표색을,
+ * 그것도 없으면 coverHue 색을 먼저 보여줘요.
+ */
 export function useCoverColors(track: Track | null): CoverColors {
   const hue = track?.coverHue ?? 152
+  const known = track?.coverColor
   const url = track?.coverUrl
-  const fallback = useMemo(() => colorsFromHue(hue), [hue])
+  const fallback = useMemo(
+    () => (known ? { base: known, palette: [known, known, known] as [string, string, string] } : colorsFromHue(hue)),
+    [hue, known]
+  )
   const [found, setFound] = useState<{ url: string; colors: CoverColors } | null>(null)
 
   useEffect(() => {

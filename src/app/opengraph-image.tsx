@@ -5,7 +5,7 @@ import { ImageResponse } from "next/og"
 import { LogoSvg } from "./logo-svg"
 
 /** 카카오톡 등에 사이트 주소를 붙였을 때 나오는 기본 미리보기 이미지 */
-export const alt = "Loop — 무명도 차트에 오르는 곳"
+export const alt = "Loop — Apple Music을 더 즐겁게"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
@@ -39,10 +39,10 @@ export default async function OpengraphImage() {
 
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <div style={{ display: "flex", fontSize: 92, fontWeight: 800, letterSpacing: -3 }}>
-            무명도&nbsp;<span style={{ color: "#af87ff" }}>차트</span>에 오르는 곳
+            Apple Music을&nbsp;<span style={{ color: "#af87ff" }}>더 즐겁게</span>
           </div>
           <div style={{ fontSize: 36, fontWeight: 500, color: "#a4a8b3" }}>
-            팔로워 수가 아니라 곡에 대한 반응으로 올라가요.
+            차트, 검색, 내 보관함을 예쁜 재생 화면으로 들어요.
           </div>
         </div>
       </div>

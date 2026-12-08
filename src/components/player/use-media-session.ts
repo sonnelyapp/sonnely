@@ -1,6 +1,6 @@
 "use client"
 
-import { type RefObject, useEffect, useRef } from "react"
+import { useEffect, useRef } from "react"
 
 import type { Track } from "@/lib/types"
 
@@ -9,7 +9,7 @@ const FALLBACK_ARTWORK = "/apple-icon"
 const SKIP_SECONDS = 10
 
 type Options = {
-  audioRef: RefObject<HTMLAudioElement | null>
+  duration: number
   current: Track | null
   isPlaying: boolean
   position: number
@@ -25,7 +25,7 @@ type Options = {
  * 브라우저가 지원하지 않으면 아무것도 하지 않아요.
  */
 export function useMediaSession({
-  audioRef,
+  duration,
   current,
   isPlaying,
   position,
@@ -50,8 +50,8 @@ export function useMediaSession({
     }
     navigator.mediaSession.metadata = new MediaMetadata({
       title: current.title,
-      artist: current.artist.name,
-      album: "Loop",
+      artist: current.artistName,
+      album: current.albumName ?? "",
       artwork: [{ src: current.coverUrl ?? new URL(FALLBACK_ARTWORK, location.origin).href }],
     })
   }, [current])
@@ -94,18 +94,18 @@ export function useMediaSession({
 
   // 잠금화면 진행 바: 곡이 바뀌거나, 재생/정지하거나, 건너뛸 때만 맞춰요.
   // 그 사이는 브라우저가 알아서 흘려요.
-  const synced = useRef<{ id: string; playing: boolean; pos: number; at: number } | null>(null)
+  const synced = useRef<{ id: string; duration: number; playing: boolean; pos: number; at: number } | null>(
+    null
+  )
   useEffect(() => {
     if (!("mediaSession" in navigator) || !current) return
-    const audio = audioRef.current
-    const duration =
-      audio && Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : current.durationSec
     if (!(duration > 0)) return
     const now = performance.now()
     const s = synced.current
     const fresh =
       s &&
       s.id === current.id &&
+      s.duration === duration &&
       s.playing === isPlaying &&
       Math.abs(s.pos + (s.playing ? (now - s.at) / 1000 : 0) - position) < 2
     if (fresh) return
@@ -115,7 +115,7 @@ export function useMediaSession({
         position: Math.min(Math.max(position, 0), duration),
         playbackRate: 1,
       })
-      synced.current = { id: current.id, playing: isPlaying, pos: position, at: now }
+      synced.current = { id: current.id, duration, playing: isPlaying, pos: position, at: now }
     } catch {}
-  }, [audioRef, current, isPlaying, position])
+  }, [current, duration, isPlaying, position])
 }

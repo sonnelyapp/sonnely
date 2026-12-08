@@ -16,15 +16,16 @@ function first(value: number | readonly number[]): number {
 
 /** 화면 하단에 고정된 플레이어. 곡을 처음 재생하면 아래에서 올라와요 */
 export function PlayerBar() {
-  const { current, isPlaying, position, volume, toggle, next, prev, seek, setVolume } =
+  const { current, isPlaying, position, duration, volume, toggle, next, prev, seek, setVolume } =
     usePlayer()
   const [expanded, setExpanded] = useState(false)
   const close = useCallback(() => setExpanded(false), [])
 
-  if (!current) return null
+  if (!current) return <PlayerNotice />
 
   return (
     <>
+      <PlayerNotice />
       {/* 플레이어 높이만큼 페이지 아래에 자리를 만들어서 마지막 내용이 가리지 않게 해요 */}
       <div className="h-20" aria-hidden />
       <div
@@ -42,7 +43,7 @@ export function PlayerBar() {
             <CoverArt hue={current.coverHue} src={current.coverUrl} className="size-12" />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{current.title}</p>
-              <p className="truncate text-xs text-muted-foreground">{current.artist.name}</p>
+              <p className="truncate text-xs text-muted-foreground">{current.artistName}</p>
             </div>
           </button>
 
@@ -90,13 +91,13 @@ export function PlayerBar() {
               <Slider
                 aria-label="재생 위치"
                 value={[position]}
-                max={current?.durationSec ?? 1}
+                max={duration || 1}
                 step={1}
                 disabled={!current}
                 onValueChange={(v) => seek(first(v))}
               />
               <span className="w-10 text-[11px] text-muted-foreground tabular-nums">
-                {formatDuration(current?.durationSec ?? 0)}
+                {formatDuration(duration)}
               </span>
             </div>
           </div>
@@ -135,12 +136,32 @@ export function PlayerBar() {
         <div className="absolute inset-x-0 top-0 h-0.5 bg-muted md:hidden">
           <div
             className="h-full bg-primary"
-            style={{ width: `${(position / current.durationSec) * 100}%` }}
+            style={{ width: `${duration > 0 ? (position / duration) * 100 : 0}%` }}
           />
         </div>
       </div>
       {/* 재생 바는 backdrop-blur 때문에 안쪽 fixed 요소의 기준이 되어서, 전체 화면은 바깥에 둬요 */}
       {expanded && <NowPlaying onClose={close} />}
     </>
+  )
+}
+
+/** 재생할 수 없을 때 잠깐 뜨는 안내 (Apple Music 연결 준비 중 등) */
+function PlayerNotice() {
+  const { notice, dismissNotice } = usePlayer()
+  if (!notice) return null
+  return (
+    <div
+      role="status"
+      className="fixed inset-x-0 bottom-[calc(var(--tabbar-h)+var(--player-h)+0.75rem)] z-50 flex justify-center px-4"
+    >
+      <button
+        type="button"
+        onClick={dismissNotice}
+        className="animate-in rounded-full bg-foreground px-4 py-2.5 text-sm font-semibold text-background shadow-xl duration-200 fade-in slide-in-from-bottom-2"
+      >
+        {notice}
+      </button>
+    </div>
   )
 }

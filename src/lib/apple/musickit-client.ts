@@ -1,0 +1,126 @@
+/**
+ * 브라우저에서 Apple의 MusicKit JS(v3)를 불러와 준비해요.
+ * 재생, Apple ID 로그인, 내 보관함 불러오기를 모두 이 인스턴스로 해요.
+ * https://js-cdn.music.apple.com/musickit/v3/docs
+ */
+
+import type { AmSong } from "./types"
+
+const SCRIPT_URL = "https://js-cdn.music.apple.com/musickit/v3/musickit.js"
+
+export type MusicKitEvent =
+  | "authorizationStatusDidChange"
+  | "playbackStateDidChange"
+  | "playbackTimeDidChange"
+  | "playbackDurationDidChange"
+  | "playbackVolumeDidChange"
+  | "nowPlayingItemDidChange"
+  | "queueItemsDidChange"
+  | "queuePositionDidChange"
+  | "mediaPlaybackError"
+
+/** 재생 목록의 곡 하나. attributes 는 Apple Music API 곡과 같은 모양이에요 */
+export type MusicKitMediaItem = {
+  id: string
+  type: string
+  attributes?: AmSong["attributes"]
+  playbackDuration?: number
+}
+
+export type SetQueueOptions = {
+  songs?: string[]
+  album?: string
+  playlist?: string
+  startWith?: number
+  startPlaying?: boolean
+}
+
+export type MusicKitInstance = {
+  isAuthorized: boolean
+  isPlaying: boolean
+  storefrontId: string
+  volume: number
+  currentPlaybackTime: number
+  currentPlaybackDuration: number
+  nowPlayingItem?: MusicKitMediaItem
+  queue: { items: MusicKitMediaItem[]; position: number; length: number }
+  authorize(): Promise<string>
+  unauthorize(): Promise<void>
+  setQueue(options: SetQueueOptions): Promise<unknown>
+  play(): Promise<void>
+  pause(): void
+  stop(): void
+  seekToTime(seconds: number): Promise<void>
+  skipToNextItem(): Promise<void>
+  skipToPreviousItem(): Promise<void>
+  changeToMediaAtIndex(index: number): Promise<void>
+  addEventListener(name: MusicKitEvent, fn: (event: unknown) => void): void
+  removeEventListener(name: MusicKitEvent, fn: (event: unknown) => void): void
+  api: {
+    music<T>(path: string, query?: Record<string, string | number>): Promise<{ data: T }>
+  }
+}
+
+type MusicKitGlobal = {
+  configure(options: {
+    developerToken: string
+    app: { name: string; build: string }
+  }): Promise<MusicKitInstance>
+  getInstance(): MusicKitInstance
+}
+
+declare global {
+  interface Window {
+    MusicKit?: MusicKitGlobal
+  }
+}
+
+/** 키가 없어서(가입 전) 쓸 수 없을 때 */
+export class AppleMusicUnavailableError extends Error {}
+
+function loadScript(): Promise<MusicKitGlobal> {
+  if (window.MusicKit) return Promise.resolve(window.MusicKit)
+  return new Promise((resolve, reject) => {
+    const done = () => {
+      if (window.MusicKit) resolve(window.MusicKit)
+    }
+    // 스크립트를 다 읽고 나면 document 에 musickitloaded 가 와요
+    document.addEventListener("musickitloaded", done, { once: true })
+    const script = document.createElement("script")
+    script.src = SCRIPT_URL
+    script.async = true
+    script.onload = done
+    script.onerror = () => reject(new Error("MusicKit 스크립트를 불러오지 못했어요"))
+    document.head.appendChild(script)
+  })
+}
+
+async function fetchToken(): Promise<string> {
+  const res = await fetch("/api/apple-music/token")
+  if (res.status === 503) throw new AppleMusicUnavailableError()
+  if (!res.ok) throw new Error(`토큰을 받지 못했어요 (${res.status})`)
+  const { token } = (await res.json()) as { token: string }
+  return token
+}
+
+let pending: Promise<MusicKitInstance> | null = null
+
+/** 한 번만 준비하고, 실패하면 다음에 다시 시도해요 */
+export function loadMusicKit(): Promise<MusicKitInstance> {
+  pending ??= (async () => {
+    // 키가 없으면 Apple 스크립트를 받지 않아요
+    const token = await fetchToken()
+    const MusicKit = await loadScript()
+    await MusicKit.configure({ developerToken: token, app: { name: "Loop", build: "1.0.0" } })
+    return MusicKit.getInstance()
+  })().catch((error: unknown) => {
+    pending = null
+    throw error
+  })
+  return pending
+}
+
+/** 볼륨 (0~1). MusicKit은 속성에 값을 넣어서 바꿔요 */
+export function setMusicVolume(music: MusicKitInstance, volume: number) {
+  music.volume = volume
+}

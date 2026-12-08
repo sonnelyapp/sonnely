@@ -1,47 +1,51 @@
-import type { GenreId } from "./genres"
-
-export type Artist = {
-  id: string
-  name: string
-  handle: string
-  /** 프로필 사진. 없으면 이름 첫 글자로 보여줘요 */
-  avatarUrl?: string
-}
-
-/** 차트 점수 계산에 쓰는 최근 7일 반응 지표 */
-export type TrackStats = {
-  /** 누적 루프 수 (같은 사람은 곡당 하루 1회만 인정) */
-  loops: number
-  likes: number
-  uniqueListeners7d: number
-  /** 끝까지 들은 횟수 */
-  completes7d: number
-  likes7d: number
-}
-
+/** 화면에서 쓰는 곡. Apple Music 카탈로그 곡과 내 보관함 곡을 같은 모양으로 맞춰요 */
 export type Track = {
+  /** 카탈로그 아이디 (보관함에만 있는 곡이면 보관함 아이디) */
+  id: string
+  /** 보관함에서 불러온 곡이면 보관함 아이디 (i.xxx) */
+  libraryId?: string
+  title: string
+  artistName: string
+  /** 아티스트 페이지 아이디. 모르면 검색으로 이어줘요 */
+  artistId?: string
+  albumName?: string
+  albumId?: string
+  durationSec: number
+  /** 600px 커버 */
+  coverUrl?: string
+  /** 원하는 크기로 바꿔 쓰는 커버 주소 틀 (artworkUrl로 써요) */
+  artwork?: string
+  /** 커버 대표색 (#rrggbb). 이미지를 읽기 전 배경색에 써요 */
+  coverColor?: string
+  /** 커버가 없을 때 그라데이션 색 (0~360) */
+  coverHue: number
+  explicit: boolean
+  releaseDate?: string
+  genre?: string
+  trackNumber?: number
+  discNumber?: number
+  /** 재생할 수 없는 곡 (이 지역에서 서비스하지 않는 곡 등) */
+  playable: boolean
+}
+
+/** 앨범·플레이리스트 카드 */
+export type Collection = {
+  kind: "album" | "playlist"
   id: string
   title: string
-  artist: Artist
-  genre: GenreId
-  durationSec: number
-  /** ISO 문자열 */
-  createdAt: string
-  /** 실제 음원 주소. 없으면 플레이어가 재생을 흉내만 내요 (목업 단계) */
-  audioUrl?: string
-  /** 커버 이미지 주소. 없으면 그라데이션으로 보여줘요 */
+  /** 앨범은 아티스트, 플레이리스트는 만든 곳 */
+  subtitle: string
   coverUrl?: string
-  /** 커버 이미지가 없을 때 그라데이션 색을 정하는 값 (0~360) */
   coverHue: number
-  description?: string
-  /** 파형 막대 높이 (0~1) */
-  waveform?: number[]
-  /** 신고로 숨겨진 곡 (올린 본인에게만 보여요) */
-  hidden?: boolean
-  stats: TrackStats
-  /**
-   * 급상승 점수 (최근 48시간 반응 − 그 전 7일의 48시간 평균). 차트를 불러올 때만 채워요.
-   * 없으면 올린 지 얼마 안 된 곡의 반응 속도로 대신 계산해요.
-   */
-  risingScore?: number
+  /** 상세 페이지 주소 */
+  href: string
+  releaseDate?: string
+  explicit?: boolean
+}
+
+export type ArtistSummary = {
+  id: string
+  name: string
+  imageUrl?: string
+  genre?: string
 }

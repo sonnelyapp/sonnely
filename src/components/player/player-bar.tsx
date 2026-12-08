@@ -28,12 +28,16 @@ export function PlayerBar() {
     <>
       <PlayerNotice />
       {/* 플레이어 높이만큼 페이지 아래에 자리를 만들어서 마지막 내용이 가리지 않게 해요 */}
-      <div className="h-20" aria-hidden />
+      <div className="h-[var(--player-h)]" aria-hidden />
+      {/*
+        휴대폰: 아래 탭 바로 위에 붙은 막대.
+        컴퓨터: 왼쪽 메뉴(15rem) 오른쪽 본문 위에 둥글게 떠 있는 막대.
+      */}
       <div
         data-player-bar
-        className="fixed inset-x-0 bottom-[var(--tabbar-h)] z-40 animate-in border-t bg-card/90 backdrop-blur-xl duration-300 slide-in-from-bottom"
+        className="fixed inset-x-0 bottom-[var(--tabbar-h)] z-40 animate-in border-t bg-card/90 backdrop-blur-xl duration-300 slide-in-from-bottom md:bottom-4 md:left-[calc(15rem+1.25rem)] md:right-5 md:overflow-hidden md:rounded-2xl md:border md:shadow-2xl md:shadow-black/30"
       >
-        <div className="mx-auto grid h-20 max-w-6xl grid-cols-[1fr_auto] items-center gap-4 px-4 md:grid-cols-[1fr_2fr_1fr]">
+        <div className="grid h-20 grid-cols-[1fr_auto] items-center gap-4 px-4 md:h-[4.75rem] md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] md:px-3">
           {/* 곡 정보 */}
           <button
             type="button"
@@ -41,7 +45,7 @@ export function PlayerBar() {
             className="flex min-w-0 items-center gap-3 rounded-lg text-left"
             title="지금 재생 중 화면 열기"
           >
-            <CoverArt hue={current.coverHue} src={current.coverUrl} className="size-12" />
+            <CoverArt hue={current.coverHue} src={current.coverUrl} className="size-12 rounded-lg shadow-sm" />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{current.title}</p>
               <p className="truncate text-xs text-muted-foreground">{current.artistName}</p>
@@ -100,8 +104,9 @@ export function PlayerBar() {
                 disabled={!current}
                 onValueChange={(v) => seek(first(v))}
               />
+              {/* 남은 시간 */}
               <span className="w-10 text-[11px] text-muted-foreground tabular-nums">
-                {formatDuration(duration)}
+                -{formatDuration(Math.max(0, duration - position))}
               </span>
             </div>
           </div>

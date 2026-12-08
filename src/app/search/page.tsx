@@ -2,7 +2,8 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 
 import { CatalogUnavailable } from "@/components/apple/catalog-unavailable"
-import { ArtistCard, CollectionCard, Shelf } from "@/components/collection/collection-card"
+import { ArtistCard, CollectionCard } from "@/components/collection/collection-card"
+import { ShelfSection } from "@/components/collection/shelf-section"
 import { SEARCH_MAX_LENGTH, SearchBox } from "@/components/search-box"
 import { TrackRow } from "@/components/track/track-row"
 import { searchCatalog } from "@/lib/apple/catalog"
@@ -17,7 +18,7 @@ function readQuery(value: string | string[] | undefined): string {
 
 export default function SearchPage({ searchParams }: PageProps<"/search">) {
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10">
+    <div className="mx-auto flex max-w-[100rem] flex-col gap-8 px-4 pt-6 pb-10 md:px-8 md:pt-2">
       {/* ?q= 는 요청마다 달라서 따로 불러와요 */}
       <Suspense fallback={<SearchSkeleton />}>
         {searchParams.then(({ q }) => (
@@ -91,36 +92,27 @@ async function SearchResults({ query }: { query: string }) {
       )}
 
       {artists.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-bold">아티스트</h2>
-          <Shelf>
-            {artists.map((a) => (
-              <ArtistCard key={a.id} artist={a} className="snap-start" />
+        <ShelfSection title="아티스트" size="round">
+          {artists.map((a) => (
+              <ArtistCard key={a.id} artist={a} />
             ))}
-          </Shelf>
-        </section>
+        </ShelfSection>
       )}
 
       {albums.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-bold">앨범</h2>
-          <Shelf>
-            {albums.map((a) => (
-              <CollectionCard key={a.id} item={a} className="snap-start" />
+        <ShelfSection title="앨범">
+          {albums.map((a) => (
+              <CollectionCard key={a.id} item={a} />
             ))}
-          </Shelf>
-        </section>
+        </ShelfSection>
       )}
 
       {playlists.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-bold">플레이리스트</h2>
-          <Shelf>
-            {playlists.map((p) => (
-              <CollectionCard key={p.id} item={p} className="snap-start" />
+        <ShelfSection title="플레이리스트">
+          {playlists.map((p) => (
+              <CollectionCard key={p.id} item={p} />
             ))}
-          </Shelf>
-        </section>
+        </ShelfSection>
       )}
     </>
   )

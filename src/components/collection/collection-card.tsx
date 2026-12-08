@@ -64,18 +64,42 @@ export function ArtistCard({ artist, className }: { artist: ArtistSummary; class
 }
 
 /**
- * 카드 한 줄. 좁은 화면에서는 옆으로 넘기고, 넓은 화면에서는 칸에 맞춰 줄을 바꿔요.
- * (6칸을 넘는 카드는 넓은 화면에서도 옆으로 넘겨요)
+ * 홈 맨 위 추천처럼 크게 보여주는 세로 카드.
+ * 정사각 커버 아래를 같은 커버를 흐리게 늘린 색으로 채우고, 그 위에 작은 설명 + 제목을 얹어요.
  */
-export function Shelf({ children, className }: { children: React.ReactNode; className?: string }) {
+export function FeaturedCard({
+  item,
+  caption,
+  className,
+}: {
+  item: Collection
+  /** 제목 위 작은 글씨 (예: "나만을 위한 추천"). 없으면 큐레이터·아티스트 */
+  caption?: string
+  className?: string
+}) {
   return (
-    <div
+    <Link
+      href={item.href}
       className={cn(
-        "-mx-4 grid snap-x auto-cols-[42%] grid-flow-col gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:auto-cols-[28%] lg:auto-cols-[calc((100%-5*1rem)/6)] lg:mx-0 lg:px-0",
+        "group relative isolate block aspect-[4/5] overflow-hidden rounded-2xl shadow-sm ring-1 ring-foreground/10",
         className
       )}
     >
-      {children}
-    </div>
+      <CoverArt
+        hue={item.coverHue}
+        src={item.coverUrl}
+        plain
+        className="absolute inset-0 -z-10 size-full scale-125 rounded-none blur-2xl saturate-150"
+      />
+      <CoverArt
+        hue={item.coverHue}
+        src={item.coverUrl}
+        className="w-full rounded-none transition-[filter] group-hover:brightness-90"
+      />
+      <span className="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-gradient-to-t from-black/75 via-black/45 to-transparent px-3.5 pt-12 pb-3.5 text-white">
+        <span className="truncate text-xs text-white/75">{caption ?? item.subtitle}</span>
+        <span className="line-clamp-2 text-[15px] leading-snug font-bold">{item.title}</span>
+      </span>
+    </Link>
   )
 }

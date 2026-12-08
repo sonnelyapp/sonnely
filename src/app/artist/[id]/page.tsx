@@ -3,7 +3,8 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { CatalogUnavailable } from "@/components/apple/catalog-unavailable"
-import { CollectionCard, Shelf } from "@/components/collection/collection-card"
+import { CollectionCard } from "@/components/collection/collection-card"
+import { ShelfSection } from "@/components/collection/shelf-section"
 import { SectionHeader } from "@/components/section-header"
 import { PlayAllButton } from "@/components/track/play-all-button"
 import { TrackRow } from "@/components/track/track-row"
@@ -25,7 +26,7 @@ export async function generateMetadata({ params }: PageProps<"/artist/[id]">): P
 
 export default function ArtistPage({ params }: PageProps<"/artist/[id]">) {
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-10">
+    <div className="mx-auto flex max-w-[100rem] flex-col gap-10 px-4 pt-6 pb-10 md:px-8 md:pt-2">
       <Suspense fallback={<ArtistSkeleton />}>
         {params.then(({ id }) => (
           <ArtistDetail id={id} />
@@ -95,25 +96,19 @@ async function ArtistDetail({ id }: { id: string }) {
       </div>
 
       {albums.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <SectionHeader title="앨범" />
-          <Shelf>
-            {albums.map((album) => (
-              <CollectionCard key={album.id} item={album} showYear className="snap-start" />
+        <ShelfSection title="앨범">
+          {albums.map((album) => (
+              <CollectionCard key={album.id} item={album} showYear />
             ))}
-          </Shelf>
-        </section>
+        </ShelfSection>
       )}
 
       {singles.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <SectionHeader title="싱글 및 EP" />
-          <Shelf>
-            {singles.map((single) => (
-              <CollectionCard key={single.id} item={single} showYear className="snap-start" />
+        <ShelfSection title="싱글 및 EP">
+          {singles.map((single) => (
+              <CollectionCard key={single.id} item={single} showYear />
             ))}
-          </Shelf>
-        </section>
+        </ShelfSection>
       )}
     </>
   )

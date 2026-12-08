@@ -5,22 +5,29 @@ import { useSearchParams } from "next/navigation"
 
 import { ConnectPrompt } from "@/components/apple/connect-prompt"
 import { type ApiState, fetchAllPages, useAppleLoader } from "@/components/apple/use-apple-api"
-import { CollectionCard } from "@/components/collection/collection-card"
+import { ArtistCard, CollectionCard } from "@/components/collection/collection-card"
 import { PlayAllButton } from "@/components/track/play-all-button"
 import { TrackRow } from "@/components/track/track-row"
-import { songsToTracks, toCollections } from "@/lib/apple/convert"
-import type { AmAlbum, AmList, AmPlaylist, AmSong } from "@/lib/apple/types"
+import { artistToSummary, songsToTracks, toCollections } from "@/lib/apple/convert"
+import type { AmAlbum, AmArtist, AmList, AmPlaylist, AmSong, AmStation } from "@/lib/apple/types"
 import type { Collection, Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-type Tab = "recent" | "playlists" | "albums" | "songs"
+type Tab = "recent" | "added" | "playlists" | "albums" | "songs" | "artists"
 
+/** 컴퓨터 화면에서는 왼쪽 메뉴 "라이브러리" 아래 항목, 휴대폰에서는 위쪽 칩이에요 */
 const TABS: { id: Tab; label: string; empty: string }[] = [
   { id: "recent", label: "최근 들은 곡", empty: "아직 들은 곡이 없어요." },
+  { id: "added", label: "최근 추가된 항목", empty: "최근에 보관함에 담은 앨범·플레이리스트가 없어요." },
   { id: "playlists", label: "플레이리스트", empty: "아직 플레이리스트가 없어요." },
   { id: "albums", label: "앨범", empty: "보관함에 담은 앨범이 없어요." },
   { id: "songs", label: "노래", empty: "보관함에 담은 노래가 없어요." },
+  { id: "artists", label: "아티스트", empty: "보관함에 담은 아티스트가 없어요." },
 ]
+
+function emptyText(tab: Tab): string {
+  return TABS.find((t) => t.id === tab)?.empty ?? ""
+}
 
 /** 보관함은 아주 클 수 있어서 앞에서부터 이만큼만 보여줘요 */
 const MAX_ITEMS = 500
@@ -31,10 +38,19 @@ function toTab(value: string | null): Tab {
 
 export function LibraryView() {
   const tab = toTab(useSearchParams().get("tab"))
+  const label = TABS.find((t) => t.id === tab)?.label
 
   return (
     <>
-      <nav aria-label="보관함 목록" className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+      {/* 휴대폰은 "보관함" + 칩, 컴퓨터는 왼쪽 메뉴에서 고른 항목 이름이 제목이에요 */}
+      <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight md:text-[2.25rem]">
+        <span className="md:hidden">보관함</span>
+        <span className="hidden md:inline">{label}</span>
+      </h1>
+      <nav
+        aria-label="보관함 목록"
+        className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:hidden"
+      >
         {TABS.map((t) => (
           <Link
             key={t.id}
@@ -53,6 +69,8 @@ export function LibraryView() {
         ))}
       </nav>
       {tab === "recent" && <RecentTracks />}
+      {tab === "added" && <RecentlyAdded />}
+      {tab === "artists" && <LibraryArtists />}
       {tab === "songs" && <LibrarySongs />}
       {tab === "playlists" && <LibraryPlaylists />}
       {tab === "albums" && <LibraryAlbums />}
@@ -71,7 +89,7 @@ function RecentTracks() {
     )
     return songsToTracks(songs)
   })
-  return <TrackListState state={state} empty={TABS[0].empty} />
+  return <TrackListState state={state} empty={emptyText("recent")} />
 }
 
 function LibrarySongs() {
@@ -85,7 +103,7 @@ function LibrarySongs() {
       )
     )
   )
-  return <TrackListState state={state} empty={TABS[3].empty} />
+  return <TrackListState state={state} empty={emptyText("songs")} />
 }
 
 function LibraryPlaylists() {
@@ -95,7 +113,7 @@ function LibraryPlaylists() {
       "내 플레이리스트"
     )
   )
-  return <GridState state={state} empty={TABS[1].empty} />
+  return <GridState state={state} empty={emptyText("playlists")} />
 }
 
 function LibraryAlbums() {
@@ -109,7 +127,46 @@ function LibraryAlbums() {
     const seen = new Set(recent.map((a) => a.id))
     return toCollections([...recent, ...all.filter((a) => !seen.has(a.id))])
   })
-  return <GridState state={state} empty={TABS[2].empty} />
+  return <GridState state={state} empty={emptyText("albums")} />
+}
+
+/** 최근에 보관함에 담은 앨범·플레이리스트 (Apple은 한 번에 25개씩 줘요) */
+function RecentlyAdded() {
+  const state = useAppleLoader("library-recently-added", async (music) => {
+    const items = await fetchAllPages<AmAlbum | AmPlaylist | AmStation>(
+      music,
+      "/v1/me/library/recently-added",
+      { limit: 25 },
+      100
+    )
+    return toCollections(items.filter((item): item is AmAlbum | AmPlaylist => item.type !== "stations"))
+  })
+  return <GridState state={state} empty={emptyText("added")} />
+}
+
+/** 보관함 아티스트. 사진과 아티스트 페이지는 카탈로그 아티스트로 이어 줘요 */
+function LibraryArtists() {
+  const state = useAppleLoader("library-artists", async (music) => {
+    const artists = await fetchAllPages<AmArtist>(
+      music,
+      "/v1/me/library/artists",
+      { limit: 100, include: "catalog" },
+      MAX_ITEMS
+    )
+    return artists.flatMap((artist) => {
+      const catalog = artist.relationships?.catalog?.data[0]
+      return (catalog && artistToSummary(catalog)) ?? []
+    })
+  })
+  if (state.status !== "done") return <Pending state={state} />
+  if (state.data.length === 0) return <Empty>{emptyText("artists")}</Empty>
+  return (
+    <div className="grid grid-cols-3 gap-x-5 gap-y-7 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
+      {state.data.map((artist) => (
+        <ArtistCard key={artist.id} artist={artist} />
+      ))}
+    </div>
+  )
 }
 
 function TrackListState({ state, empty }: { state: ApiState<Track[]>; empty: string }) {

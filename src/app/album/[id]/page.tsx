@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: PageProps<"/album/[id]">): Pr
 
 export default function AlbumPage({ params, searchParams }: PageProps<"/album/[id]">) {
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-8 px-4 py-10">
+    <div className="mx-auto flex max-w-[100rem] flex-col gap-8 px-4 pt-6 pb-10 md:px-8 md:pt-2">
       <Suspense fallback={<CollectionSkeleton />}>
         {Promise.all([params, searchParams]).then(([{ id }, { song }]) =>
           isLibraryId(id) ? (

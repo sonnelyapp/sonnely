@@ -22,6 +22,35 @@ Apple Music 곡은 DRM(Widevine)으로 보호돼서, 일반 Electron 대신
 
 다른 주소를 띄우려면 `SONNELY_URL`을 넣어요. 예: `$env:SONNELY_URL="https://내-주소"; npm start`
 
+## 전곡 재생: VMP 서명
+
+Apple은 VMP 서명(Widevine 검증 서명)이 있는 앱에만 전곡 라이선스를 줘요.
+서명이 없으면 재생 목록까지는 들어가지만 라이선스가 `{"errorCode":-42585,"status":-1021}`로
+거절되고 MusicKit은 `MEDIA_LICENSE` 오류를 내요.
+
+1. 처음 한 번, castlabs EVS 도구를 깔고 무료 계정을 만들어요 (메일로 온 인증 코드까지 넣어요):
+
+   ```powershell
+   py -m pip install --user --upgrade castlabs-evs
+   py -m castlabs_evs.account signup
+   ```
+
+2. 개발용 Electron에 서명해요. `npm install`로 Electron을 다시 받으면 서명이 사라지니 그때마다 해요:
+
+   ```powershell
+   npm run sign
+   npm run verify
+   ```
+
+   로그인 토큰은 한 달쯤 지나면 만료돼요. 그러면 `py -m castlabs_evs.account reauth`로 다시 받아요.
+
+**확인 방법**: 앱 안에서 [castlabs VMP Lab](https://castlabs.github.io/wv-vmp-lab/)의 "Load Content"를 누르면
+라이선스 서버가 본 상태가 나와요. `PLATFORM_SOFTWARE_VERIFIED`면 정상, `PLATFORM_TAMPERED`면 서명이 깨졌거나 없어요.
+
+**주의: 직접 띄워야 해요.** Claude 데스크톱 앱처럼 MSIX로 설치된 앱 안에서 Electron을 띄우면, Windows가 그 앱의
+샌드박스 환경을 물려줘서 서명이 정상이어도 `PLATFORM_TAMPERED`가 나와요. 내 PowerShell·Windows 터미널에서
+`npm start`로 켜면 괜찮아요. (`--no-sandbox`를 붙이면 그 안에서도 되지만 시험할 때만 써요.)
+
 ## 들어 있는 것
 
 | 파일 | 하는 일 |
@@ -39,8 +68,6 @@ Apple Music 곡은 DRM(Widevine)으로 보호돼서, 일반 Electron 대신
 
 ## 아직 남은 것
 
-- **Apple Music 전체 곡 재생**: Widevine 자체는 켜져요. 하지만 Apple 쪽이 VMP 서명을 요구하면
-  castlabs EVS 무료 계정으로 앱에 서명해야 해요 (`python -m castlabs_evs.account signup` →
-  `python -m castlabs_evs.vmp sign-pkg node_modules/electron/dist`). Apple 키를 받은 뒤 실제로 틀어 보고 정해요.
-- **설치 파일(.exe, .dmg)**: 웹을 배포해서 실제 주소가 생기면 만들어요 (electron-builder + VMP 서명).
+- **설치 파일(.exe, .dmg)**: 웹을 배포해서 실제 주소가 생기면 만들어요. electron-builder의 `afterSign`에서
+  VMP 서명을 해요 (Windows는 코드 서명 **뒤**, macOS는 코드 서명 **앞**).
 - **macOS**: 코드는 macOS도 고려했지만 Mac에서 직접 켜 보지는 않았어요.

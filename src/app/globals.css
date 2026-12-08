@@ -152,6 +152,10 @@
   :root {
     --tabbar-h: 0px;
   }
+  /* 컴퓨터 화면의 재생 막대는 아래에서 1rem 띄워서 떠 있어요 (4.75rem + 1rem + 여유) */
+  :root:has([data-player-bar]) {
+    --player-h: 6.75rem;
+  }
 }
 
 /*

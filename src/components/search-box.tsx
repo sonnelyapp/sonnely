@@ -11,8 +11,10 @@ export function SearchBox({
   autoFocus,
   className,
   inputClassName,
+  placeholder = "곡, 앨범, 아티스트 검색",
 }: {
   defaultValue?: string
+  placeholder?: string
   autoFocus?: boolean
   className?: string
   inputClassName?: string
@@ -29,7 +31,7 @@ export function SearchBox({
         defaultValue={defaultValue}
         autoFocus={autoFocus}
         maxLength={SEARCH_MAX_LENGTH}
-        placeholder="곡, 앨범, 아티스트 검색"
+        placeholder={placeholder}
         aria-label="곡, 앨범, 아티스트 검색"
         autoComplete="off"
         className={cn(

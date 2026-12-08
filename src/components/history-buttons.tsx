@@ -1,0 +1,51 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
+import { ChevronLeft, ChevronRight } from "lucide-react"
+
+import { cn } from "@/lib/utils"
+
+/** 브라우저 Navigation API (Chrome·Edge·컴퓨터 앱). 없는 브라우저는 버튼을 늘 켜 둬요 */
+type NavigationLike = EventTarget & { canGoBack: boolean; canGoForward: boolean }
+
+function getNavigation(): NavigationLike | undefined {
+  return (window as unknown as { navigation?: NavigationLike }).navigation
+}
+
+const buttonClass =
+  "grid size-8 place-items-center rounded-full bg-muted text-foreground/80 transition-colors hover:bg-muted/70 hover:text-foreground disabled:opacity-40 disabled:hover:bg-muted"
+
+/** 컴퓨터 화면 위쪽: 뒤로·앞으로 (컴퓨터 앱에는 브라우저 버튼이 없어서 꼭 필요해요) */
+export function HistoryButtons({ className }: { className?: string }) {
+  const router = useRouter()
+  const [can, setCan] = useState({ back: true, forward: true })
+
+  useEffect(() => {
+    const nav = getNavigation()
+    if (!nav) return
+    const sync = () => setCan({ back: nav.canGoBack, forward: nav.canGoForward })
+    // 처음 값은 다음 틱에 맞춰요 (렌더 중 setState 를 피해요)
+    void Promise.resolve().then(sync)
+    nav.addEventListener("currententrychange", sync)
+    return () => nav.removeEventListener("currententrychange", sync)
+  }, [])
+
+  return (
+    <div className={cn("flex items-center gap-2", className)}>
+      <button type="button" onClick={() => router.back()} disabled={!can.back} aria-label="뒤로" title="뒤로" className={buttonClass}>
+        <ChevronLeft className="size-[18px]" />
+      </button>
+      <button
+        type="button"
+        onClick={() => router.forward()}
+        disabled={!can.forward}
+        aria-label="앞으로"
+        title="앞으로"
+        className={buttonClass}
+      >
+        <ChevronRight className="size-[18px]" />
+      </button>
+    </div>
+  )
+}

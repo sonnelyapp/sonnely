@@ -1,10 +1,21 @@
 "use client"
 
+import { cn } from "@/lib/utils"
+
 /**
  * 브라우저 기본 팝오버(popover)로 여닫는 메뉴. 바깥을 누르거나 Esc를 누르면 닫혀요.
  * 메뉴 안의 링크를 누르면 페이지가 바뀌어도 메뉴가 남지 않게 직접 닫아요.
  */
-export function UserMenuPopover({ id, children }: { id: string; children: React.ReactNode }) {
+export function UserMenuPopover({
+  id,
+  children,
+  className,
+}: {
+  id: string
+  children: React.ReactNode
+  /** 기본은 헤더 오른쪽 아래. 다른 자리에 띄울 때 위치를 넘겨요 */
+  className?: string
+}) {
   return (
     <div
       id={id}
@@ -12,7 +23,10 @@ export function UserMenuPopover({ id, children }: { id: string; children: React.
       onClick={(e) => {
         if ((e.target as HTMLElement).closest("a")) e.currentTarget.hidePopover()
       }}
-      className="fixed inset-auto top-14 right-[max(1rem,calc((100vw-72rem)/2+1rem))] md:right-[max(1rem,calc((100vw-15rem-72rem)/2+1rem))] m-0 w-56 rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-2xl"
+      className={cn(
+        "fixed inset-auto m-0 w-56 rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-2xl",
+        className ?? "top-14 right-4"
+      )}
     >
       {children}
     </div>

@@ -6,7 +6,7 @@ export function SiteFooter() {
   return (
     // 플레이어가 나오면 플레이어가 아래에 자리를 따로 만들어요
     <footer className="mt-16 border-t">
-      <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+      <div className="mx-auto flex max-w-[100rem] flex-col gap-2 px-4 md:px-8 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
         <nav className="flex gap-4">
           <Link href="/terms" className="hover:text-foreground">
             이용약관

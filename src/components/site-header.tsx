@@ -1,23 +1,24 @@
 import Link from "next/link"
 
+import { HistoryButtons } from "@/components/history-buttons"
 import { Logo } from "@/components/logo"
-import { SearchBox } from "@/components/search-box"
 import { UserMenu } from "@/components/user-menu"
 
+/**
+ * 위쪽 막대.
+ * - 휴대폰: 로고 + Apple Music 연결/내 메뉴
+ * - 컴퓨터: 뒤로·앞으로만 (검색·메뉴·연결은 왼쪽 메뉴에 있어요)
+ */
 export function SiteHeader() {
   return (
-    <header data-drag className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-xl">
+    <header data-drag className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-xl md:border-b-0">
       {/* 컴퓨터 앱에서는 오른쪽 위 창 버튼(최소화·닫기) 자리를 비워요 */}
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 desktop-caption-inset">
-        {/* 컴퓨터 화면에서는 로고가 왼쪽 메뉴에 있어요 */}
+      <div className="flex h-16 items-center gap-4 px-4 desktop-caption-inset md:px-8">
         <Link href="/" aria-label="Loop 홈" className="md:hidden">
           <Logo />
         </Link>
-
-        {/* 휴대폰에서는 검색이 아래 탭에 있어요 */}
-        <SearchBox className="hidden max-w-xs flex-1 sm:block md:max-w-sm" />
-
-        <nav className="ml-auto flex items-center gap-2">
+        <HistoryButtons className="hidden md:flex" />
+        <nav className="ml-auto flex items-center gap-2 md:hidden">
           <UserMenu />
         </nav>
       </div>

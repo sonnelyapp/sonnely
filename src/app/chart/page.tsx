@@ -16,7 +16,7 @@ const CHART_SIZE = 100
 
 export default function ChartPage() {
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-10">
+    <div className="mx-auto flex max-w-[100rem] flex-col gap-6 px-4 pt-6 pb-10 md:px-8 md:pt-2">
       <div className="flex flex-col gap-1">
         <h1 className="text-3xl font-extrabold tracking-tight">인기 차트</h1>
         <p className="text-sm text-muted-foreground">

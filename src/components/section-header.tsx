@@ -9,7 +9,7 @@ export function SectionHeader({
 }: {
   title: string
   description?: string
-  /** 있으면 오른쪽에 "전체보기" 링크 */
+  /** 있으면 오른쪽에 "모두 보기" 링크 */
   href?: string
 }) {
   return (
@@ -19,9 +19,9 @@ export function SectionHeader({
       {href && (
         <Link
           href={href}
-          className="ml-auto flex shrink-0 items-center self-center text-sm font-semibold text-primary hover:underline"
+          className="ml-auto flex shrink-0 items-center self-center text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
-          전체보기
+          모두 보기
           <ChevronRight className="size-4" aria-hidden />
         </Link>
       )}

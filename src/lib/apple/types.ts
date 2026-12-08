@@ -101,6 +101,8 @@ export type AmArtist = {
     singles?: { data: AmAlbum[] }
     "latest-release"?: { data: AmAlbum[] }
   }
+  /** 보관함 아티스트(r.xxx)를 include=catalog 로 부르면 카탈로그 아티스트가 붙어요 */
+  relationships?: { catalog?: Rel<AmArtist> }
 }
 
 export type AmResource = AmSong | AmAlbum | AmPlaylist | AmArtist
@@ -125,3 +127,19 @@ export type AmSearchResponse = {
 }
 
 export type AmList<T> = { data: T[]; next?: string }
+
+/** 라디오 스테이션 (홈 추천에 섞여 와요. 아직 재생은 못 해서 걸러내요) */
+export type AmStation = { id: string; type: "stations" }
+
+/** GET /v1/me/recommendations: "나만을 위한 추천" 같은 묶음 */
+export type AmRecommendation = {
+  id: string
+  type: "personal-recommendation"
+  attributes?: {
+    title?: { stringForDisplay: string }
+    kind?: string
+  }
+  relationships?: {
+    contents?: { data: (AmAlbum | AmPlaylist | AmStation)[] }
+  }
+}

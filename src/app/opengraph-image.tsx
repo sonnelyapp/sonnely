@@ -27,7 +27,7 @@ export default async function OpengraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: 80,
-          background: "radial-gradient(circle at 85% 15%, #251743 0%, #0b0b0c 55%)",
+          background: "radial-gradient(circle at 85% 15%, #26262a 0%, #0b0b0c 55%)",
           color: "#f5f6f8",
           fontFamily: "Pretendard",
         }}
@@ -39,7 +39,7 @@ export default async function OpengraphImage() {
 
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <div style={{ display: "flex", fontSize: 92, fontWeight: 800, letterSpacing: -3 }}>
-            Apple Music을&nbsp;<span style={{ color: "#af87ff" }}>더 즐겁게</span>
+            <span style={{ color: "#8b8f99" }}>Apple Music을&nbsp;</span>더 즐겁게
           </div>
           <div style={{ fontSize: 36, fontWeight: 500, color: "#a4a8b3" }}>
             차트, 검색, 내 보관함을 예쁜 재생 화면으로 들어요.

@@ -67,13 +67,17 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
       role="dialog"
       aria-modal="true"
       aria-label="지금 재생 중"
+      data-titlebar="dark"
       className="np-root np-dark fixed inset-0 z-[60] flex animate-in flex-col overflow-hidden bg-background text-foreground duration-300 slide-in-from-bottom"
       style={{ "--np-c1": colors.base } as React.CSSProperties}
     >
       {mode === "immersive" ? <CoverBackdrop track={current} /> : <div className="np-bg absolute inset-0" aria-hidden />}
 
       <div className="relative flex min-h-0 flex-1 flex-col">
-        <header className="flex shrink-0 items-center gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 md:gap-3 md:px-5">
+        <header
+          data-drag
+          className="desktop-traffic-inset flex shrink-0 items-center gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 md:gap-3 md:px-5"
+        >
           <button
             type="button"
             onClick={onClose}

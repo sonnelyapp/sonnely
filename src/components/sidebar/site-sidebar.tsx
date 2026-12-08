@@ -14,9 +14,12 @@ import { SideNav, SideNavView } from "./side-nav"
 export function SiteSidebar() {
   return (
     <aside className="sticky top-0 hidden h-[calc(100dvh-var(--player-h))] w-60 shrink-0 flex-col gap-6 border-r bg-sidebar px-3 py-5 md:flex">
-      <Link href="/" aria-label="Loop 홈" className="px-3">
-        <Logo />
-      </Link>
+      {/* 컴퓨터 앱에서는 이 줄을 잡고 창을 옮겨요 (macOS는 창 버튼 아래로 내려요) */}
+      <div data-drag className="desktop-traffic-inset px-3">
+        <Link href="/" aria-label="Loop 홈" className="inline-flex">
+          <Logo />
+        </Link>
+      </div>
       <Suspense fallback={<SideNavView />}>
         <SideNav />
       </Suspense>

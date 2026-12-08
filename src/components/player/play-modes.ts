@@ -1,3 +1,5 @@
+import { storedSetting } from "@/lib/stored-setting"
+
 /** 반복 재생: 끄기 → 전체 반복 → 한 곡 반복 → 끄기 순서로 바뀌어요 */
 export type RepeatMode = "off" | "all" | "one"
 
@@ -26,25 +28,23 @@ export const REPEAT_LABEL: Record<RepeatMode, string> = {
   one: "한 곡 반복 중",
 }
 
-const STORAGE_KEY = "sonnely:play-modes"
-
-/** 다음에 열어도 셔플·반복이 그대로 남게 기기(브라우저)에 저장해요 */
-export function loadPlayModes(): PlayModes {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null") as Partial<PlayModes> | null
-    return {
-      shuffle: saved?.shuffle === true,
-      repeat: REPEAT_ORDER.includes(saved?.repeat as RepeatMode) ? (saved?.repeat as RepeatMode) : "off",
+/** 다음에 열어도 셔플·반복이 그대로 남아요 */
+const setting = storedSetting<PlayModes>(
+  "sonnely:play-modes",
+  DEFAULT_PLAY_MODES,
+  (raw) => {
+    try {
+      const saved = JSON.parse(raw) as Partial<PlayModes> | null
+      return {
+        shuffle: saved?.shuffle === true,
+        repeat: REPEAT_ORDER.find((m) => m === saved?.repeat) ?? "off",
+      }
+    } catch {
+      return undefined
     }
-  } catch {
-    return DEFAULT_PLAY_MODES
-  }
-}
+  },
+  JSON.stringify
+)
 
-export function savePlayModes(modes: PlayModes) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(modes))
-  } catch {
-    // 저장이 막힌 브라우저(시크릿 모드 등)는 이번 방문 동안만 기억해요
-  }
-}
+export const loadPlayModes = setting.read
+export const savePlayModes = setting.set

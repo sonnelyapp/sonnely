@@ -5,17 +5,13 @@ import { Maximize2, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from 
 
 import { CoverArt } from "@/components/cover-art"
 import { Button } from "@/components/ui/button"
-import { Slider } from "@/components/ui/slider"
 import { formatDuration } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { LiveBadge } from "./live-badge"
 import { NowPlaying } from "./now-playing"
 import { RepeatButton, ShuffleButton } from "./play-mode-buttons"
 import { usePlayer } from "./player-provider"
-
-function first(value: number | readonly number[]): number {
-  return typeof value === "number" ? value : (value[0] ?? 0)
-}
+import { SeekSlider, VolumeSlider } from "./sliders"
 
 /** 화면 하단에 고정된 플레이어. 곡을 처음 재생하면 아래에서 올라와요 */
 export function PlayerBar() {
@@ -29,7 +25,6 @@ export function PlayerBar() {
     toggle,
     next,
     prev,
-    seek,
     setVolume,
   } = usePlayer()
   const live = station?.isLive === true
@@ -112,13 +107,7 @@ export function PlayerBar() {
                 <span className="w-10 text-right text-[11px] text-muted-foreground tabular-nums">
                   {formatDuration(position)}
                 </span>
-                <Slider
-                  aria-label="재생 위치"
-                  value={[position]}
-                  max={duration || 1}
-                  step={1}
-                  onValueChange={(v) => seek(first(v))}
-                />
+                <SeekSlider />
                 {/* 남은 시간 */}
                 <span className="w-10 text-[11px] text-muted-foreground tabular-nums">
                   -{formatDuration(Math.max(0, duration - position))}
@@ -137,14 +126,7 @@ export function PlayerBar() {
             >
               {volume > 0 ? <Volume2 /> : <VolumeX />}
             </Button>
-            <Slider
-              aria-label="볼륨"
-              className="w-28"
-              value={[volume * 100]}
-              max={100}
-              step={1}
-              onValueChange={(v) => setVolume(first(v) / 100)}
-            />
+            <VolumeSlider className="w-28" />
             <Button
               variant="ghost"
               size="icon"

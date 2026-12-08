@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, useSyncExternalStore } from "react"
+import { useEffect } from "react"
 
+import { storedSetting } from "@/lib/stored-setting"
 import { THEME_COLORS, THEME_STORAGE_KEY } from "@/lib/theme-script"
 
 /** 화면 모드. 시스템 = 휴대폰·컴퓨터 설정을 따라가요 */
@@ -13,25 +14,9 @@ export const THEME_MODES = [
 
 export type ThemeMode = (typeof THEME_MODES)[number]["id"]
 
-const DEFAULT_MODE: ThemeMode = "system"
 const SYSTEM_DARK = "(prefers-color-scheme: dark)"
-const listeners = new Set<() => void>()
-/** 저장이 막힌 브라우저(시크릿 모드 등)에서는 이번 방문 동안만 기억해요 */
-let memory: ThemeMode | null = null
 
-function isMode(value: unknown): value is ThemeMode {
-  return THEME_MODES.some((m) => m.id === value)
-}
-
-function read(): ThemeMode {
-  try {
-    const saved = window.localStorage.getItem(THEME_STORAGE_KEY)
-    if (isMode(saved)) return saved
-  } catch {
-    // 아래에서 메모리 값을 써요
-  }
-  return memory ?? DEFAULT_MODE
-}
+const setting = storedSetting<ThemeMode>(THEME_STORAGE_KEY, "system", (raw) => THEME_MODES.find((m) => m.id === raw)?.id)
 
 /** 고른 모드를 화면에 반영해요: <html data-theme> + 브라우저 위쪽 막대 색 */
 function apply(mode: ThemeMode) {
@@ -43,35 +28,11 @@ function apply(mode: ThemeMode) {
   })
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-  // 다른 탭에서 바꿔도 따라 바뀌어요
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === THEME_STORAGE_KEY) {
-      apply(read())
-      listener()
-    }
-  }
-  window.addEventListener("storage", onStorage)
-  return () => {
-    listeners.delete(listener)
-    window.removeEventListener("storage", onStorage)
-  }
-}
+export const useThemeMode = setting.useValue
 
 export function setThemeMode(mode: ThemeMode) {
-  memory = mode
-  try {
-    window.localStorage.setItem(THEME_STORAGE_KEY, mode)
-  } catch {
-    // 메모리에만 남아요
-  }
+  setting.set(mode)
   apply(mode)
-  listeners.forEach((l) => l())
-}
-
-export function useThemeMode(): ThemeMode {
-  return useSyncExternalStore(subscribe, read, () => DEFAULT_MODE)
 }
 
 /**
@@ -82,7 +43,7 @@ export function ThemeWatcher() {
   const mode = useThemeMode()
   useEffect(() => {
     // 하이드레이션 첫 렌더에서는 mode 가 서버 기본값(system)이라, 저장된 값을 직접 읽어요
-    const current = read()
+    const current = setting.read()
     apply(current)
     if (current !== "system") return
     const media = window.matchMedia(SYSTEM_DARK)

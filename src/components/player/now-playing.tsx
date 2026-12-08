@@ -17,7 +17,6 @@ import {
 } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
-import { Slider } from "@/components/ui/slider"
 import { albumHref, artistHref, formatDuration, formatReleaseDate } from "@/lib/format"
 import type { Lyrics } from "@/lib/lyrics/format"
 import type { Track } from "@/lib/types"
@@ -32,12 +31,9 @@ import { LiveBadge } from "./live-badge"
 import { LyricsView } from "./lyrics-view"
 import { RepeatButton, ShuffleButton } from "./play-mode-buttons"
 import { usePlayer } from "./player-provider"
+import { SeekSlider, VolumeSlider } from "./sliders"
 import { useCoverColors } from "./use-cover-colors"
 import { type LyricsState, useLyrics } from "./use-lyrics"
-
-function first(value: number | readonly number[]): number {
-  return typeof value === "number" ? value : (value[0] ?? 0)
-}
 
 const MODE_ICONS: Record<NowPlayingMode, typeof Disc3> = {
   classic: LayoutPanelLeft,
@@ -315,7 +311,6 @@ function Controls({ compact = false }: { compact?: boolean }) {
     toggle,
     next,
     prev,
-    seek,
     setVolume,
   } = usePlayer()
   if (!current) return null
@@ -328,14 +323,7 @@ function Controls({ compact = false }: { compact?: boolean }) {
         <LiveBadge className="self-center" />
       ) : (
         <div>
-          <Slider
-            aria-label="재생 위치"
-            value={[position]}
-            max={duration || 1}
-            step={1}
-            onValueChange={(v) => seek(first(v))}
-            className={SLIDER_CLASS}
-          />
+          <SeekSlider className={SLIDER_CLASS} />
           <div className="mt-2 flex justify-between text-xs font-semibold text-muted-foreground tabular-nums">
             <span>{formatDuration(position)}</span>
             <span>-{formatDuration(remaining)}</span>
@@ -392,14 +380,7 @@ function Controls({ compact = false }: { compact?: boolean }) {
           >
             {volume > 0 ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
           </button>
-          <Slider
-            aria-label="볼륨"
-            value={[volume * 100]}
-            max={100}
-            step={1}
-            onValueChange={(v) => setVolume(first(v) / 100)}
-            className={SLIDER_CLASS}
-          />
+          <VolumeSlider className={SLIDER_CLASS} />
         </div>
       )}
     </div>

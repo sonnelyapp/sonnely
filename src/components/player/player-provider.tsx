@@ -11,7 +11,7 @@ import {
 } from "react"
 
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
-import { songToTrack } from "@/lib/apple/convert"
+import { songToTrack, stationAsTrack } from "@/lib/apple/convert"
 import {
   type MusicKitInstance,
   type MusicKitMediaItem,
@@ -20,7 +20,7 @@ import {
   setMusicVolume,
   toQueueItem,
 } from "@/lib/apple/musickit-client"
-import { isPlayable, type Track } from "@/lib/types"
+import { isPlayable, type Station, type Track } from "@/lib/types"
 import {
   DEFAULT_PLAY_MODES,
   loadPlayModes,
@@ -57,6 +57,10 @@ type PlayerContextValue = {
   dismissNotice: () => void
   /** 곡을 queue 순서대로 재생해요. 이미 재생 중인 곡이면 일시정지/재생을 전환해요 */
   play: (track: Track, queue?: Track[]) => void
+  /** 라디오를 틀고 있으면 그 스테이션. 곡을 틀면 비워요 */
+  station: Station | null
+  /** 라디오 스테이션을 틀어요. 이미 그 스테이션이면 일시정지/재생을 전환해요 */
+  playStation: (station: Station) => void
   toggle: () => void
   next: () => void
   prev: () => void
@@ -72,6 +76,7 @@ const NOTICES = {
   error: "Apple Music을 불러오지 못했어요. 새로고침해 주세요.",
   failed: "이 곡을 재생하지 못했어요.",
   unplayable: "이 곡은 한국 Apple Music에서 들을 수 없어요.",
+  radioSignIn: "라디오는 Apple Music을 연결하면 들을 수 있어요.",
 } as const
 
 const DEFAULT_VOLUME = 0.8
@@ -91,13 +96,19 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [volume, setVolumeState] = useState(DEFAULT_VOLUME)
   const [notice, setNotice] = useState<string | null>(null)
   const [modes, setModes] = useState<PlayModes>(DEFAULT_PLAY_MODES)
+  const [station, setStation] = useState<Station | null>(null)
+  /** MusicKit 이벤트에서 지금 스테이션을 읽으려고 같이 들고 있어요 */
+  const stationRef = useRef<Station | null>(null)
   /** 지금 재생 목록의 곡들 (MusicKit 아이디 → 화면용 곡). 커버·앨범 정보를 그대로 쓰려고 들고 있어요 */
   const knownRef = useRef(new Map<string, Track>())
 
   // MusicKit 상태 → 화면 상태
   useEffect(() => {
     if (!music) return
-    const toTrack = (item: MusicKitMediaItem) => knownRef.current.get(item.id) ?? songToTrack(item)
+    const toTrack = (item: MusicKitMediaItem): Track | null => {
+      if (item.type === "radioStation") return stationRef.current && stationAsTrack(stationRef.current)
+      return knownRef.current.get(item.id) ?? songToTrack(item)
+    }
     const syncItem = () => {
       const item = music.nowPlayingItem
       if (!item) return
@@ -171,6 +182,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       const playable = list.filter(isPlayable)
       // 목록에 같은 곡이 두 번 있어도 누른 그 자리부터 재생해요
       const index = Math.max(0, playable.indexOf(track))
+      stationRef.current = null
+      setStation(null)
       knownRef.current = new Map(playable.map((t) => [t.playParams.id, t]))
       setQueue(playable)
       setQueueIndex(index)
@@ -188,33 +201,69 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     [current, ready]
   )
 
+  const playStation = useCallback(
+    (target: Station) => {
+      const mk = ready()
+      if (!mk) return
+      if (station?.id === target.id && mk.nowPlayingItem) {
+        if (mk.isPlaying) mk.pause()
+        else void mk.play()
+        return
+      }
+      // 라디오는 미리듣기가 없어서 Apple ID를 연결해야 나와요
+      if (!mk.isAuthorized) {
+        setNotice(NOTICES.radioSignIn)
+        return
+      }
+      stationRef.current = target
+      knownRef.current = new Map()
+      setStation(target)
+      setQueue([])
+      setQueueIndex(-1)
+      // 첫 곡이 오기 전까지 스테이션을 보여줘요
+      setCurrent(stationAsTrack(target))
+      setPosition(0)
+      setDuration(0)
+      setNotice(null)
+      mk.setQueue({ station: target.id, startPlaying: true }).catch((error: unknown) => {
+        console.error(error)
+        setNotice(NOTICES.failed)
+      })
+    },
+    [station, ready]
+  )
+
   const toggle = useCallback(() => {
     if (!music?.nowPlayingItem) return
     if (music.isPlaying) music.pause()
     else void music.play()
   }, [music])
 
+  /** 생방송은 넘기거나 되감을 수 없어요 */
+  const live = station?.isLive === true
+
   const next = useCallback(() => {
+    if (live) return
     void music?.skipToNextItem()
-  }, [music])
+  }, [music, live])
 
   const prev = useCallback(() => {
-    if (!music) return
-    // 3초 이상 들었으면 처음으로, 아니면 이전 곡으로
-    if (music.currentPlaybackTime > 3 || music.queue.position <= 0) void music.seekToTime(0)
+    if (!music || live) return
+    // 3초 이상 들었으면 처음으로, 아니면 이전 곡으로. 라디오는 이전 곡이 없어요
+    if (station || music.currentPlaybackTime > 3 || music.queue.position <= 0) void music.seekToTime(0)
     else void music.skipToPreviousItem()
-  }, [music])
+  }, [music, live, station])
 
   const length = duration || current?.durationSec || 0
 
   const seek = useCallback(
     (sec: number) => {
-      if (!music?.nowPlayingItem) return
+      if (!music?.nowPlayingItem || live) return
       const clamped = Math.min(Math.max(sec, 0), length)
       setPosition(clamped)
       void music.seekToTime(clamped)
     },
-    [music, length]
+    [music, length, live]
   )
 
   const setVolume = useCallback(
@@ -269,9 +318,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     position,
     duration: length,
     // 전체 반복이면 마지막 곡 다음에 처음 곡이 와요
-    hasNext:
-      queueIndex >= 0 &&
-      (queueIndex < queue.length - 1 || (modes.repeat === "all" && queue.length > 1)),
+    hasNext: station
+      ? !live
+      : queueIndex >= 0 &&
+        (queueIndex < queue.length - 1 || (modes.repeat === "all" && queue.length > 1)),
     setPlaying: (playing) => {
       if (playing !== isPlaying) toggle()
     },
@@ -297,6 +347,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       notice,
       dismissNotice,
       play,
+      station,
+      playStation,
       toggle,
       next,
       prev,
@@ -318,6 +370,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       notice,
       dismissNotice,
       play,
+      station,
+      playStation,
       toggle,
       next,
       prev,

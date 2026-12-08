@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { REPEAT_LABEL } from "./play-modes"
 import { usePlayer } from "./player-provider"
 
-/** 켜져 있으면 진하게 + 아래 점. 꺼져 있으면 흐리게 */
+/** 켜져 있으면 진하게 + 아래 점. 꺼져 있으면 흐리게. 라디오는 순서를 라디오가 정해서 못 눌러요 */
 function ModeButton({
   on,
   label,
@@ -20,15 +20,17 @@ function ModeButton({
   className?: string
   children: React.ReactNode
 }) {
+  const radio = usePlayer().station !== null
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={radio}
       aria-label={label}
       aria-pressed={on}
       title={label}
       className={cn(
-        "relative grid place-items-center rounded-full transition-colors hover:bg-foreground/10",
+        "relative grid place-items-center rounded-full transition-colors hover:bg-foreground/10 disabled:pointer-events-none disabled:opacity-35",
         on ? "text-foreground" : "text-muted-foreground hover:text-foreground",
         className
       )}

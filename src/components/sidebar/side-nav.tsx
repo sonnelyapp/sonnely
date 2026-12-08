@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   MicVocal,
   Music2,
+  Radio,
   type LucideIcon,
 } from "lucide-react"
 
@@ -21,6 +22,7 @@ type Item = { label: string; href: string; icon: LucideIcon; match: (path: strin
 const MAIN: Item[] = [
   { label: "홈", href: "/", icon: House, match: (p) => p === "/" },
   { label: "신곡", href: "/new", icon: LayoutGrid, match: (p) => p === "/new" },
+  { label: "라디오", href: "/radio", icon: Radio, match: (p) => p === "/radio" },
   { label: "차트", href: "/chart", icon: ChartNoAxesColumn, match: (p) => p.startsWith("/chart") },
 ]
 

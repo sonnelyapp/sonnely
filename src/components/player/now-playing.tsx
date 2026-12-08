@@ -26,6 +26,7 @@ import {
   setNowPlayingMode,
   useNowPlayingMode,
 } from "./now-playing-mode"
+import { LiveBadge } from "./live-badge"
 import { RepeatButton, ShuffleButton } from "./play-mode-buttons"
 import { usePlayer } from "./player-provider"
 import { useCoverColors } from "./use-cover-colors"
@@ -262,35 +263,52 @@ const SLIDER_CLASS =
   "[&_[data-slot=slider-range]]:bg-foreground [&_[data-slot=slider-thumb]]:border-0 [&_[data-slot=slider-thumb]]:bg-foreground [&_[data-slot=slider-track]]:bg-foreground/15"
 
 function Controls({ compact = false }: { compact?: boolean }) {
-  const { current, isPlaying, position, duration, volume, toggle, next, prev, seek, setVolume } =
-    usePlayer()
+  const {
+    current,
+    station,
+    isPlaying,
+    position,
+    duration,
+    volume,
+    toggle,
+    next,
+    prev,
+    seek,
+    setVolume,
+  } = usePlayer()
   if (!current) return null
   const remaining = Math.max(0, duration - position)
+  const live = station?.isLive === true
 
   return (
     <div className={cn("flex flex-col", compact ? "gap-3" : "gap-4")}>
-      <div>
-        <Slider
-          aria-label="재생 위치"
-          value={[position]}
-          max={duration || 1}
-          step={1}
-          onValueChange={(v) => seek(first(v))}
-          className={SLIDER_CLASS}
-        />
-        <div className="mt-2 flex justify-between text-xs font-semibold text-muted-foreground tabular-nums">
-          <span>{formatDuration(position)}</span>
-          <span>-{formatDuration(remaining)}</span>
+      {live ? (
+        <LiveBadge className="self-center" />
+      ) : (
+        <div>
+          <Slider
+            aria-label="재생 위치"
+            value={[position]}
+            max={duration || 1}
+            step={1}
+            onValueChange={(v) => seek(first(v))}
+            className={SLIDER_CLASS}
+          />
+          <div className="mt-2 flex justify-between text-xs font-semibold text-muted-foreground tabular-nums">
+            <span>{formatDuration(position)}</span>
+            <span>-{formatDuration(remaining)}</span>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className={cn("flex items-center justify-between", compact ? "px-1" : "px-2")}>
         <ShuffleButton className="size-10" iconClassName="size-5" />
         <button
           type="button"
           onClick={prev}
+          disabled={live}
           aria-label="이전 곡"
-          className="grid size-12 place-items-center rounded-full hover:bg-foreground/10"
+          className="grid size-12 place-items-center rounded-full hover:bg-foreground/10 disabled:opacity-35"
         >
           <SkipBack className="size-6 fill-current" />
         </button>
@@ -312,8 +330,9 @@ function Controls({ compact = false }: { compact?: boolean }) {
         <button
           type="button"
           onClick={next}
+          disabled={live}
           aria-label="다음 곡"
-          className="grid size-12 place-items-center rounded-full hover:bg-foreground/10"
+          className="grid size-12 place-items-center rounded-full hover:bg-foreground/10 disabled:opacity-35"
         >
           <SkipForward className="size-6 fill-current" />
         </button>
@@ -392,7 +411,7 @@ function SidePanel({
 }
 
 function QueueList({ limit }: { limit?: number }) {
-  const { queue, queueIndex, repeat, jumpTo } = usePlayer()
+  const { queue, queueIndex, repeat, station, jumpTo } = usePlayer()
   // 재생 목록에서 몇 번째 자리인지도 같이 들고 다녀요 (같은 곡이 두 번 있을 수 있어요)
   const withIndex = queue.map((track, at) => ({ track, at }))
   // 전체 반복이면 마지막 곡 다음에 처음 곡들이 이어져요
@@ -404,8 +423,16 @@ function QueueList({ limit }: { limit?: number }) {
         : withIndex.slice(queueIndex + 1)
   const upcoming = limit ? following.slice(0, limit) : following
 
-  if (repeat === "one") {
+  if (repeat === "one" && !station) {
     return <p className="py-2 text-sm text-muted-foreground">지금 곡을 계속 반복하고 있어요.</p>
+  }
+
+  if (upcoming.length === 0 && station) {
+    return (
+      <p className="py-2 text-sm text-muted-foreground">
+        {station.isLive ? "생방송이라 다음 곡을 미리 볼 수 없어요." : "다음 곡은 라디오가 이어서 골라 줘요."}
+      </p>
+    )
   }
 
   if (upcoming.length === 0) {

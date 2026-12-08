@@ -7,6 +7,8 @@ import { CoverArt } from "@/components/cover-art"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import { formatDuration } from "@/lib/format"
+import { cn } from "@/lib/utils"
+import { LiveBadge } from "./live-badge"
 import { NowPlaying } from "./now-playing"
 import { RepeatButton, ShuffleButton } from "./play-mode-buttons"
 import { usePlayer } from "./player-provider"
@@ -17,8 +19,20 @@ function first(value: number | readonly number[]): number {
 
 /** 화면 하단에 고정된 플레이어. 곡을 처음 재생하면 아래에서 올라와요 */
 export function PlayerBar() {
-  const { current, isPlaying, position, duration, volume, toggle, next, prev, seek, setVolume } =
-    usePlayer()
+  const {
+    current,
+    station,
+    isPlaying,
+    position,
+    duration,
+    volume,
+    toggle,
+    next,
+    prev,
+    seek,
+    setVolume,
+  } = usePlayer()
+  const live = station?.isLive === true
   const [expanded, setExpanded] = useState(false)
   const close = useCallback(() => setExpanded(false), [])
 
@@ -61,7 +75,7 @@ export function PlayerBar() {
                 variant="ghost"
                 size="icon"
                 onClick={prev}
-                disabled={!current}
+                disabled={live}
                 aria-label="이전 곡"
                 className="hidden sm:inline-flex"
               >
@@ -71,7 +85,6 @@ export function PlayerBar() {
                 size="icon-lg"
                 className="rounded-full bg-foreground text-background hover:bg-foreground/85"
                 onClick={toggle}
-                disabled={!current}
                 aria-label={isPlaying ? "일시정지" : "재생"}
               >
                 {isPlaying ? (
@@ -84,7 +97,7 @@ export function PlayerBar() {
                 variant="ghost"
                 size="icon"
                 onClick={next}
-                disabled={!current}
+                disabled={live}
                 aria-label="다음 곡"
                 className="hidden sm:inline-flex"
               >
@@ -92,23 +105,26 @@ export function PlayerBar() {
               </Button>
               <RepeatButton className="ml-1 hidden size-8 md:grid" />
             </div>
-            <div className="hidden w-full items-center gap-2 md:flex">
-              <span className="w-10 text-right text-[11px] text-muted-foreground tabular-nums">
-                {formatDuration(position)}
-              </span>
-              <Slider
-                aria-label="재생 위치"
-                value={[position]}
-                max={duration || 1}
-                step={1}
-                disabled={!current}
-                onValueChange={(v) => seek(first(v))}
-              />
-              {/* 남은 시간 */}
-              <span className="w-10 text-[11px] text-muted-foreground tabular-nums">
-                -{formatDuration(Math.max(0, duration - position))}
-              </span>
-            </div>
+            {live ? (
+              <LiveBadge className="hidden md:inline-flex" />
+            ) : (
+              <div className="hidden w-full items-center gap-2 md:flex">
+                <span className="w-10 text-right text-[11px] text-muted-foreground tabular-nums">
+                  {formatDuration(position)}
+                </span>
+                <Slider
+                  aria-label="재생 위치"
+                  value={[position]}
+                  max={duration || 1}
+                  step={1}
+                  onValueChange={(v) => seek(first(v))}
+                />
+                {/* 남은 시간 */}
+                <span className="w-10 text-[11px] text-muted-foreground tabular-nums">
+                  -{formatDuration(Math.max(0, duration - position))}
+                </span>
+              </div>
+            )}
           </div>
 
           {/* 볼륨 */}
@@ -142,7 +158,7 @@ export function PlayerBar() {
         </div>
 
         {/* 모바일용 얇은 진행 바 */}
-        <div className="absolute inset-x-0 top-0 h-0.5 bg-muted md:hidden">
+        <div className={cn("absolute inset-x-0 top-0 h-0.5 bg-muted md:hidden", live && "hidden")}>
           <div
             className="h-full bg-primary"
             style={{ width: `${duration > 0 ? (position / duration) * 100 : 0}%` }}
@@ -174,3 +190,4 @@ function PlayerNotice() {
     </div>
   )
 }
+

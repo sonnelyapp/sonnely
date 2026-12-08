@@ -12,13 +12,16 @@ import type { Track } from "@/lib/types"
 /** 곡마다 한 번만 찾아요. 실패(네트워크 오류)는 기억하지 않아서 다음에 다시 찾아요 */
 const cache = new Map<string, Promise<FoundLyrics | null>>()
 
-/** 한국 스토어는 이름이 한국어라서, 못 찾으면 같은 곡의 영어 이름(아이유 → IU)으로도 찾아요 */
+/**
+ * 한국 스토어는 이름이 한국어라서, 못 찾으면 같은 곡의 영어 이름(아일릿 → ILLIT)으로도 찾아요.
+ * 한국 스토어에서 en-US는 무시되고 한국어 이름이 와요. en-GB로 물어야 영어 이름이 와요
+ */
 async function englishNames(music: MusicKitInstance | null, track: Track) {
   // 보관함에만 있는 곡(i.xxx)은 카탈로그에 없어요
   if (!music || track.id.startsWith("i.")) return null
   const res = await music.api.music<{ data?: { attributes?: { name?: string; artistName?: string } }[] }>(
     `/v1/catalog/${STOREFRONT}/songs/${encodeURIComponent(track.id)}`,
-    { l: "en-US" }
+    { l: "en-GB" }
   )
   const attrs = res.data.data?.[0]?.attributes
   return attrs?.name && attrs.artistName ? { title: attrs.name, artist: attrs.artistName } : null

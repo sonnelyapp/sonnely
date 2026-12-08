@@ -27,12 +27,20 @@ function send(music: MusicKitInstance, path: string, method: string, body?: unkn
   })
 }
 
-export function addToLibrary(music: MusicKitInstance, kind: LibraryKind, id: string) {
-  return send(music, `/v1/me/library?ids[${kind}]=${encodeURIComponent(id)}`, "POST")
+/**
+ * 이번에 담은 항목들. 담고 나서 몇 초 동안은 Apple이 "보관함에 없음"이라고 답해서,
+ * 그 사이 메뉴를 다시 열어도 "보관함에 있음"으로 보이게 기억해 둬요 (새로고침하면 비워져요)
+ */
+const justAdded = new Set<string>()
+
+export async function addToLibrary(music: MusicKitInstance, kind: LibraryKind, id: string) {
+  await send(music, `/v1/me/library?ids[${kind}]=${encodeURIComponent(id)}`, "POST")
+  justAdded.add(`${kind}:${id}`)
 }
 
 /** 카탈로그 항목이 이미 내 보관함에 있는지 */
 export async function isInLibrary(music: MusicKitInstance, kind: LibraryKind, id: string) {
+  if (justAdded.has(`${kind}:${id}`)) return true
   const { data } = await music.api.music<AmList<{ relationships?: { library?: { data: unknown[] } } }>>(
     `/v1/catalog/${STOREFRONT}/${kind}`,
     { ids: id, relate: "library", fields: "name" }

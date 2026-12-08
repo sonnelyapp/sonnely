@@ -392,11 +392,16 @@ function SidePanel({
 }
 
 function QueueList({ limit }: { limit?: number }) {
-  const { current, queue, repeat, jumpTo } = usePlayer()
-  const index = current ? queue.findIndex((t) => t.id === current.id) : -1
+  const { queue, queueIndex, repeat, jumpTo } = usePlayer()
+  // 재생 목록에서 몇 번째 자리인지도 같이 들고 다녀요 (같은 곡이 두 번 있을 수 있어요)
+  const withIndex = queue.map((track, at) => ({ track, at }))
   // 전체 반복이면 마지막 곡 다음에 처음 곡들이 이어져요
   const following =
-    index < 0 ? [] : repeat === "all" ? [...queue.slice(index + 1), ...queue.slice(0, index)] : queue.slice(index + 1)
+    queueIndex < 0
+      ? []
+      : repeat === "all"
+        ? [...withIndex.slice(queueIndex + 1), ...withIndex.slice(0, queueIndex)]
+        : withIndex.slice(queueIndex + 1)
   const upcoming = limit ? following.slice(0, limit) : following
 
   if (repeat === "one") {
@@ -415,11 +420,11 @@ function QueueList({ limit }: { limit?: number }) {
 
   return (
     <ol className="-mx-2 flex flex-col">
-      {upcoming.map((t) => (
-        <li key={t.id}>
+      {upcoming.map(({ track: t, at }) => (
+        <li key={at}>
           <button
             type="button"
-            onClick={() => jumpTo(t)}
+            onClick={() => jumpTo(at)}
             className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-foreground/8"
           >
             <CoverArt hue={t.coverHue} src={t.coverUrl} className="size-11" />

@@ -55,7 +55,8 @@ export function songToTrack(song: AmSong): Track | null {
     genre: a.genreNames?.find((g) => g !== "음악" && g !== "Music"),
     trackNumber: a.trackNumber,
     discNumber: a.discNumber,
-    playable: Boolean(a.playParams),
+    playParams: a.playParams,
+    previewUrl: a.previews?.[0]?.url,
   }
 }
 

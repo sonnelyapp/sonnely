@@ -10,7 +10,6 @@ export function PlaylistView({ playlist, curator }: { playlist: AmPlaylist; cura
   if (!a) return null
   const tracks = songsToTracks(playlist.relationships?.tracks?.data)
   const seconds = tracks.reduce((sum, t) => sum + t.durationSec, 0)
-  const source = { kind: "playlist" as const, id: playlist.id }
 
   return (
     <>
@@ -23,7 +22,6 @@ export function PlaylistView({ playlist, curator }: { playlist: AmPlaylist; cura
         coverUrl={artworkUrl(a.artwork?.url, 800) ?? tracks[0]?.coverUrl}
         coverHue={hueFromId(playlist.id)}
         tracks={tracks}
-        source={source}
       />
 
       {tracks.length === 0 ? (
@@ -31,7 +29,7 @@ export function PlaylistView({ playlist, curator }: { playlist: AmPlaylist; cura
       ) : (
         <ol className="flex flex-col">
           {tracks.map((t, i) => (
-            <TrackRow key={`${t.libraryId ?? t.id}-${i}`} track={t} queue={tracks} source={source} />
+            <TrackRow key={`${t.libraryId ?? t.id}-${i}`} track={t} queue={tracks} />
           ))}
         </ol>
       )}

@@ -14,7 +14,6 @@ export function AlbumView({ album, highlight }: { album: AmAlbum; highlight?: st
   const artistId = album.type === "albums" ? album.relationships?.artists?.data[0]?.id : undefined
   const discs = new Set(tracks.map((t) => t.discNumber ?? 1))
   const multiDisc = discs.size > 1
-  const source = { kind: "album" as const, id: album.id }
 
   return (
     <>
@@ -34,7 +33,6 @@ export function AlbumView({ album, highlight }: { album: AmAlbum; highlight?: st
         coverHue={hueFromId(album.id)}
         explicit={a.contentRating === "explicit"}
         tracks={tracks}
-        source={source}
       />
 
       <div className="flex flex-col gap-4">
@@ -49,7 +47,6 @@ export function AlbumView({ album, highlight }: { album: AmAlbum; highlight?: st
                     key={t.libraryId ?? t.id}
                     track={t}
                     queue={tracks}
-                    source={source}
                     number={t.trackNumber ?? i + 1}
                     showAlbum={false}
                     highlight={highlight !== undefined && highlight === t.id}

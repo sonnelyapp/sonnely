@@ -1,0 +1,209 @@
+"use client"
+
+import { useState, useSyncExternalStore } from "react"
+import { Popover } from "@base-ui/react/popover"
+import {
+  Check,
+  ChevronDown,
+  Disc3,
+  LayoutPanelLeft,
+  Maximize,
+  Minimize2,
+  MicVocal,
+  Minus,
+  PanelLeftOpen,
+  Plus,
+} from "lucide-react"
+
+import { cn } from "@/lib/utils"
+import { LYRICS_DELAY_STEP, nudgeLyricsDelay, setLyricsDelay, useLyricsDelay } from "./lyrics-delay"
+import { NOW_PLAYING_MODES, type NowPlayingMode, setNowPlayingMode } from "./now-playing-mode"
+
+const MODE_ICONS: Record<NowPlayingMode, typeof Disc3> = {
+  classic: LayoutPanelLeft,
+  immersive: Maximize,
+  vinyl: Disc3,
+  lyrics: MicVocal,
+}
+
+/** 재생 화면의 Esc 닫기가 메뉴 안에서 누른 Esc는 건너뛰게 붙이는 표시 */
+export const NOW_PLAYING_MENU_ATTR = "data-np-menu"
+
+const rowClass = cn(
+  "flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm outline-none select-none",
+  "hover:bg-foreground/10 focus-visible:bg-foreground/10",
+  "[&_svg]:size-[1.125rem] [&_svg]:shrink-0"
+)
+
+/**
+ * 재생 화면 왼쪽 위 메뉴 (Cider처럼 버튼 아래 떠 있는 카드).
+ * 화면 모드, 가사 싱크, 전체 화면, 닫기를 한곳에 모았어요.
+ */
+export function NowPlayingMenu({
+  mode,
+  syncedLyrics,
+  onClose,
+  className,
+}: {
+  mode: NowPlayingMode
+  /** 지금 곡에 시간이 맞춰진 가사가 있을 때만 싱크를 보여 줘요 */
+  syncedLyrics: boolean
+  onClose: () => void
+  className?: string
+}) {
+  const [open, setOpen] = useState(false)
+  const delay = useLyricsDelay()
+  const fullscreen = useFullscreen()
+
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger
+        aria-label="재생 화면 메뉴"
+        title="화면 모드 · 가사 싱크"
+        className={cn(
+          "grid size-10 place-items-center rounded-full outline-none hover:bg-foreground/10",
+          "focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:bg-foreground/15",
+          className
+        )}
+      >
+        <PanelLeftOpen className="size-5" />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner side="bottom" align="start" sideOffset={8} collisionPadding={12} className="z-[70]">
+          <Popover.Popup
+            {...{ [NOW_PLAYING_MENU_ATTR]: "" }}
+            aria-label="재생 화면 메뉴"
+            className={cn(
+              // 재생 화면은 늘 어두운 색이라, 바깥(body)에 붙는 메뉴도 같은 어두운 색을 써요
+              "np-dark w-64 rounded-2xl bg-popover/95 p-1.5 text-popover-foreground shadow-2xl ring-1 ring-foreground/10",
+              "outline-none backdrop-blur-xl",
+              "origin-(--transform-origin) transition-[scale,opacity] duration-150",
+              "data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0"
+            )}
+          >
+            <div role="radiogroup" aria-label="화면 모드">
+              {NOW_PLAYING_MODES.map((m) => {
+                const Icon = MODE_ICONS[m.id]
+                const active = mode === m.id
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setNowPlayingMode(m.id)}
+                    title={m.description}
+                    className={cn(rowClass, active ? "font-semibold" : "text-foreground/80")}
+                  >
+                    <Icon className={active ? "" : "text-muted-foreground"} />
+                    {m.label}
+                    {active && <Check className="ml-auto" />}
+                  </button>
+                )
+              })}
+            </div>
+
+            {syncedLyrics && (
+              <>
+                <Divider />
+                <DelayStepper delay={delay} />
+              </>
+            )}
+
+            <Divider />
+            {fullscreen.supported && (
+              <button type="button" onClick={fullscreen.toggle} className={rowClass}>
+                {fullscreen.active ? (
+                  <Minimize2 className="text-muted-foreground" />
+                ) : (
+                  <Maximize className="text-muted-foreground" />
+                )}
+                {fullscreen.active ? "전체 화면 끝내기" : "전체 화면"}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false)
+                onClose()
+              }}
+              className={rowClass}
+            >
+              <ChevronDown className="text-muted-foreground" />
+              재생 화면 닫기
+            </button>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  )
+}
+
+function Divider() {
+  return <div className="mx-2 my-1.5 h-px bg-foreground/10" aria-hidden />
+}
+
+/** 가사가 소리보다 빠르거나 늦을 때 0.1초씩 맞춰요. 기본값은 0초 */
+function DelayStepper({ delay }: { delay: number }) {
+  const value = `${delay > 0 ? "+" : ""}${delay.toFixed(1)}초`
+  const step = "grid size-8 place-items-center rounded-full hover:bg-foreground/15 [&_svg]:size-4"
+  return (
+    <div role="group" aria-label="가사 싱크" className="px-3 pt-1 pb-1.5">
+      <div className="flex h-7 items-center justify-between text-xs font-semibold text-muted-foreground">
+        가사 싱크
+        {delay !== 0 && (
+          <button
+            type="button"
+            onClick={() => setLyricsDelay(0)}
+            className="rounded-md px-1.5 py-0.5 hover:bg-foreground/10 hover:text-foreground"
+          >
+            0초로
+          </button>
+        )}
+      </div>
+      <div className="flex items-center justify-between rounded-full bg-foreground/10 p-0.5">
+        <button
+          type="button"
+          onClick={() => nudgeLyricsDelay(-LYRICS_DELAY_STEP)}
+          aria-label="가사 0.1초 빠르게"
+          title="가사가 소리보다 늦으면 눌러요"
+          className={step}
+        >
+          <Minus />
+        </button>
+        <span className="text-sm font-semibold tabular-nums" aria-live="polite">
+          {value}
+        </span>
+        <button
+          type="button"
+          onClick={() => nudgeLyricsDelay(LYRICS_DELAY_STEP)}
+          aria-label="가사 0.1초 느리게"
+          title="가사가 소리보다 빠르면 눌러요"
+          className={step}
+        >
+          <Plus />
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** 브라우저 전체 화면. 아이폰 사파리처럼 지원하지 않으면 메뉴에서 빼요 */
+function useFullscreen() {
+  const active = useSyncExternalStore(subscribeFullscreen, () => document.fullscreenElement !== null, () => false)
+  const supported = useSyncExternalStore(subscribeNothing, () => document.fullscreenEnabled, () => false)
+
+  const toggle = () => {
+    if (document.fullscreenElement) void document.exitFullscreen()
+    else void document.documentElement.requestFullscreen().catch(() => undefined)
+  }
+
+  return { supported, active, toggle }
+}
+
+function subscribeFullscreen(onChange: () => void) {
+  document.addEventListener("fullscreenchange", onChange)
+  return () => document.removeEventListener("fullscreenchange", onChange)
+}
+
+const subscribeNothing = () => () => {}

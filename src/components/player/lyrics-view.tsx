@@ -12,11 +12,10 @@ import {
   type RefObject,
   type UIEvent,
 } from "react"
-import { Minus, Plus } from "lucide-react"
 
 import { type Lyrics, type TimedWord, activeLineIndex, timeWords } from "@/lib/lyrics/format"
 import { cn } from "@/lib/utils"
-import { LYRICS_DELAY_STEP, nudgeLyricsDelay, setLyricsDelay, useLyricsDelay } from "./lyrics-delay"
+import { useLyricsDelay } from "./lyrics-delay"
 import { usePlayer } from "./player-provider"
 
 /** 손으로 스크롤하면 잠깐 동안은 자동 스크롤을 멈춰요 */
@@ -446,56 +445,6 @@ export function LyricsView({
           </p>
         </div>
       </div>
-      {synced && (
-        <DelayControl
-          delay={delay}
-          className={variant === "focus" ? "absolute top-0 right-4 md:right-8" : "absolute top-0 right-0"}
-        />
-      )}
-    </div>
-  )
-}
-
-/** 가사가 소리보다 빠르거나 늦을 때 0.1초씩 맞추는 버튼. 가운데 숫자를 누르면 원래대로 */
-function DelayControl({ delay, className }: { delay: number; className?: string }) {
-  const label = delay === 0 ? "싱크" : `${delay > 0 ? "+" : ""}${delay.toFixed(1)}초`
-  const button = "grid size-7 place-items-center rounded-full hover:bg-foreground/15 hover:text-foreground"
-  return (
-    <div
-      role="group"
-      aria-label="가사 싱크 조절"
-      className={cn(
-        "flex items-center rounded-full bg-black/30 p-0.5 text-xs font-semibold text-muted-foreground backdrop-blur-md",
-        className
-      )}
-    >
-      <button
-        type="button"
-        onClick={() => nudgeLyricsDelay(-LYRICS_DELAY_STEP)}
-        aria-label="가사 0.1초 빠르게"
-        title="가사가 소리보다 늦으면 눌러요"
-        className={button}
-      >
-        <Minus className="size-3.5" />
-      </button>
-      <button
-        type="button"
-        onClick={() => setLyricsDelay(0)}
-        disabled={delay === 0}
-        title={delay === 0 ? "가사가 소리와 안 맞으면 양옆 버튼으로 맞춰요" : "원래대로"}
-        className="min-w-12 px-1 tabular-nums hover:text-foreground disabled:hover:text-muted-foreground"
-      >
-        {label}
-      </button>
-      <button
-        type="button"
-        onClick={() => nudgeLyricsDelay(LYRICS_DELAY_STEP)}
-        aria-label="가사 0.1초 느리게"
-        title="가사가 소리보다 빠르면 눌러요"
-        className={button}
-      >
-        <Plus className="size-3.5" />
-      </button>
     </div>
   )
 }

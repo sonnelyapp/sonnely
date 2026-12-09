@@ -8,10 +8,10 @@ export const LEGAL = {
   operator: "Sonnely 운영자",
   /** 개인정보 보호책임자: 개인정보보호법상 이름(또는 담당 부서)과 연락처를 적어야 해요 */
   privacyOfficer: "최시훈",
-  /** 문의를 받을 이메일 (도메인을 산 뒤 전용 주소로, 예: help@sonnely.app) */
-  contactEmail: "[문의 이메일]",
+  /** 문의를 받을 이메일. Cloudflare 이메일 라우팅으로 운영자 메일함에 전달돼요 */
+  contactEmail: "help@sonnely.app",
   /** 시행일: 정식 공개(배포)하는 날 */
-  effectiveDate: "[시행일 (예: 2027년 1월 1일)]",
+  effectiveDate: "2026년 12월 9일",
 }
 
 /**

@@ -7,8 +7,8 @@
 const path = require("node:path")
 const { app, BrowserWindow, components, ipcMain, nativeTheme, shell } = require("electron")
 
-/** 띄울 주소. 개발 중에는 `pnpm dev` 로 켠 웹, 배포하면 SONNELY_URL 로 실제 주소를 넣어요 */
-const APP_URL = process.env.SONNELY_URL || "http://localhost:3000"
+/** 띄울 주소. 설치 파일로 깐 앱은 실제 사이트, `npm start` 개발 중에는 `pnpm dev` 로 켠 웹. SONNELY_URL 로 바꿀 수 있어요 */
+const APP_URL = process.env.SONNELY_URL || (app.isPackaged ? "https://sonnely.app" : "http://localhost:3000")
 const APP_ORIGIN = new URL(APP_URL).origin
 
 /** Apple ID 로그인 창은 앱 안 팝업으로 열어야 MusicKit 이 결과를 받아요 */

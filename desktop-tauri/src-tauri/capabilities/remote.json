@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "remote",
+  "description": "Sonnely 웹(sonnely.app, 개발 중 localhost:3000): 창 버튼·창 끌기만 써요. 다른 기능은 열지 않아요",
+  "windows": ["main"],
+  "remote": {
+    "urls": ["https://sonnely.app/*", "http://localhost:3000/*"]
+  },
+  "permissions": [
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-close",
+    "core:window:allow-is-maximized",
+    "core:window:allow-start-dragging"
+  ]
+}

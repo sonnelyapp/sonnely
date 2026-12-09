@@ -15,6 +15,9 @@
   - **웹**: Next.js 16.5 (App Router, `cacheComponents`), React 19, Tailwind 4, Base UI(shadcn), pnpm
   - **컴퓨터 앱**: `desktop/`, castlabs Electron(Widevine DRM). 웹 화면을 창으로 띄워요.
     - **2026-12-09 사용자 결정: 앱은 만들지 않고 반응형 웹만 해요.** 설치 파일·아이폰/안드로이드 앱·앱 전용 기능은 하지 않아요. `desktop/` 폴더는 지우지 않고 그대로 둬요.
+    - **같은 날 다시 결정: 컴퓨터 앱(Windows·macOS)을 배포해요.** 아이폰·안드로이드 앱은 여전히 안 해요.
+  - **컴퓨터 앱 (Tauri)**: `desktop-tauri/`. Electron 앱을 대신하려고 만들었어요 (2026-12-09 사용자 요청).
+    Windows WebView2에서 castlabs 서명 없이 전곡 재생을 확인했어요. macOS(WKWebView) 전곡 재생은 아직 확인 못 했어요. `desktop-tauri/README.md`를 보세요.
   - **음악**: Apple MusicKit JS v3(브라우저) + Apple Music API
 - 배포: 아직 안 했어요. **기능을 다 끝낸 뒤에만 배포해요.** 순서는 `docs/deploy.md`(Vercel)에 있어요.
 
@@ -67,6 +70,7 @@ pnpm dev          # http://localhost:3000
 | `src/components/sidebar/*` | 컴퓨터 화면 왼쪽 메뉴 (Apple Music 클래식 배치) |
 | `src/components/bottom-tabs*.tsx` | 휴대폰 아래 탭: 홈·신곡·라디오·검색·보관함 |
 | `desktop/` | Electron 앱 (`SONNELY_URL`로 띄울 주소, 기본 localhost:3000) |
+| `desktop-tauri/` | Tauri 앱 (`src-tauri/src/main.rs` 창·링크, `bridge.js` 창 버튼·끌기, `dist/index.html` 시작·오프라인 화면) |
 | `docs/` | `setup-apple-music.md`(키 만들기), `deploy.md`(배포) |
 
 ## 4. 꼭 알아야 할 함정
@@ -168,6 +172,7 @@ pnpm dev          # http://localhost:3000
 3. **배포 + 컴퓨터 앱 (2026-12-09 다시 하기로 함)**: 사용자가 `sonnely.app` 도메인을 Cloudflare에서 샀어요.
    - 서버는 Vercel(무료)에 올리고 `sonnely.app`을 연결해요. 컴퓨터 앱도 서버가 있어야 돼요 (.p8 키·보관함 중계가 서버에 있어서).
    - 설치 파일로 깐 앱(`app.isPackaged`)은 `https://sonnely.app`을 띄워요. Windows 설치 파일은 `desktop`에서 `npm run dist` (electron-builder NSIS, `afterSign`에서 VMP 서명). 묶은 앱에서 VMP Lab `PLATFORM_SOFTWARE_VERIFIED` 확인 (2026-12-09). 코드 서명 인증서는 없어서 SmartScreen 경고가 떠요. Mac은 Mac 컴퓨터(또는 GitHub Actions)가 있어야 해서 나중에.
+   - **Tauri로 옮기는 중 (2026-12-09)**: `desktop-tauri/`. 설치 파일 몇 MB, castlabs 계정·VMP 서명 필요 없음. GitHub Actions `컴퓨터 앱 빌드 (Tauri)`가 Windows exe·Mac universal dmg를 만들어요. Mac에서 전곡 재생이 확인되면 `desktop/`(Electron)을 지워요. 안 되면 Mac만 Electron으로 남겨요.
    - 유료 판매는 보류: Apple이 "Apple Music 이용에 돈을 받거나 간접적으로 돈 벌기"를 막아요 (포럼 답변). 사용자에게 설명했고, 돈은 나중에 아티스트 업로드 쪽에서 버는 안을 제안했어요.
 4. **Apple Music 다시 연결해서 확인**: Apple 로그인 페이지가 살아나면 사용자가 직접 연결하고, 전곡 재생·보관함·가사 싱크가 되는지 봐요.
    - 움직이는 커버도 로그인한 상태로 **보관함**과 **라디오**에서 튼 곡을 봐야 해요. 둘 다 로그인이 필요해서 AI 테스트 브라우저로는 못 봤어요 (앨범·차트·아티스트·플레이리스트·검색은 #76에서 확인).

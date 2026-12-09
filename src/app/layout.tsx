@@ -34,7 +34,7 @@ export const viewport: Viewport = {
 
 /**
  * 모든 화면이 함께 쓰는 바탕: 테마·글꼴·공유 미리보기 정보만 둬요.
- * 플레이어 화면(왼쪽 메뉴·재생 막대)은 (player)/layout.tsx, 소개 페이지는 (site)/layout.tsx 에 있어요.
+ * 플레이어 화면(왼쪽 메뉴·재생 막대)은 (player)/layout.tsx, 소개 페이지는 (site)/layout.tsx 와 src/components/landing 에 있어요.
  */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -6,23 +6,8 @@ const RELEASES = "https://github.com/siregon72/sonnely-releases/releases/latest/
 
 export type DesktopOs = "windows" | "mac"
 
-export const DESKTOP_DOWNLOADS: Record<
-  DesktopOs,
-  { name: string; href: string; size: string; detail: string; firstRun: string }
-> = {
-  windows: {
-    name: "Windows",
-    href: `${RELEASES}/Sonnely-Windows-Setup.exe`,
-    size: "2.2MB",
-    detail: "Windows 10·11",
-    firstRun: "처음 실행할 때 파란 경고 창이 뜨면 \"추가 정보\" → \"실행\"을 눌러 주세요.",
-  },
-  mac: {
-    name: "Mac",
-    href: `${RELEASES}/Sonnely-Mac.dmg`,
-    size: "3.7MB",
-    detail: "Apple Silicon·Intel 모두",
-    firstRun:
-      "처음 열 때 \"확인할 수 없다\"는 창이 뜨면 시스템 설정 → 개인정보 보호 및 보안 → \"그래도 열기\"를 눌러 주세요.",
-  },
+/** 이름·주소·크기. 설명 문구는 말마다 달라서 src/components/landing/copy.ts 에 있어요 */
+export const DESKTOP_DOWNLOADS: Record<DesktopOs, { name: string; href: string; size: string }> = {
+  windows: { name: "Windows", href: `${RELEASES}/Sonnely-Windows-Setup.exe`, size: "2.1MB" },
+  mac: { name: "Mac", href: `${RELEASES}/Sonnely-Mac.dmg`, size: "5.2MB" },
 }

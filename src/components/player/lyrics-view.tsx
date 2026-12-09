@@ -182,6 +182,16 @@ const INTRO_HIDE_SEC = 2.2
  * Apple Music 가사 느낌: 지금 줄은 밝고 크고, 아래 줄은 작고 옅으며 멀수록 살짝 흐려요.
  * focus(가사 모드)는 한 줄씩 더 강하게 강조해요.
  */
+/**
+ * 지금 줄이 커져도 칸 밖으로 잘리지 않게, 줄 너비를 (칸 너비 ÷ 커지는 배율)까지만 써요.
+ * 배율은 lineMotion의 지금 줄 배율과 같아야 해요. panel도 반주 직전엔 1.38배라 같이 맞춰요.
+ */
+const LINE_MAX_WIDTH = {
+  focus: "max-w-[min(calc(100%/1.5),36rem)]",
+  side: "max-w-[calc(100%/1.38)]",
+  panel: "max-w-[calc(100%/1.38)]",
+} as const
+
 function lineMotion(role: LineRole, distance: number, big: boolean, focus = false): CSSProperties {
   if (role === "plain") return {}
   if (role === "active") {
@@ -383,8 +393,9 @@ export function LyricsView({
               }
 
               const cls = cn(
-                "np-lyric-line block max-w-[min(100%,36rem)] tracking-tight break-keep will-change-transform",
-                focus ? "origin-center text-center" : "origin-left text-left max-w-full",
+                "np-lyric-line block tracking-tight break-keep will-change-transform",
+                LINE_MAX_WIDTH[variant],
+                focus ? "origin-center text-center" : "origin-left text-left",
                 "motion-reduce:transition-none motion-reduce:!translate-y-0 motion-reduce:!scale-100",
                 on ? "font-extrabold" : "font-bold",
                 line.background ? BACKGROUND_SIZE[variant] : LINE_SIZE[variant],

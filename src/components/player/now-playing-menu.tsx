@@ -5,6 +5,7 @@ import { Popover } from "@base-ui/react/popover"
 import {
   Check,
   ChevronDown,
+  Clapperboard,
   Disc3,
   LayoutPanelLeft,
   Maximize,
@@ -17,6 +18,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { LYRICS_DELAY_STEP, nudgeLyricsDelay, setLyricsDelay, useLyricsDelay } from "./lyrics-delay"
+import { setMotionArtworkEnabled, useMotionArtworkEnabled } from "./motion-artwork"
 import { NOW_PLAYING_MODES, type NowPlayingMode, setNowPlayingMode } from "./now-playing-mode"
 
 const MODE_ICONS: Record<NowPlayingMode, typeof Disc3> = {
@@ -111,6 +113,7 @@ export function NowPlayingMenu({
             )}
 
             <Divider />
+            <MotionArtworkToggle />
             {fullscreen.supported && (
               <button type="button" onClick={fullscreen.toggle} className={rowClass}>
                 {fullscreen.active ? (
@@ -136,6 +139,38 @@ export function NowPlayingMenu({
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
+  )
+}
+
+/** 앨범에 움직이는 커버가 있으면 그림 대신 영상으로 보여 줘요 (Cider의 애니메이션 아트워크) */
+function MotionArtworkToggle() {
+  const on = useMotionArtworkEnabled()
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => setMotionArtworkEnabled(!on)}
+      title="움직이는 커버가 있는 앨범은 영상으로 보여 줘요"
+      className={rowClass}
+    >
+      <Clapperboard className="text-muted-foreground" />
+      움직이는 커버
+      <span
+        aria-hidden
+        className={cn(
+          "ml-auto flex h-5 w-9 items-center rounded-full p-0.5 transition-colors",
+          on ? "bg-foreground" : "bg-foreground/20"
+        )}
+      >
+        <span
+          className={cn(
+            "size-4 rounded-full bg-background shadow transition-transform",
+            on ? "translate-x-4" : "translate-x-0"
+          )}
+        />
+      </span>
+    </button>
   )
 }
 

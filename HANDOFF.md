@@ -51,6 +51,7 @@ pnpm dev          # http://localhost:3000
 | `src/components/player/player-provider.tsx` | 재생 큐, 라디오 스테이션 재생, 다음에/나중에 재생, 다음 곡 빼기·순서 바꾸기, `notify()` (재생 막대 위 한 줄 알림) |
 | `src/components/player/now-playing.tsx` | 재생 화면. 모드 4개: 기본·몰입(커버가 오른쪽으로 스며들고 가사·유리 카드가 위에 뜸, 중간 경계선 없음)·바이닐·가사 |
 | `src/components/player/now-playing-menu.tsx` | 재생 화면 왼쪽 위 메뉴 (#73, Cider처럼 버튼 아래 뜨는 카드): 화면 모드, 가사 싱크 −/+, 전체 화면, 닫기 |
+| `src/components/player/motion-artwork.tsx`, `src/app/api/apple-music/motion-artwork/[albumId]` | 움직이는 앨범 커버(#75). 메뉴에서 켜면 재생 화면 커버(기본·몰입·가사 없음 화면)가 영상으로 바뀌어요. 기본은 꺼짐 |
 | `src/components/player/keyboard-shortcuts.tsx` | 어느 화면에서든 되는 키보드 단축키 (#70). 설정 화면 안내(`ShortcutsSetting`)도 여기 있어요 |
 | `src/components/search-box.tsx`, `src/lib/apple/search-suggestions.ts`, `src/lib/recent-searches.ts` | 검색창 자동 완성 (#71): 최근 검색어(기기 저장 8개), Apple 추천 검색어, 바로가기 |
 | `src/lib/lyrics/*`, `src/components/player/use-lyrics.ts`, `lyrics-view.tsx` | 가사 찾기(LRCLIB)·표시. 재생 화면 가사 탭과 '가사' 모드 |
@@ -77,6 +78,8 @@ pnpm dev          # http://localhost:3000
   - **보관함·추천 등 `/v1/me` 읽기**는 공식 MusicKit `/v1/me`가 500일 때가 있어서, Cider처럼 `amp-api.music.apple.com` + 웹 플레이어 토큰(AMPWebPlay)으로 서버 프록시해요 (`/api/apple-music/me/...`). MusicKit configure(`/api/apple-music/token`)는 **공식 `.p8` 키**를 유지해요. CDN MusicKit에 AMPWebPlay를 넣으면 `isAuthorized`만 되고 `musicUserToken`이 비는 경우가 있어요.
   - 보관함 목록은 **첫 페이지(25)를 바로 그리고** 나머지는 100개씩 이어 붙어요. 메모리 캐시(`me-cache.ts`)·연결 직후 예열·같은 key 요청 합치기·90초 신선 캐시 생략으로 탭 이동이 가벼워요. 긴 곡 목록은 DOM도 80개씩 나눠 그려요.
   - 예열은 첫 페이지만 받고 끝나요(`completeOnFinish: false`). 예열 중에 보관함을 열면 그 요청에 합류하는데, 예전에는 거기서 끝나 **25개에서 멈췄어요.** 이제 합류한 요청이 예열뿐이면 끝난 뒤 이어서 전부 받아요 (#69, `Inflight.partial`).
+  - **움직이는 커버(`editorialVideo`)도 공식 키로는 안 와요** (Midnights·차트 앨범 40개 모두 빈 값). 그래서 같은 웹 플레이어 토큰으로 서버에서 `amp-api …/v1/catalog/kr/albums/{id}?extend=editorialVideo`를 물어보고, 영상 주소만 내려 줘요 (로그인 정보는 안 보내요, 서버 메모리에 하루 캐시). 2026-12-09 한국 앨범 차트 30개 중 5개에 있었어요.
+  - 영상은 HLS(m3u8)예요. **크롬은 `canPlayType`이 "maybe"인데 실제로는 오류 4로 못 틀어서** hls.js(MSE)를 먼저 쓰고, MSE가 없는 아이폰 사파리만 기본 재생기로 틀어요.
   - amp가 `50001 Service failure: Cloud Library`를 주면 Apple 쪽 클라우드 보관함 장애예요. 그때는 연결·재생만 유지하고, 보관함 목록은 재시도 UI로 남겨요.
 - 보관함에 담은 직후 몇 초 동안은 `relate=library`가 "없음"으로 와요. `library.ts`의 `justAdded`가 이걸 메워요.
 - **좋아요를 누르면 그 곡이 보관함에도 들어가요.** 좋아요를 취소해도 보관함에서 빠지지 않아요.
@@ -137,7 +140,7 @@ pnpm dev          # http://localhost:3000
 - 연결 안 했을 때 미리듣기 재생 수정(#55), 미리듣기 끝나면 다음 곡(#56), 없는 페이지 탭 제목(#57)
 - Grok 점검 PR: 차트·검색 아티스트 링크(#59), 빈 검색 화면 제목(#60), E 배지 접근성(#61)
 - amp 보관함 프록시(#63), 보관함 점진 로딩·캐시(#64), 가사 스크롤·반주·가운데 정렬·재생 startWith 아이디 수정(#65). 수면/프리즘/성좌 모드 시안은 만들었다가 **전부 삭제**(#66 닫음)
-- 보관함 25개 멈춤 수정(#69), 키보드 단축키(#70), 검색어 자동 완성(#71), 가사 방향키·양옆 잘림 수정(#72), 재생 화면 왼쪽 위 메뉴(#73)
+- 보관함 25개 멈춤 수정(#69), 키보드 단축키(#70), 검색어 자동 완성(#71), 가사 방향키·양옆 잘림 수정(#72), 재생 화면 왼쪽 위 메뉴(#73), 움직이는 커버(#75)
 
 ## 7. 다음 할 일 (사용자가 정한 순서)
 

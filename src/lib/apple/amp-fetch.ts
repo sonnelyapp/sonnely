@@ -46,3 +46,26 @@ export async function fetchAmpMe(
     cache: "no-store",
   })
 }
+
+/**
+ * 앨범의 움직이는 커버(editorialVideo)는 공식 MusicKit 키로는 안 와요.
+ * 웹 플레이어 토큰으로 카탈로그 앨범을 물어봐요. 로그인 정보는 보내지 않아요.
+ */
+export async function fetchAmpAlbumVideo(albumId: string): Promise<Response> {
+  if (!/^\d+$/.test(albumId)) throw new Error("invalid album id")
+  const token = await getWebPlayerDeveloperToken()
+  const url = new URL(`/v1/catalog/kr/albums/${albumId}`, AMP_API)
+  url.searchParams.set("extend", "editorialVideo")
+  url.searchParams.set("fields[albums]", "editorialVideo,name")
+  return fetch(url, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Origin: "https://music.apple.com",
+      Referer: "https://music.apple.com/",
+      Accept: "application/json",
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    },
+    cache: "no-store",
+  })
+}

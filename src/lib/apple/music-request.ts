@@ -12,7 +12,7 @@ function errorText(error: unknown): string {
 }
 
 /** Apple 쪽 일시 장애. 잠깐 기다렸다 다시 부르면 될 때가 있어요 */
-export function isTransientAppleError(error: unknown): boolean {
+function isTransientAppleError(error: unknown): boolean {
   const name = errorName(error)
   if (name === "SERVER_ERROR" || name === "SERVICE_UNAVAILABLE" || name === "NETWORK_ERROR") return true
   return /\b(500|502|503|504)\b/.test(errorText(error))

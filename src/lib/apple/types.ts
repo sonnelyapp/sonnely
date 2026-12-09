@@ -21,7 +21,7 @@ export type AmPlayParams = {
   globalId?: string
 }
 
-export type AmNotes = { short?: string; standard?: string }
+type AmNotes = { short?: string; standard?: string }
 
 type Rel<T> = { data: T[]; next?: string }
 
@@ -115,7 +115,7 @@ export type AmArtist = {
   relationships?: { catalog?: Rel<AmArtist> }
 }
 
-export type AmChart<T> = { chart: string; name: string; data: T[] }
+type AmChart<T> = { chart: string; name: string; data: T[] }
 
 export type AmChartsResponse = {
   results: {

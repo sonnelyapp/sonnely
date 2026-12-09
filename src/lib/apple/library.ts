@@ -11,7 +11,7 @@ import { STOREFRONT } from "./storefront"
 import type { AmList, AmPlaylist } from "./types"
 
 /** 보관함에 담을 수 있는 카탈로그 항목 */
-export type LibraryKind = "songs" | "albums" | "playlists"
+type LibraryKind = "songs" | "albums" | "playlists"
 
 type SongRef = { id: string; type: "songs" | "library-songs" }
 

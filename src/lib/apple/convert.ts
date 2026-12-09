@@ -65,7 +65,7 @@ export function songsToTracks(songs: AmSong[] | undefined): Track[] {
   return (songs ?? []).flatMap((s) => songToTrack(s) ?? [])
 }
 
-export function albumToCollection(album: AmAlbum): Collection | null {
+function albumToCollection(album: AmAlbum): Collection | null {
   const a = album.attributes
   if (!a) return null
   return {
@@ -83,7 +83,7 @@ export function albumToCollection(album: AmAlbum): Collection | null {
   }
 }
 
-export function playlistToCollection(playlist: AmPlaylist, fallbackCurator = ""): Collection | null {
+function playlistToCollection(playlist: AmPlaylist, fallbackCurator = ""): Collection | null {
   const a = playlist.attributes
   if (!a) return null
   return {

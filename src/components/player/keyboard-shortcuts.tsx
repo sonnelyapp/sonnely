@@ -9,7 +9,7 @@ const SEEK_STEP_SEC = 10
 const VOLUME_STEP = 0.1
 
 /** 설정 화면에 보여 주는 단축키 목록 */
-export const SHORTCUTS: { keys: string[]; label: string }[] = [
+const SHORTCUTS: { keys: string[]; label: string }[] = [
   { keys: ["Space"], label: "재생 / 일시정지" },
   { keys: ["←", "→"], label: "10초 뒤로 / 앞으로" },
   { keys: ["Shift", "←", "→"], label: "이전 곡 / 다음 곡" },

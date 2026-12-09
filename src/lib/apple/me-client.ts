@@ -1,7 +1,7 @@
 import type { MusicKitInstance } from "./musickit-client"
 
 /** MusicKit MKError와 비슷한 이름으로, useAppleLoader가 auth/server를 가리게 해요 */
-export class MeApiError extends Error {
+class MeApiError extends Error {
   readonly status: number
   readonly isMKError = true
 

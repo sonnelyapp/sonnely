@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 export const LOGO_BARS = "M10 19v10M17 13v22M24 8v32M31 15v18M38 18v12"
 export const LOGO_STROKE = 4.5
 
-export function LogoMark({ className }: { className?: string }) {
+function LogoMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 48 48" className={cn("size-8", className)} aria-hidden>
       <path

@@ -52,7 +52,7 @@ function toCss(r: number, g: number, b: number, minL = 0.38, maxL = 0.66): strin
   return `hsl(${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(lightness * 100)}%)`
 }
 
-export function colorsFromPixels(data: Uint8ClampedArray): CoverColors | null {
+function colorsFromPixels(data: Uint8ClampedArray): CoverColors | null {
   const buckets: Bucket[] = Array.from({ length: HUE_BUCKETS }, () => ({ weight: 0, r: 0, g: 0, b: 0 }))
   let sumR = 0
   let sumG = 0

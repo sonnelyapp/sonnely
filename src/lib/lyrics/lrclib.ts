@@ -11,7 +11,7 @@ const API = "https://lrclib.net/api/search"
 /** 길이가 이보다 많이 다르면 다른 녹음(라이브·리믹스 등)이라 가사 시간이 안 맞아요 */
 const MAX_DURATION_DIFF_SEC = 3
 
-export type LyricsQuery = {
+type LyricsQuery = {
   title: string
   artist: string
   durationSec: number

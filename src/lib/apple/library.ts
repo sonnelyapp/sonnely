@@ -5,6 +5,7 @@
  */
 
 import type { Track } from "@/lib/types"
+import { fetchMeJson } from "./me-client"
 import type { MusicKitInstance } from "./musickit-client"
 import { STOREFRONT } from "./storefront"
 import type { AmList, AmPlaylist } from "./types"
@@ -77,7 +78,7 @@ export function setLoved(music: MusicKitInstance, track: Track, loved: boolean) 
 
 /** 곡을 넣을 수 있는 내 플레이리스트 (남이 만든 걸 담아 둔 건 빼요) */
 export async function getEditablePlaylists(music: MusicKitInstance) {
-  const { data } = await music.api.music<AmList<AmPlaylist>>("/v1/me/library/playlists", {
+  const data = await fetchMeJson<AmList<AmPlaylist>>(music, "/v1/me/library/playlists", {
     limit: 100,
   })
   return data.data.flatMap((p) =>

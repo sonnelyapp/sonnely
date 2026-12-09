@@ -48,6 +48,8 @@ type SetQueueOptions =
 
 export type MusicKitInstance = {
   isAuthorized: boolean
+  /** authorize() 뒤에 생기는 사용자 토큰. 보관함 amp 프록시에 넣어요 */
+  musicUserToken?: string
   /** 켜면 전체 곡 대신 30초 미리듣기만 틀어요 */
   previewOnly: boolean
   isPlaying: boolean

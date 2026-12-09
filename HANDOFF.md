@@ -70,7 +70,8 @@ pnpm dev          # http://localhost:3000
 - **보관함에서 지우기는 불가능해요.**
   - 곡·플레이리스트에 `DELETE`를 보내면 Apple이 CORS 없이 막아요.
   - 사용자는 music.apple.com이나 아이폰 음악 앱에서 직접 지워야 해요.
-  - Apple 웹 플레이어 전용 비공개 API는 쓰지 않기로 했어요.
+  - **보관함·추천 등 `/v1/me` 읽기**는 공식 MusicKit `/v1/me`가 500일 때가 있어서, Cider처럼 `amp-api.music.apple.com` + 웹 플레이어 토큰(AMPWebPlay)으로 서버 프록시해요 (`/api/apple-music/me/...`). MusicKit configure(`/api/apple-music/token`)는 **공식 `.p8` 키**를 유지해요. CDN MusicKit에 AMPWebPlay를 넣으면 `isAuthorized`만 되고 `musicUserToken`이 비는 경우가 있어요.
+  - amp가 `50001 Service failure: Cloud Library`를 주면 Apple 쪽 클라우드 보관함 장애예요. 그때는 연결·재생만 유지하고, 보관함 목록은 재시도 UI로 남겨요.
 - 보관함에 담은 직후 몇 초 동안은 `relate=library`가 "없음"으로 와요. `library.ts`의 `justAdded`가 이걸 메워요.
 - **좋아요를 누르면 그 곡이 보관함에도 들어가요.** 좋아요를 취소해도 보관함에서 빠지지 않아요.
 - **가사는 Apple에서 못 받아요.** `/songs/{id}/lyrics`는 외부 앱 토큰이면 400이에요. 그래서 공개 가사 모음 LRCLIB(키 없음, 브라우저에서 바로 호출)에서 곡 이름·아티스트·길이(±3초)로 찾고, 못 찾으면 Apple에서 영어 이름(아일릿 → ILLIT)을 받아 다시 찾고, 마지막엔 제목+가수 자유 검색을 해요. **영어 이름은 `l=en-GB`로 물어야 해요** (한국 스토어는 `en-US`를 무시하고 한국어 이름을 줘요). LRCLIB은 요청이 몰리면 429를 줘서 `Retry-After`만큼 기다렸다 다시 해요. 2026-12-09 기준 한국 인기곡 100곡 중 97곡을 찾아요.
@@ -88,7 +89,7 @@ pnpm dev          # http://localhost:3000
 - 미리듣기는 30초가 끝나도 MusicKit이 다음 곡으로 안 넘어가요. `player-provider.tsx`의 `onPreviewEnded`가 반복 설정에 맞춰 직접 다음 곡을 틀어요 (#56).
 - 다음에/나중에 재생은 공개 API `playNext`/`playLater`를 써요. 다음 곡 빼기·순서 바꾸기는 문서에 없는 `queue.splice`를 써요 (`queue.remove`는 deprecated). 라디오를 듣는 중에는 다음 곡을 정할 수 없어요.
 - 다음 곡 목록의 순서 바꾸기는 HTML5 드래그 앤 드롭이에요. 자동화 도구의 마우스 끌기로는 안 움직여서, 테스트할 때는 `DragEvent`를 직접 보내야 해요.
-- 2026-12-09에 연결된 상태에서 `/me`가 403을 주며 "Account error"가 났고, Apple 로그인 페이지(activate.apple.com)도 Bad Gateway였어요. Apple 쪽 문제로 보여요. 다시 연결해서 전곡 재생이 되는지 아직 확인 못 했어요.
+- 공식 MusicKit 키로 `/v1/me/library`가 500이어도 전곡 재생은 되는 경우가 있어요 (2026-12-09). 그때 보관함 목록은 amp 프록시로 읽어요.
 - MusicKit `currentPlaybackTime`은 정수 초예요. 가사 화면은 MusicKit의 오디오 요소(`#apple-music-player`)의 `currentTime`을 0.1초마다 읽어요.
 
 **UI**

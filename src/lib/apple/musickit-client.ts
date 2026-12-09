@@ -45,6 +45,8 @@ type SetQueueOptions =
 
 export type MusicKitInstance = {
   isAuthorized: boolean
+  /** 켜면 전체 곡 대신 30초 미리듣기만 틀어요 */
+  previewOnly: boolean
   isPlaying: boolean
   volume: number
   /** 0 끄기, 1 곡 섞기 */
@@ -167,7 +169,15 @@ export function loadMusicKit(): Promise<MusicKitInstance> {
       app: { name: "Sonnely", build: "1.0.0" },
       storefrontId: STOREFRONT,
     })
-    return MusicKit.getInstance()
+    const music = MusicKit.getInstance()
+    // 로그인 전에는 미리듣기만 틀어요. 안 그러면 MusicKit이 로그인 안 한 사람의 지역을 미국으로 보고,
+    // 위에서 정한 한국 스토어와 다르다며 재생을 막아요 (CONTENT_EQUIVALENT)
+    const syncPreviewOnly = () => {
+      music.previewOnly = !music.isAuthorized
+    }
+    syncPreviewOnly()
+    music.addEventListener("authorizationStatusDidChange", syncPreviewOnly)
+    return music
   })().catch((error: unknown) => {
     pending = null
     throw error

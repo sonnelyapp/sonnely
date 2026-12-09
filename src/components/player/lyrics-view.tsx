@@ -135,9 +135,9 @@ function useActiveLineScroll(
 
 /** 기본(비활성) 크기. 지금 줄은 lineMotion scale로 키워요 */
 const LINE_SIZE = {
-  panel: "text-[1.55rem] leading-[1.25] md:text-[1.75rem]",
-  side: "text-[1.65rem] leading-[1.2] md:text-[1.9rem] lg:text-[2.35rem] lg:leading-[1.15]",
-  focus: "text-[1.85rem] leading-[1.2] md:text-[2.6rem] md:leading-[1.12] lg:text-[3rem]",
+  panel: "text-[1.4rem] leading-[1.25] md:text-[1.6rem]",
+  side: "text-[1.45rem] leading-[1.2] md:text-[1.7rem] lg:text-[2.05rem] lg:leading-[1.15]",
+  focus: "text-[1.65rem] leading-[1.2] md:text-[2.25rem] md:leading-[1.12] lg:text-[2.6rem]",
 }
 const BACKGROUND_SIZE = {
   panel: "text-sm leading-snug font-bold md:text-base",
@@ -174,8 +174,8 @@ const INTRO_HIDE_SEC = 2.2
 function lineMotion(role: LineRole, distance: number, big: boolean): CSSProperties {
   if (role === "plain") return {}
   if (role === "active") {
-    // 레퍼런스처럼 지금 줄이 비활성 대비 확실히 크게
-    const scale = big ? 1.55 : 1.35
+    // 비활성보다 조금 크게. 과하면 화면을 잡아먹어요
+    const scale = big ? 1.28 : 1.16
     return {
       opacity: 1,
       transform: `translate3d(0, 0, 0) scale(${scale})`,

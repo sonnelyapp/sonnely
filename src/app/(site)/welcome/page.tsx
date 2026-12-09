@@ -61,11 +61,7 @@ export default function WelcomePage() {
         <HeroActions />
       </section>
 
-      <section aria-label="재생 화면 미리보기" className="mx-auto max-w-5xl px-5">
-        <NowPlayingPreview />
-      </section>
-
-      <section className="mx-auto max-w-5xl px-5 py-24">
+      <section className="mx-auto max-w-5xl border-t px-5 py-24">
         <h2 className="mb-10 text-center text-3xl font-extrabold tracking-tight">듣는 순간을 더 크게</h2>
         <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(({ icon: Icon, title, text }) => (
@@ -109,37 +105,5 @@ export default function WelcomePage() {
         </div>
       </section>
     </>
-  )
-}
-
-/** 몰입 모드를 닮은 그림 (스크린샷 대신, 가사는 지어낸 문장이에요) */
-function NowPlayingPreview() {
-  const lines = ["창가에 내려앉은 오후의 빛", "천천히 번지는 멜로디 위로", "오늘도 너를 다시 들어", "끝나지 않을 것처럼"]
-  const current = 2
-
-  return (
-    <div className="overflow-hidden rounded-[2rem] border bg-neutral-950 p-6 text-white shadow-2xl shadow-black/10 md:p-12">
-      <div className="grid items-center gap-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-14">
-        <div className="mx-auto w-full max-w-xs md:max-w-none">
-          <div className="grid aspect-square place-items-center rounded-2xl bg-gradient-to-br from-neutral-700 to-neutral-900 shadow-xl">
-            <Equalizer className="scale-150 text-white/85" />
-          </div>
-          <div className="mt-5">
-            <p className="font-bold">오후의 멜로디</p>
-            <p className="text-sm text-white/55">Sonnely</p>
-          </div>
-          <div className="mt-4 h-1 rounded-full bg-white/15">
-            <div className="h-full w-2/5 rounded-full bg-white/80" />
-          </div>
-        </div>
-        <div className="flex flex-col gap-4 text-left text-2xl leading-snug font-extrabold md:text-3xl">
-          {lines.map((line, i) => (
-            <p key={line} className={i === current ? "text-white" : "text-white/25"}>
-              {line}
-            </p>
-          ))}
-        </div>
-      </div>
-    </div>
   )
 }

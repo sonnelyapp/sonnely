@@ -29,6 +29,7 @@ import { LyricsView } from "./lyrics-view"
 import { MotionArtwork } from "./motion-artwork"
 import { RepeatButton, ShuffleButton } from "./play-mode-buttons"
 import { usePlayer } from "./player-provider"
+import { Shelf } from "./shelf"
 import { SeekSlider, VolumeSlider } from "./sliders"
 import { useCoverColors } from "./use-cover-colors"
 import { type LyricsState, useLyrics } from "./use-lyrics"
@@ -100,6 +101,7 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
         {mode === "immersive" && <ImmersiveLayout track={current} lyrics={lyrics} onNavigate={onClose} />}
         {mode === "vinyl" && <VinylLayout track={current} playing={isPlaying} onNavigate={onClose} />}
         {mode === "lyrics" && <LyricsLayout track={current} lyrics={lyrics} onNavigate={onClose} />}
+        {mode === "shelf" && <ShelfLayout track={current} onNavigate={onClose} />}
       </div>
     </div>
   )
@@ -247,6 +249,21 @@ function VinylLayout({
         </div>
       </div>
     </div>
+  )
+}
+
+/** 진열대: 재생 목록 커버를 옆으로 넘겨 곡을 골라요. 아래 제목은 지금 보고 있는 커버의 곡이에요 */
+function ShelfLayout({ track, onNavigate }: { track: Track; onNavigate: () => void }) {
+  return (
+    <Shelf
+      track={track}
+      renderInfo={(focused) => (
+        <div className="flex w-full max-w-sm flex-col gap-5 px-6 text-center">
+          <TrackInfo track={focused} onNavigate={onNavigate} />
+          <Controls />
+        </div>
+      )}
+    />
   )
 }
 

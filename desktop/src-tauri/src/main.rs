@@ -13,7 +13,7 @@ use tauri::{AppHandle, Manager, Theme, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 
 /// 띄울 주소. 배포용은 실제 사이트, `npm run dev`(개발용 빌드)는 `pnpm dev`로 켠 웹. SONNELY_URL로 바꿀 수 있어요
-const DEFAULT_URL: &str = if cfg!(debug_assertions) { "http://localhost:3000" } else { "https://sonnely.app" };
+const DEFAULT_URL: &str = if cfg!(debug_assertions) { "http://localhost:3000" } else { "https://app.sonnely.app" };
 
 /// Apple ID 로그인 창은 앱 안 팝업으로 열어야 MusicKit이 결과를 받아요
 const AUTH_DOMAINS: [&str; 2] = ["apple.com", "icloud.com"];

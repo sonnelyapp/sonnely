@@ -27,6 +27,12 @@ export async function GET(
   try {
     const upstream = await fetchAmpMe(path, musicUserToken, new URL(request.url).searchParams)
     const body = await upstream.text()
+    if (!upstream.ok) {
+      console.error(
+        `[amp-me] ${upstream.status} ${path}?${new URL(request.url).searchParams}`,
+        body.slice(0, 500)
+      )
+    }
     return new Response(body, {
       status: upstream.status,
       headers: {

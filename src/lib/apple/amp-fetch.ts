@@ -34,6 +34,8 @@ export async function fetchAmpMe(
     headers: {
       Authorization: `Bearer ${token}`,
       "Music-User-Token": musicUserToken,
+      // 웹 플레이어도 쿠키로 같은 값을 보내요
+      Cookie: `media-user-token=${musicUserToken}`,
       Origin: "https://music.apple.com",
       Referer: "https://music.apple.com/",
       Accept: "application/json",

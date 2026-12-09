@@ -4,10 +4,11 @@ import type { Metadata } from "next"
 import { CatalogUnavailable } from "@/components/apple/catalog-unavailable"
 import { ArtistCard, CollectionCard } from "@/components/collection/collection-card"
 import { ShelfSection } from "@/components/collection/shelf-section"
-import { SEARCH_MAX_LENGTH, SearchBox } from "@/components/search-box"
+import { SearchBox } from "@/components/search-box"
 import { TrackRow } from "@/components/track/track-row"
 import { searchCatalog } from "@/lib/apple/catalog"
 import { artistToSummary, songsToTracks, toCollections } from "@/lib/apple/convert"
+import { SEARCH_MAX_LENGTH } from "@/lib/search"
 
 export const metadata: Metadata = { title: "검색" }
 

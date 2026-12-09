@@ -22,7 +22,7 @@ export function SiteSidebar() {
         </Link>
       </div>
       <div className="px-3 pb-3">
-        <SearchBox placeholder="검색" inputClassName="h-9 rounded-lg" />
+        <SearchBox placeholder="검색" inputClassName="h-9 rounded-lg" panelClassName="w-80" />
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-3 [scrollbar-width:thin]">
         <Suspense fallback={<SideNavView />}>

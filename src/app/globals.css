@@ -244,7 +244,7 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
     text-shadow 0.55s ease;
 }
 .np-lyric-active {
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 .np-lyric-next {
   transition-delay: 0.04s;

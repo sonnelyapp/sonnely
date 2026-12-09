@@ -58,7 +58,8 @@ export function useAppleLoader<T>(
         if (alive) setResult({ key, attempt, state: { status: "done", data } })
       })
       .catch((error: unknown) => {
-        console.error(error)
+        // Next 개발 오버레이가 console.error를 잡아 전체 화면으로 띄워서 warn만 써요
+        console.warn(error)
         if (!alive) return
         if (isAppleAuthError(error)) {
           setResult({ key, attempt, state: { status: "auth-expired" } })

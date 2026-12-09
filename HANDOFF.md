@@ -70,8 +70,8 @@ pnpm dev          # http://localhost:3000
 - **보관함에서 지우기는 불가능해요.**
   - 곡·플레이리스트에 `DELETE`를 보내면 Apple이 CORS 없이 막아요.
   - 사용자는 music.apple.com이나 아이폰 음악 앱에서 직접 지워야 해요.
-  - **보관함·추천 등 `/v1/me` 읽기**는 공식 `.p8` 키가 500을 주는 경우가 있어서, Cider처럼 `amp-api.music.apple.com` + `music.apple.com` 웹 플레이어 토큰(AMPWebPlay)으로 서버 프록시해요 (`/api/apple-music/me/...`).
-  - **MusicKit configure도 AMPWebPlay를 써요** (`/api/apple-music/token`). 공식 키로 받은 `Music-User-Token`은 웹 플레이어 토큰과 짝이 안 맞아 amp 보관함이 또 500이 나요. 서버 카탈로그(`catalog.ts`)만 공식 `.p8` 키를 유지해요. 토큰 소스를 바꾼 뒤에는 **연결 끊기 → 다시 연결**이 필요해요.
+  - **보관함·추천 등 `/v1/me` 읽기**는 공식 MusicKit `/v1/me`가 500일 때가 있어서, Cider처럼 `amp-api.music.apple.com` + 웹 플레이어 토큰(AMPWebPlay)으로 서버 프록시해요 (`/api/apple-music/me/...`). MusicKit configure(`/api/apple-music/token`)는 **공식 `.p8` 키**를 유지해요. CDN MusicKit에 AMPWebPlay를 넣으면 `isAuthorized`만 되고 `musicUserToken`이 비는 경우가 있어요.
+  - amp가 `50001 Service failure: Cloud Library`를 주면 Apple 쪽 클라우드 보관함 장애예요. 그때는 연결·재생만 유지하고, 보관함 목록은 재시도 UI로 남겨요.
 - 보관함에 담은 직후 몇 초 동안은 `relate=library`가 "없음"으로 와요. `library.ts`의 `justAdded`가 이걸 메워요.
 - **좋아요를 누르면 그 곡이 보관함에도 들어가요.** 좋아요를 취소해도 보관함에서 빠지지 않아요.
 - **가사는 Apple에서 못 받아요.** `/songs/{id}/lyrics`는 외부 앱 토큰이면 400이에요. 그래서 공개 가사 모음 LRCLIB(키 없음, 브라우저에서 바로 호출)에서 곡 이름·아티스트·길이(±3초)로 찾고, 못 찾으면 Apple에서 영어 이름(아일릿 → ILLIT)을 받아 다시 찾고, 마지막엔 제목+가수 자유 검색을 해요. **영어 이름은 `l=en-GB`로 물어야 해요** (한국 스토어는 `en-US`를 무시하고 한국어 이름을 줘요). LRCLIB은 요청이 몰리면 429를 줘서 `Retry-After`만큼 기다렸다 다시 해요. 2026-12-09 기준 한국 인기곡 100곡 중 97곡을 찾아요.

@@ -3,6 +3,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
 
 import {
+  clearRememberedMusicUserToken,
+  rememberMusicUserToken,
+  resolveMusicUserToken,
+} from "@/lib/apple/me-client"
+import {
   AppleMusicUnavailableError,
   loadMusicKit,
   type MusicKitInstance,
@@ -36,9 +41,18 @@ const AppleMusicContext = createContext<AppleMusicValue | null>(null)
 
 /** 예전에 저장된 토큰이 깨져 있으면 연결을 풀어요. Apple 일시 장애(500)면 연결은 유지해요 */
 async function dropBrokenAuth(music: MusicKitInstance): Promise<boolean> {
-  if (!music.isAuthorized) return false
+  if (!music.isAuthorized) {
+    clearRememberedMusicUserToken()
+    return false
+  }
+  try {
+    rememberMusicUserToken(await resolveMusicUserToken(music))
+  } catch {
+    // isAuthorized인데 토큰이 없으면 아래에서 auth로 나와요
+  }
   const access = await probeLibraryAccess(music)
-  if (access !== "auth") return music.isAuthorized
+  if (access !== "auth") return true
+  clearRememberedMusicUserToken()
   await music.unauthorize()
   return false
 }
@@ -84,25 +98,38 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
   const connect = useCallback(async () => {
     if (!music) return
     try {
-      await music.authorize()
+      rememberMusicUserToken(await music.authorize())
     } catch {
       // 창을 닫았거나 거절했어요. 연결 안 된 상태 그대로예요
     }
-    if (music.isAuthorized) {
-      const access = await probeLibraryAccess(music)
-      if (access === "auth") {
-        await music.unauthorize()
-        setAuthorized(false)
-        return
-      }
+    if (!music.isAuthorized) {
+      clearRememberedMusicUserToken()
+      setAuthorized(false)
+      return
     }
-    setAuthorized(music.isAuthorized)
-    if (music.isAuthorized) libraryChanged()
+    try {
+      rememberMusicUserToken(await resolveMusicUserToken(music))
+    } catch {
+      clearRememberedMusicUserToken()
+      setAuthorized(false)
+      return
+    }
+    const access = await probeLibraryAccess(music)
+    if (access === "auth") {
+      clearRememberedMusicUserToken()
+      await music.unauthorize()
+      setAuthorized(false)
+      return
+    }
+    // Apple Cloud Library 500이어도 연결·재생은 유지해요
+    setAuthorized(true)
+    libraryChanged()
   }, [music, libraryChanged])
 
   const reconnect = useCallback(async () => {
     if (!music) return
     music.stop()
+    clearRememberedMusicUserToken()
     try {
       await music.unauthorize()
     } catch {
@@ -115,6 +142,7 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
   const disconnect = useCallback(async () => {
     if (!music) return
     music.stop()
+    clearRememberedMusicUserToken()
     await music.unauthorize()
     setAuthorized(false)
   }, [music])

@@ -50,6 +50,43 @@ export function SettingsRow({
   )
 }
 
+/** 오른쪽에 켜기/끄기 스위치가 붙은 설정 한 줄 */
+export function SettingsSwitchRow({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string
+  checked: boolean
+  onChange: (next: boolean) => void
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className="flex min-h-13 w-full items-center px-4 text-left text-[15px] transition-colors hover:bg-muted/60"
+    >
+      {label}
+      <span
+        aria-hidden
+        className={cn(
+          "ml-auto flex h-[1.625rem] w-[2.875rem] shrink-0 items-center rounded-full p-0.5 transition-colors",
+          checked ? "bg-foreground" : "bg-foreground/20"
+        )}
+      >
+        <span
+          className={cn(
+            "size-[1.375rem] rounded-full bg-background shadow transition-transform",
+            checked ? "translate-x-5" : "translate-x-0"
+          )}
+        />
+      </span>
+    </button>
+  )
+}
+
 /**
  * 설정에서 뜨는 선택창. 휴대폰은 아래에서 올라오고, 넓은 화면은 가운데에 떠요.
  * 열 때는 ref.current.showModal(). Esc나 바깥(어두운 부분)을 누르면 닫혀요.

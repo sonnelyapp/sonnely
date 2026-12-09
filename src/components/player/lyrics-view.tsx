@@ -109,8 +109,8 @@ function useActiveLineScroll(
     if (!el) return
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    // Apple Music처럼 지금 줄을 오른쪽 패널 위쪽~중앙에 두고 크게 보이게
-    const target = Math.max(0, el.offsetTop - box.clientHeight * 0.28)
+    // 지금 줄이 세로 가운데 오도록 (줄 높이의 절반을 빼서 줄 중심 기준)
+    const target = Math.max(0, el.offsetTop + el.offsetHeight / 2 - box.clientHeight * 0.5)
     if (reduce) {
       box.scrollTop = target
       return
@@ -262,8 +262,8 @@ export function LyricsView({
         onTouchMove={pauseAutoScroll}
         className={cn(
           "min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]",
-          // 위아래 가장자리만 부드럽게 가려요
-          "[mask-image:linear-gradient(180deg,transparent 0%,#000_10%,#000_78%,transparent_100%)]"
+          // 위아래 대칭으로 가장자리만 부드럽게 가려요
+          "[mask-image:linear-gradient(180deg,transparent 0%,#000_12%,#000_88%,transparent_100%)]"
         )}
       >
         <div
@@ -271,7 +271,8 @@ export function LyricsView({
             "flex flex-col items-start",
             // scale로 커지는 지금 줄이 겹치지 않게 간격 확보
             big ? "gap-7 md:gap-10" : "gap-4",
-            synced ? (big ? "pt-[22vh] pb-[58vh]" : "pt-[24%] pb-[68%]") : "py-6"
+            // 위아래 여백을 맞춰 지금 줄이 화면 한가운데에 올 수 있게
+            synced ? (big ? "py-[42vh]" : "py-[46%]") : "py-6"
           )}
         >
           {preview && lyrics.synced && (

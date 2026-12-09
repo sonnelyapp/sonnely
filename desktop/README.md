@@ -41,7 +41,7 @@ npm run dev        # 개발용: pnpm dev 로 켠 http://localhost:3000 을 띄�
 npm run build:win  # Windows 설치 파일: src-tauri/target/release/bundle/nsis/Sonnely_<버전>_x64-setup.exe
 ```
 
-- 띄울 주소는 `SONNELY_URL` 환경 변수로 바꿀 수 있어요. 배포용 빌드는 `https://sonnely.app`이에요.
+- 띄울 주소는 `SONNELY_URL` 환경 변수로 바꿀 수 있어요. 배포용 빌드는 플레이어 주소 `https://app.sonnely.app`이에요 (`sonnely.app`은 소개·다운로드 페이지).
 - macOS dmg는 Mac에서 `npm run build:mac`, 또는 GitHub Actions(`.github/workflows/desktop.yml`)가 만들어요.
   **Actions → 컴퓨터 앱 빌드 → Run workflow**, 결과는 Artifacts `sonnely-windows`·`sonnely-mac`. Mac은 Apple Silicon·Intel 겸용이에요.
 

@@ -13,12 +13,15 @@
   - GitHub 저장소는 `siregon72/sonnely`예요 (예전 이름 `loop-web`, 2026-12-09에 바꿈). 로컬 폴더 `loop-music`은 예전 이름 그대로예요.
 - 구성
   - **웹**: Next.js 16.5 (App Router, `cacheComponents`), React 19, Tailwind 4, Base UI(shadcn), pnpm
-  - **컴퓨터 앱**: `desktop/`, Tauri 2. 웹 화면(sonnely.app)을 창으로 띄워요. Windows는 WebView2, macOS는 WKWebView.
+  - **컴퓨터 앱**: `desktop/`, Tauri 2. 웹 플레이어(app.sonnely.app)를 창으로 띄워요. Windows는 WebView2, macOS는 WKWebView.
     - 2026-12-09: 처음엔 "웹만" 하기로 했다가 같은 날 컴퓨터 앱(Windows·macOS)을 배포하기로 바꿨어요. 아이폰·안드로이드 앱은 안 해요.
     - 2026-12-09: castlabs Electron → Tauri로 바꾸고 Electron·castlabs 관련은 모두 지웠어요 (사용자 요청, PR #90).
       Windows·macOS 둘 다 서명 없이 전곡 재생 확인 (Mac은 사용자 친구 Mac에서). `desktop/README.md`를 보세요.
   - **음악**: Apple MusicKit JS v3(브라우저) + Apple Music API
-- 배포: 아직 안 했어요. **기능을 다 끝낸 뒤에만 배포해요.** 순서는 `docs/deploy.md`(Vercel)에 있어요.
+- 배포: Vercel. 주소가 둘이에요 (2026-12-09, 사용자 결정). 순서는 `docs/deploy.md`에 있어요.
+  - `sonnely.app`: 소개·다운로드 페이지 (`src/app/(site)/welcome`). 다른 경로는 `app.sonnely.app`의 같은 경로로 보내요.
+  - `app.sonnely.app`: 웹 플레이어. 컴퓨터 앱도 이 주소를 띄워요.
+  - 둘 다 같은 Vercel 프로젝트이고, 주소에 따라 나누는 건 `src/proxy.ts`예요. localhost·미리보기 주소는 늘 플레이어이고 소개 페이지는 `/welcome`에서 봐요.
 
 ## 2. 켜는 법
 
@@ -39,7 +42,10 @@ pnpm dev          # http://localhost:3000
 
 | 위치 | 하는 일 |
 |---|---|
-| `src/app/*` | 화면. 홈 `/`, 신곡 `/new`, 라디오 `/radio`, 차트 `/chart`, 검색, 앨범·아티스트·플레이리스트, 보관함 `/library`, 설정, 약관 |
+| `src/app/(player)/*` | 플레이어 화면. 홈 `/`, 신곡 `/new`, 라디오 `/radio`, 차트 `/chart`, 검색, 앨범·아티스트·플레이리스트, 보관함 `/library`, 설정, 약관. 틀(왼쪽 메뉴·재생 막대·MusicKit)은 `(player)/layout.tsx`, 없는 주소는 `[...missing]`이 틀 안 404로 보여요 |
+| `src/app/(site)/*`, `src/components/landing/*` | 소개·다운로드 페이지 (`/welcome`, 운영에서는 `sonnely.app` 첫 화면). 쓰는 기기(Windows·Mac·휴대폰)에 맞는 버튼을 크게 보여 줘요 |
+| `src/proxy.ts`, `src/lib/site.ts` | 주소 나누기 (`LANDING_HOST`, `APP_ORIGIN`, `appHref`) |
+| `src/lib/downloads.ts` | 설치 파일 링크: 공개 저장소 `siregon72/sonnely-releases`의 최신 Release (코드 저장소는 비공개라서) |
 | `src/app/api/apple-music/token` | 개발자 토큰(JWT)을 만들어 브라우저 MusicKit에 줘요 |
 | `src/lib/apple/token.ts` | 서버 전용 JWT 생성 |
 | `src/lib/apple/catalog.ts` | 서버에서 카탈로그(차트·신곡·라디오 등) 불러오기. `"use cache"` + `cacheLife("hours")` |
@@ -169,7 +175,7 @@ pnpm dev          # http://localhost:3000
 3. **배포 + 컴퓨터 앱 (2026-12-09 다시 하기로 함)**: 사용자가 `sonnely.app` 도메인을 Cloudflare에서 샀어요.
    - 서버는 Vercel(무료)에 올리고 `sonnely.app`을 연결해요. 컴퓨터 앱도 서버가 있어야 돼요 (.p8 키·보관함 중계가 서버에 있어서).
    - 설치 파일: GitHub Actions `컴퓨터 앱 빌드`(`.github/workflows/desktop.yml`)가 Windows exe(약 1.5MB)·Mac universal dmg를 만들어요. Secrets 필요 없어요.
-     배포용 앱은 `https://sonnely.app`을 띄워요. 코드 서명 인증서가 없어서 Windows SmartScreen 경고, macOS "그래도 열기"가 필요해요.
+     배포용 앱은 `https://app.sonnely.app`을 띄워요. 코드 서명 인증서가 없어서 Windows SmartScreen 경고, macOS "그래도 열기"가 필요해요.
      Mac 전곡 재생은 확인했어요 (2026-12-09). 남은 것: Mac 화면(신호등 버튼 위치, 창 끌기) 확인, 설치 파일 배포 경로(GitHub Releases 등), 코드 서명.
    - 유료 판매는 보류: Apple이 "Apple Music 이용에 돈을 받거나 간접적으로 돈 벌기"를 막아요 (포럼 답변). 사용자에게 설명했고, 돈은 나중에 아티스트 업로드 쪽에서 버는 안을 제안했어요.
 4. **Apple Music 다시 연결해서 확인**: Apple 로그인 페이지가 살아나면 사용자가 직접 연결하고, 전곡 재생·보관함·가사 싱크가 되는지 봐요.

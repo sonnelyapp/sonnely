@@ -1,0 +1,34 @@
+import { AppleMusicProvider } from "@/components/apple/apple-music-provider"
+import { ConnectionLostNotice } from "@/components/apple/connection-lost-notice"
+import { BottomTabs } from "@/components/bottom-tabs"
+import { KeyboardShortcuts } from "@/components/player/keyboard-shortcuts"
+import { PlayerBar } from "@/components/player/player-bar"
+import { PlayerProvider } from "@/components/player/player-provider"
+import { SleepTimer } from "@/components/player/sleep-timer"
+import { SiteFooter } from "@/components/site-footer"
+import { SiteHeader } from "@/components/site-header"
+import { SiteSidebar } from "@/components/sidebar/site-sidebar"
+
+/** 플레이어 화면 틀 (app.sonnely.app): Apple Music 연결 + 왼쪽 메뉴 + 재생 막대 */
+export default function PlayerLayout({ children }: LayoutProps<"/">) {
+  return (
+    <AppleMusicProvider>
+      <PlayerProvider>
+        {/* 컴퓨터 화면: 왼쪽 메뉴 + 오른쪽 본문. 휴대폰: 본문만 (메뉴는 아래 탭) */}
+        <div className="flex flex-1">
+          <SiteSidebar />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <SiteHeader />
+            <main className="flex-1">{children}</main>
+            <SiteFooter />
+          </div>
+        </div>
+        <PlayerBar />
+        <KeyboardShortcuts />
+        <SleepTimer />
+        <ConnectionLostNotice />
+        <BottomTabs />
+      </PlayerProvider>
+    </AppleMusicProvider>
+  )
+}

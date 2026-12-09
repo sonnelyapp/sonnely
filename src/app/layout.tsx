@@ -2,16 +2,6 @@ import type { Metadata, Viewport } from "next"
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css"
 import "./globals.css"
 
-import { AppleMusicProvider } from "@/components/apple/apple-music-provider"
-import { ConnectionLostNotice } from "@/components/apple/connection-lost-notice"
-import { BottomTabs } from "@/components/bottom-tabs"
-import { KeyboardShortcuts } from "@/components/player/keyboard-shortcuts"
-import { PlayerBar } from "@/components/player/player-bar"
-import { PlayerProvider } from "@/components/player/player-provider"
-import { SleepTimer } from "@/components/player/sleep-timer"
-import { SiteFooter } from "@/components/site-footer"
-import { SiteHeader } from "@/components/site-header"
-import { SiteSidebar } from "@/components/sidebar/site-sidebar"
 import { ThemeWatcher } from "@/components/theme/theme-mode"
 import { siteUrl } from "@/lib/site"
 import { THEME_COLORS, THEME_SCRIPT } from "@/lib/theme-script"
@@ -42,6 +32,10 @@ export const viewport: Viewport = {
   ],
 }
 
+/**
+ * 모든 화면이 함께 쓰는 바탕: 테마·글꼴·공유 미리보기 정보만 둬요.
+ * 플레이어 화면(왼쪽 메뉴·재생 막대)은 (player)/layout.tsx, 소개 페이지는 (site)/layout.tsx 에 있어요.
+ */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     // data-theme 은 아래 스크립트가 첫 화면 전에 붙여서, 서버 HTML과 달라도 괜찮아요
@@ -51,24 +45,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col">
         <ThemeWatcher />
-        <AppleMusicProvider>
-          <PlayerProvider>
-            {/* 컴퓨터 화면: 왼쪽 메뉴 + 오른쪽 본문. 휴대폰: 본문만 (메뉴는 아래 탭) */}
-            <div className="flex flex-1">
-              <SiteSidebar />
-              <div className="flex min-w-0 flex-1 flex-col">
-                <SiteHeader />
-                <main className="flex-1">{children}</main>
-                <SiteFooter />
-              </div>
-            </div>
-            <PlayerBar />
-            <KeyboardShortcuts />
-            <SleepTimer />
-            <ConnectionLostNotice />
-            <BottomTabs />
-          </PlayerProvider>
-        </AppleMusicProvider>
+        {children}
       </body>
     </html>
   )

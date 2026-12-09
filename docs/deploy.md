@@ -51,3 +51,14 @@ Sonnely를 인터넷에 공개하는 순서예요. 처음에는 Vercel이 무료
 - **Vercel Hobby(무료)는 비상업용**이에요. 광고나 결제 등으로 돈을 벌기 시작하면 Pro(월 $20)로 바꿔야 해요.
 - `main`에 머지할 때마다 Vercel이 자동으로 다시 배포해요. PR을 열면 미리보기 주소도 따로 만들어줘요.
 - Apple Music 개발자 토큰은 30일마다 서버가 알아서 새로 만들어요. Apple Developer Program 회원 자격(1년)이 끝나면 키도 멈춰요.
+
+## 4. 주소 두 개 (sonnely.app · app.sonnely.app)
+
+2026-12-09부터 `sonnely.app`은 소개·다운로드 페이지, `app.sonnely.app`은 플레이어예요. 같은 Vercel 프로젝트에 두 주소를 다 붙여요.
+
+1. Vercel 프로젝트 → **Settings → Domains → Add** → `app.sonnely.app`. Vercel이 알려 주는 CNAME 값을 받아요.
+2. Cloudflare → `sonnely.app` → **DNS → Add record**: 종류 `CNAME`, 이름 `app`, 값은 1의 CNAME, 프록시는 **DNS only(회색 구름)**.
+3. Vercel Domains 화면에 `app.sonnely.app`이 "Valid Configuration"이 되면 끝이에요.
+4. **이 주소가 열리는 걸 확인한 뒤에** 주소 나누기 PR을 머지해요. 머지하면 `sonnely.app`의 예전 링크가 `app.sonnely.app`으로 넘어가요.
+
+나누는 코드는 `src/proxy.ts`예요. Apple Music 연결은 주소마다 따로라서, 웹 사용자는 `app.sonnely.app`에서 한 번 다시 연결해야 해요.

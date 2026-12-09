@@ -235,23 +235,46 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
   mask-image: radial-gradient(circle, transparent 0 30%, #000 31%);
 }
 
+/* 가사 줄: 역할이 바뀔 때 이전 줄이 위로 밀려 올라가는 느낌이 나도록 */
+.np-lyric-line {
+  transition:
+    opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.78s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    text-shadow 0.55s ease;
+}
+.np-lyric-active {
+  letter-spacing: -0.01em;
+  text-shadow: 0 0 28px color-mix(in oklch, var(--foreground) 22%, transparent);
+}
+.np-lyric-next {
+  transition-delay: 0.04s;
+}
+
 /* 가사: 지금 줄의 단어는 부른 만큼 왼쪽부터 하얗게 차올라요 (--lp = 부른 만큼, 경계는 부드럽게) */
 .np-word {
   --lp: -12%;
   display: inline-block;
   background: linear-gradient(
     90deg,
-    var(--foreground) calc(var(--lp) - 12%),
-    color-mix(in oklch, var(--foreground) 30%, transparent) calc(var(--lp) + 12%)
+    var(--foreground) calc(var(--lp) - 14%),
+    color-mix(in oklch, var(--foreground) 78%, transparent) calc(var(--lp) - 2%),
+    color-mix(in oklch, var(--foreground) 28%, transparent) calc(var(--lp) + 14%)
   );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.45s ease;
 }
-/* 부르기 시작한 단어는 살짝 떠올라요 */
-.np-word[data-sung] {
-  transform: translateY(-0.03em);
+/* 지금 부르는 단어는 살짝 떠오르고, 부른 단어는 자리에 남아요 */
+.np-word[data-singing] {
+  transform: translateY(-0.045em) scale(1.015);
+  filter: drop-shadow(0 0 10px color-mix(in oklch, var(--foreground) 28%, transparent));
+}
+.np-word[data-sung]:not([data-singing]) {
+  transform: translateY(-0.015em);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -260,5 +283,14 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
   }
   .np-disc {
     animation: none;
+  }
+  .np-lyric-line,
+  .np-word {
+    transition: none !important;
+  }
+  .np-word[data-singing],
+  .np-word[data-sung] {
+    transform: none;
+    filter: none;
   }
 }

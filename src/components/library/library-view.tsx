@@ -2,22 +2,29 @@
 
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
+import { useEffect, useState } from "react"
 
 import { ConnectPrompt } from "@/components/apple/connect-prompt"
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import {
   type ApiState,
-  fetchAllPages,
   fetchMeResource,
-  useAppleLoader,
+  loadMePages,
+  useAppleProgressiveLoader,
 } from "@/components/apple/use-apple-api"
 import { buttonVariants } from "@/components/ui/button"
 import { ArtistCard, CollectionCard } from "@/components/collection/collection-card"
 import { PlayAllButton } from "@/components/track/play-all-button"
 import { TrackRow } from "@/components/track/track-row"
 import { artistToSummary, songsToTracks, toCollections } from "@/lib/apple/convert"
+import {
+  LIBRARY_ADDED_KEY,
+  LIBRARY_PLAYLISTS_KEY,
+  LIBRARY_RECENT_KEY,
+  LIBRARY_SONGS_KEY,
+} from "@/lib/apple/me-cache"
 import type { AmAlbum, AmArtist, AmList, AmPlaylist, AmSong, AmStation } from "@/lib/apple/types"
-import type { Collection, Track } from "@/lib/types"
+import type { ArtistSummary, Collection, Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 type Tab = "recent" | "added" | "playlists" | "albums" | "songs" | "artists"
@@ -38,9 +45,21 @@ function emptyText(tab: Tab): string {
 
 /** 보관함은 아주 클 수 있어서 앞에서부터 이만큼만 보여줘요 */
 const MAX_ITEMS = 500
+/** 첫 화면용으로 작게 받고, 이어서 큰 덩어리로 받아요 */
+const FIRST_PAGE = 25
+const PAGE_SIZE = 100
+/** DOM에 한 번에 너무 많이 그리지 않아요 */
+const TRACK_RENDER_CHUNK = 80
 
 function toTab(value: string | null): Tab {
   return TABS.some((t) => t.id === value) ? (value as Tab) : "recent"
+}
+
+function appendById<T extends { id: string }>(prev: T[], next: T[]): T[] {
+  if (next.length === 0) return prev
+  const seen = new Set(prev.map((item) => item.id))
+  const extra = next.filter((item) => !seen.has(item.id))
+  return extra.length === 0 ? prev : [...prev, ...extra]
 }
 
 export function LibraryView() {
@@ -86,85 +105,117 @@ export function LibraryView() {
 }
 
 function RecentTracks() {
-  const state = useAppleLoader("recent-tracks", async (music) => {
-    // 최근 들은 곡은 한 번에 30곡까지 줘요
-    const songs = await fetchAllPages<AmSong>(
-      music,
-      "/v1/me/recent/played/tracks",
-      { limit: 30, types: "songs,library-songs" },
-      60
-    )
-    return songsToTracks(songs)
-  })
+  const state = useAppleProgressiveLoader<Track[]>(LIBRARY_RECENT_KEY, (music, push) =>
+    loadMePages<AmSong, Track[]>(music, push, {
+      path: "/v1/me/recent/played/tracks",
+      query: { types: "songs,library-songs" },
+      firstPageSize: 30,
+      pageSize: 30,
+      maxItems: 60,
+      map: songsToTracks,
+      merge: appendById,
+      empty: [],
+    })
+  )
   return <TrackListState state={state} empty={emptyText("recent")} />
 }
 
 function LibrarySongs() {
-  const state = useAppleLoader("library-songs", async (music) =>
-    songsToTracks(
-      await fetchAllPages<AmSong>(
-        music,
-        "/v1/me/library/songs",
-        { limit: 100, include: "catalog" },
-        MAX_ITEMS
-      )
-    )
+  const state = useAppleProgressiveLoader<Track[]>(LIBRARY_SONGS_KEY, (music, push) =>
+    loadMePages<AmSong, Track[]>(music, push, {
+      path: "/v1/me/library/songs",
+      // include=catalog 없이 playParams.catalogId로 재생 아이디를 맞춰요
+      firstPageSize: FIRST_PAGE,
+      pageSize: PAGE_SIZE,
+      maxItems: MAX_ITEMS,
+      map: songsToTracks,
+      merge: appendById,
+      empty: [],
+    })
   )
   return <TrackListState state={state} empty={emptyText("songs")} />
 }
 
 function LibraryPlaylists() {
-  const state = useAppleLoader("library-playlists", async (music) =>
-    toCollections(
-      await fetchAllPages<AmPlaylist>(music, "/v1/me/library/playlists", { limit: 100 }, MAX_ITEMS),
-      "내 플레이리스트"
-    )
+  const state = useAppleProgressiveLoader<Collection[]>(LIBRARY_PLAYLISTS_KEY, (music, push) =>
+    loadMePages<AmPlaylist, Collection[]>(music, push, {
+      path: "/v1/me/library/playlists",
+      firstPageSize: FIRST_PAGE,
+      pageSize: PAGE_SIZE,
+      maxItems: MAX_ITEMS,
+      map: (items) => toCollections(items, "내 플레이리스트"),
+      merge: appendById,
+      empty: [],
+    })
   )
   return <GridState state={state} empty={emptyText("playlists")} />
 }
 
 function LibraryAlbums() {
-  const state = useAppleLoader("library-albums", async (music) => {
+  const state = useAppleProgressiveLoader<Collection[]>("library-albums", async (music, push) => {
+    // 최근 담은 앨범을 먼저 그리고, 나머지 보관함 앨범은 뒤에서 이어 붙여요
     const recentPage = await fetchMeResource<AmList<AmAlbum>>(music, "/v1/me/library/recently-added", {
-      limit: 25,
+      limit: FIRST_PAGE,
     })
-    // 최근 담은 순서로 먼저 보여주고, 나머지는 보관함 순서대로 이어 붙여요
-    const recent = recentPage.data.filter((item) => item.type === "library-albums")
-    const all = await fetchAllPages<AmAlbum>(music, "/v1/me/library/albums", { limit: 100 }, MAX_ITEMS)
+    const recent = toCollections(recentPage.data.filter((item) => item.type === "library-albums"))
     const seen = new Set(recent.map((a) => a.id))
-    return toCollections([...recent, ...all.filter((a) => !seen.has(a.id))])
+    let acc = recent
+    push(acc)
+
+    for (let offset = 0, limit = FIRST_PAGE; offset < MAX_ITEMS; ) {
+      const page = await fetchMeResource<AmList<AmAlbum>>(music, "/v1/me/library/albums", {
+        limit,
+        offset,
+      })
+      const fresh = toCollections(page.data).filter((a) => !seen.has(a.id))
+      if (fresh.length > 0) {
+        for (const a of fresh) seen.add(a.id)
+        acc = [...acc, ...fresh]
+        push(acc)
+      }
+      offset += page.data.length
+      if (!page.next || page.data.length < limit) break
+      limit = PAGE_SIZE
+    }
   })
   return <GridState state={state} empty={emptyText("albums")} />
 }
 
 /** 최근에 보관함에 담은 앨범·플레이리스트 (Apple은 한 번에 25개씩 줘요) */
 function RecentlyAdded() {
-  const state = useAppleLoader("library-recently-added", async (music) => {
-    const items = await fetchAllPages<AmAlbum | AmPlaylist | AmStation>(
-      music,
-      "/v1/me/library/recently-added",
-      { limit: 25 },
-      100
-    )
-    return toCollections(items.filter((item): item is AmAlbum | AmPlaylist => item.type !== "stations"))
-  })
+  const state = useAppleProgressiveLoader<Collection[]>(LIBRARY_ADDED_KEY, (music, push) =>
+    loadMePages<AmAlbum | AmPlaylist | AmStation, Collection[]>(music, push, {
+      path: "/v1/me/library/recently-added",
+      firstPageSize: 25,
+      pageSize: 25,
+      maxItems: 100,
+      map: (items) =>
+        toCollections(items.filter((item): item is AmAlbum | AmPlaylist => item.type !== "stations")),
+      merge: appendById,
+      empty: [],
+    })
+  )
   return <GridState state={state} empty={emptyText("added")} />
 }
 
 /** 보관함 아티스트. 사진과 아티스트 페이지는 카탈로그 아티스트로 이어 줘요 */
 function LibraryArtists() {
-  const state = useAppleLoader("library-artists", async (music) => {
-    const artists = await fetchAllPages<AmArtist>(
-      music,
-      "/v1/me/library/artists",
-      { limit: 100, include: "catalog" },
-      MAX_ITEMS
-    )
-    return artists.flatMap((artist) => {
-      const catalog = artist.relationships?.catalog?.data[0]
-      return (catalog && artistToSummary(catalog)) ?? []
+  const state = useAppleProgressiveLoader<ArtistSummary[]>("library-artists", (music, push) =>
+    loadMePages<AmArtist, ArtistSummary[]>(music, push, {
+      path: "/v1/me/library/artists",
+      query: { include: "catalog" },
+      firstPageSize: FIRST_PAGE,
+      pageSize: PAGE_SIZE,
+      maxItems: MAX_ITEMS,
+      map: (artists) =>
+        artists.flatMap((artist) => {
+          const catalog = artist.relationships?.catalog?.data[0]
+          return (catalog && artistToSummary(catalog)) ?? []
+        }),
+      merge: appendById,
+      empty: [],
     })
-  })
+  )
   if (state.status !== "done") return <Pending state={state} />
   if (state.data.length === 0) return <Empty>{emptyText("artists")}</Empty>
   return (
@@ -180,11 +231,27 @@ function TrackListState({ state, empty }: { state: ApiState<Track[]>; empty: str
   if (state.status !== "done") return <Pending state={state} rows />
   const tracks = state.data
   if (tracks.length === 0) return <Empty>{empty}</Empty>
+  return <ChunkedTrackList tracks={tracks} />
+}
+
+/** 긴 목록은 앞부분만 먼저 그리고 프레임마다 이어 붙여요 */
+function ChunkedTrackList({ tracks }: { tracks: Track[] }) {
+  const [cap, setCap] = useState(TRACK_RENDER_CHUNK)
+
+  useEffect(() => {
+    if (cap >= tracks.length) return
+    const id = window.requestAnimationFrame(() => {
+      setCap((n) => Math.min(n + TRACK_RENDER_CHUNK, tracks.length))
+    })
+    return () => window.cancelAnimationFrame(id)
+  }, [cap, tracks.length])
+
+  const visible = tracks.slice(0, Math.min(cap, tracks.length))
   return (
     <section className="flex flex-col gap-3">
       <PlayAllButton tracks={tracks} className="self-start" />
       <ul className="flex flex-col">
-        {tracks.map((t, i) => (
+        {visible.map((t, i) => (
           <TrackRow key={`${t.libraryId ?? t.id}-${i}`} track={t} queue={tracks} />
         ))}
       </ul>

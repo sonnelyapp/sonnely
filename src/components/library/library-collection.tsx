@@ -2,6 +2,7 @@
 
 import { notFound, useSearchParams } from "next/navigation"
 
+import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { ConnectPrompt } from "@/components/apple/connect-prompt"
 import { fetchAllPages, useAppleLoader, withAppleRetry } from "@/components/apple/use-apple-api"
 import { AlbumView } from "@/components/collection/album-view"
@@ -14,12 +15,22 @@ import type { AmAlbum, AmList, AmPlaylist, AmSong } from "@/lib/apple/types"
 const MAX_PLAYLIST_TRACKS = 1000
 
 function LoadError({ retry }: { retry: () => void }) {
+  const { reconnect } = useAppleMusic()
   return (
     <div className="flex flex-col items-center gap-3 py-16 text-center text-sm text-muted-foreground">
-      <p>보관함을 불러오지 못했어요. Apple Music이 잠시 응답하지 않을 수 있어요.</p>
-      <button type="button" onClick={retry} className={buttonVariants({ size: "sm", className: "rounded-full" })}>
-        다시 시도
-      </button>
+      <p>보관함을 불러오지 못했어요. 연결이 깨졌거나 Apple Music이 잠시 응답하지 않을 수 있어요.</p>
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <button type="button" onClick={retry} className={buttonVariants({ size: "sm", className: "rounded-full" })}>
+          다시 시도
+        </button>
+        <button
+          type="button"
+          onClick={() => void reconnect()}
+          className={buttonVariants({ size: "sm", variant: "outline", className: "rounded-full" })}
+        >
+          다시 연결
+        </button>
+      </div>
     </div>
   )
 }

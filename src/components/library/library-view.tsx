@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 
 import { ConnectPrompt } from "@/components/apple/connect-prompt"
+import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import {
   type ApiState,
   fetchAllPages,
@@ -213,21 +214,29 @@ function Pending({ state, rows = false }: { state: ApiState<unknown>; rows?: boo
       />
     )
   }
-  if (state.status === "error") {
-    return (
-      <Empty>
-        <p>보관함을 불러오지 못했어요. Apple Music이 잠시 응답하지 않을 수 있어요.</p>
-        <button
-          type="button"
-          onClick={state.retry}
-          className={buttonVariants({ size: "sm", className: "mt-4 rounded-full" })}
-        >
+  if (state.status === "error") return <LibraryLoadError retry={state.retry} />
+  return rows ? <LibrarySkeleton /> : <GridSkeleton />
+}
+
+function LibraryLoadError({ retry }: { retry: () => void }) {
+  const { reconnect } = useAppleMusic()
+  return (
+    <Empty>
+      <p>보관함을 불러오지 못했어요. 연결이 깨졌거나 Apple Music이 잠시 응답하지 않을 수 있어요.</p>
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+        <button type="button" onClick={retry} className={buttonVariants({ size: "sm", className: "rounded-full" })}>
           다시 시도
         </button>
-      </Empty>
-    )
-  }
-  return rows ? <LibrarySkeleton /> : <GridSkeleton />
+        <button
+          type="button"
+          onClick={() => void reconnect()}
+          className={buttonVariants({ size: "sm", variant: "outline", className: "rounded-full" })}
+        >
+          다시 연결
+        </button>
+      </div>
+    </Empty>
+  )
 }
 
 function Empty({ children }: { children: React.ReactNode }) {

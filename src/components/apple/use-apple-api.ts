@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import type { MusicKitInstance } from "@/lib/apple/musickit-client"
+import { isAppleAuthError, withAppleRetry } from "@/lib/apple/music-request"
 import type { AmList } from "@/lib/apple/types"
 import { useAppleMusic } from "./apple-music-provider"
 
@@ -15,55 +16,7 @@ export type ApiState<T> =
   | { status: "error"; retry: () => void }
   | { status: "done"; data: T }
 
-function errorName(error: unknown): string {
-  if (error && typeof error === "object" && "name" in error) return String((error as { name: unknown }).name)
-  return ""
-}
-
-function errorText(error: unknown): string {
-  if (error instanceof Error) return `${error.name} ${error.message}`
-  return String(error)
-}
-
-/** Apple 쪽 일시 장애. 잠깐 기다렸다 다시 부르면 될 때가 있어요 */
-function isTransientAppleError(error: unknown): boolean {
-  const name = errorName(error)
-  if (name === "SERVER_ERROR" || name === "SERVICE_UNAVAILABLE" || name === "NETWORK_ERROR") return true
-  return /\b(500|502|503|504)\b/.test(errorText(error))
-}
-
-/** 사용자 토큰이 없거나 만료·거부된 경우 */
-function isAppleAuthError(error: unknown): boolean {
-  const name = errorName(error)
-  if (
-    name === "ACCESS_DENIED" ||
-    name === "UNAUTHORIZED_ERROR" ||
-    name === "AUTHORIZATION_ERROR" ||
-    name === "TOKEN_EXPIRED"
-  ) {
-    return true
-  }
-  return /\b(401|403)\b/.test(errorText(error))
-}
-
-function wait(ms: number) {
-  return new Promise((resolve) => window.setTimeout(resolve, ms))
-}
-
-/** Apple 일시 오류면 최대 3번까지 다시 시도해요 */
-export async function withAppleRetry<T>(run: () => Promise<T>): Promise<T> {
-  let last: unknown
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      return await run()
-    } catch (error) {
-      last = error
-      if (isAppleAuthError(error) || !isTransientAppleError(error) || attempt === 2) throw error
-      await wait(400 * 2 ** attempt)
-    }
-  }
-  throw last
-}
+export { withAppleRetry } from "@/lib/apple/music-request"
 
 /**
  * 내 보관함처럼 Apple ID 연결이 필요한 것을 브라우저에서 불러와요.
@@ -86,7 +39,6 @@ export function useAppleLoader<T>(
   useEffect(() => {
     if (!music || !authorized || !key) return
     let alive = true
-    // 일시 오류 재시도는 fetchAllPages·withAppleRetry를 쓰는 쪽에서 해요
     // attempt가 바뀌면 아래 return 이 loading 으로 보여 줘요 (effect 안에서 setState 안 함)
     loadRef
       .current(music)

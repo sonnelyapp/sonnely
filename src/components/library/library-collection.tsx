@@ -4,7 +4,7 @@ import { notFound, useSearchParams } from "next/navigation"
 
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { ConnectPrompt } from "@/components/apple/connect-prompt"
-import { fetchAllPages, useAppleLoader, withAppleRetry } from "@/components/apple/use-apple-api"
+import { fetchAllPages, fetchMeResource, useAppleLoader } from "@/components/apple/use-apple-api"
 import { AlbumView } from "@/components/collection/album-view"
 import { CollectionSkeleton } from "@/components/collection/collection-header"
 import { PlaylistView } from "@/components/collection/playlist-view"
@@ -48,12 +48,10 @@ function AuthExpired() {
 export function LibraryAlbum({ id }: { id: string }) {
   const song = useSearchParams().get("song") ?? undefined
   const state = useAppleLoader(`album:${id}`, async (music) => {
-    const { data } = await withAppleRetry(() =>
-      music.api.music<AmList<AmAlbum>>(`/v1/me/library/albums/${id}`, {
-        include: "tracks",
-      })
-    )
-    return data.data[0] ?? null
+    const list = await fetchMeResource<AmList<AmAlbum>>(music, `/v1/me/library/albums/${id}`, {
+      include: "tracks",
+    })
+    return list.data[0] ?? null
   })
 
   if (state.status === "loading") return <CollectionSkeleton />
@@ -67,8 +65,8 @@ export function LibraryAlbum({ id }: { id: string }) {
 /** 내 플레이리스트 (p.xxx) */
 export function LibraryPlaylist({ id }: { id: string }) {
   const state = useAppleLoader(`playlist:${id}`, async (music) => {
-    const [{ data }, tracks] = await Promise.all([
-      withAppleRetry(() => music.api.music<AmList<AmPlaylist>>(`/v1/me/library/playlists/${id}`)),
+    const [list, tracks] = await Promise.all([
+      fetchMeResource<AmList<AmPlaylist>>(music, `/v1/me/library/playlists/${id}`),
       fetchAllPages<AmSong>(
         music,
         `/v1/me/library/playlists/${id}/tracks`,
@@ -76,7 +74,7 @@ export function LibraryPlaylist({ id }: { id: string }) {
         MAX_PLAYLIST_TRACKS
       ).catch(() => [] as AmSong[]),
     ])
-    const playlist = data.data[0]
+    const playlist = list.data[0]
     if (!playlist) return null
     return { ...playlist, relationships: { tracks: { data: tracks } } } satisfies AmPlaylist
   })

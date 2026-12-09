@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 
+import { fetchMeJson } from "@/lib/apple/me-client"
 import type { MusicKitInstance } from "@/lib/apple/musickit-client"
 import { isAppleAuthError, withAppleRetry } from "@/lib/apple/music-request"
 import type { AmList } from "@/lib/apple/types"
@@ -17,6 +18,17 @@ export type ApiState<T> =
   | { status: "done"; data: T }
 
 export { withAppleRetry } from "@/lib/apple/music-request"
+
+/** /v1/me 는 amp 프록시, 그 외(카탈로그 등)는 MusicKit 공식 API */
+async function appleGet<T>(
+  music: MusicKitInstance,
+  path: string,
+  query?: Record<string, string | number>
+): Promise<T> {
+  const me = path.startsWith("/v1/me/") || path.startsWith("v1/me/")
+  if (me) return withAppleRetry(() => fetchMeJson<T>(music, path, query))
+  return withAppleRetry(async () => (await music.api.music<T>(path, query)).data)
+}
 
 /**
  * 내 보관함처럼 Apple ID 연결이 필요한 것을 브라우저에서 불러와요.
@@ -72,12 +84,10 @@ export function useAppleApi<T>(
   query?: Record<string, string | number>
 ): ApiState<T> {
   const key = path ? `${path}?${new URLSearchParams(query as Record<string, string>)}` : null
-  return useAppleLoader(key, async (music) =>
-    withAppleRetry(async () => (await music.api.music<T>(path ?? "", query)).data)
-  )
+  return useAppleLoader(key, async (music) => appleGet<T>(music, path ?? "", query))
 }
 
-/** 여러 쪽으로 나뉜 목록을 maxItems 개까지 이어서 불러와요 */
+/** 여러 쪽으로 나뉜 목록을 maxItems 개까지 이어서 불러와요 (/v1/me 는 amp 프록시) */
 export async function fetchAllPages<T>(
   music: MusicKitInstance,
   path: string,
@@ -87,11 +97,18 @@ export async function fetchAllPages<T>(
   const limit = Number(query.limit ?? 100)
   const items: T[] = []
   for (let offset = 0; offset < maxItems; offset += limit) {
-    const { data } = await withAppleRetry(() =>
-      music.api.music<AmList<T>>(path, { ...query, limit, offset })
-    )
+    const data = await appleGet<AmList<T>>(music, path, { ...query, limit, offset })
     items.push(...data.data)
     if (!data.next || data.data.length < limit) break
   }
   return items
+}
+
+/** 단건 /v1/me 조회 (앨범 상세 등). amp 프록시를 써요 */
+export async function fetchMeResource<T>(
+  music: MusicKitInstance,
+  path: string,
+  query?: Record<string, string | number>
+): Promise<T> {
+  return appleGet<T>(music, path, query)
 }

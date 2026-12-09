@@ -1,0 +1,46 @@
+import "server-only"
+
+import { getWebPlayerDeveloperToken } from "./web-player-token"
+
+const AMP_API = "https://amp-api.music.apple.com"
+
+/** /v1/me 아래만 허용해요. 경로 조작은 막아요 */
+export function assertMePath(segments: string[]): string {
+  if (segments.length === 0) throw new Error("path required")
+  if (segments.some((s) => !s || s === "." || s === ".." || s.includes("\\"))) {
+    throw new Error("invalid path")
+  }
+  return `/v1/me/${segments.join("/")}`
+}
+
+/**
+ * Apple 웹 플레이어와 같은 호스트·Origin으로 /v1/me 요청을 보내요.
+ * musicUserToken은 브라우저 MusicKit 로그인에서 받은 값이에요.
+ */
+export async function fetchAmpMe(
+  path: string,
+  musicUserToken: string,
+  searchParams: URLSearchParams
+): Promise<Response> {
+  const token = await getWebPlayerDeveloperToken()
+  const url = new URL(path, AMP_API)
+  for (const [key, value] of searchParams) {
+    if (key === "musicUserToken") continue
+    url.searchParams.append(key, value)
+  }
+  if (!url.searchParams.has("l")) url.searchParams.set("l", "ko-KR")
+
+  return fetch(url, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Music-User-Token": musicUserToken,
+      Origin: "https://music.apple.com",
+      Referer: "https://music.apple.com/",
+      Accept: "application/json",
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    },
+    // 사용자마다 토큰이 달라서 Next 캐시에 넣지 않아요
+    cache: "no-store",
+  })
+}

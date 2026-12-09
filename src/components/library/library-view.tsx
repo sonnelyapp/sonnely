@@ -8,8 +8,8 @@ import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import {
   type ApiState,
   fetchAllPages,
+  fetchMeResource,
   useAppleLoader,
-  withAppleRetry,
 } from "@/components/apple/use-apple-api"
 import { buttonVariants } from "@/components/ui/button"
 import { ArtistCard, CollectionCard } from "@/components/collection/collection-card"
@@ -125,11 +125,11 @@ function LibraryPlaylists() {
 
 function LibraryAlbums() {
   const state = useAppleLoader("library-albums", async (music) => {
-    const { data } = await withAppleRetry(() =>
-      music.api.music<AmList<AmAlbum>>("/v1/me/library/recently-added", { limit: 25 })
-    )
+    const recentPage = await fetchMeResource<AmList<AmAlbum>>(music, "/v1/me/library/recently-added", {
+      limit: 25,
+    })
     // 최근 담은 순서로 먼저 보여주고, 나머지는 보관함 순서대로 이어 붙여요
-    const recent = data.data.filter((item) => item.type === "library-albums")
+    const recent = recentPage.data.filter((item) => item.type === "library-albums")
     const all = await fetchAllPages<AmAlbum>(music, "/v1/me/library/albums", { limit: 100 }, MAX_ITEMS)
     const seen = new Set(recent.map((a) => a.id))
     return toCollections([...recent, ...all.filter((a) => !seen.has(a.id))])

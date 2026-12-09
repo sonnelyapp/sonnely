@@ -1,3 +1,4 @@
+import { fetchMeJson } from "./me-client"
 import type { MusicKitInstance } from "./musickit-client"
 
 function errorName(error: unknown): string {
@@ -56,7 +57,8 @@ export async function withAppleRetry<T>(run: () => Promise<T>): Promise<T> {
  */
 export async function probeLibraryAccess(music: MusicKitInstance): Promise<"ok" | "auth" | "server"> {
   try {
-    await withAppleRetry(() => music.api.music("/v1/me/library/songs", { limit: 1 }))
+    // 공식 MusicKit /v1/me 가 500이어도 amp 프록시로는 될 수 있어요
+    await withAppleRetry(() => fetchMeJson(music, "/v1/me/library/songs", { limit: 1 }))
     return "ok"
   } catch (error) {
     if (isAppleAuthError(error)) return "auth"

@@ -272,8 +272,8 @@ export function LyricsView({
           className={cn(
             "flex flex-col items-start",
             big ? "gap-6 md:gap-9" : "gap-5 md:gap-7",
-            // 위아래 여백을 같게 해서 지금 줄이 가운데에 올 수 있게
-            synced ? (big ? "py-[42vh]" : "py-[40%]") : "py-6"
+            // vh로 위아래를 맞춰 지금 줄이 세로 가운데에 오게 (%는 가로 기준이라 어긋나요)
+            synced ? (big ? "py-[42vh]" : "py-[36vh]") : "py-6"
           )}
         >
           {preview && lyrics.synced && (

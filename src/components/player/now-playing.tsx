@@ -4,12 +4,8 @@ import { useEffect, useState } from "react"
 import Link from "next/link"
 import {
   ChevronDown,
-  Disc3,
-  LayoutPanelLeft,
   ListMusic,
-  Maximize,
   MessageSquareQuote,
-  MicVocal,
   Pause,
   Play,
   SkipBack,
@@ -26,12 +22,8 @@ import { albumHref, artistHref, formatDuration, formatReleaseDate } from "@/lib/
 import type { Lyrics } from "@/lib/lyrics/format"
 import type { Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
-import {
-  NOW_PLAYING_MODES,
-  type NowPlayingMode,
-  setNowPlayingMode,
-  useNowPlayingMode,
-} from "./now-playing-mode"
+import { NOW_PLAYING_MENU_ATTR, NowPlayingMenu } from "./now-playing-menu"
+import { useNowPlayingMode } from "./now-playing-mode"
 import { LiveBadge } from "./live-badge"
 import { LyricsView } from "./lyrics-view"
 import { RepeatButton, ShuffleButton } from "./play-mode-buttons"
@@ -40,14 +32,7 @@ import { SeekSlider, VolumeSlider } from "./sliders"
 import { useCoverColors } from "./use-cover-colors"
 import { type LyricsState, useLyrics } from "./use-lyrics"
 
-const MODE_ICONS: Record<NowPlayingMode, typeof Disc3> = {
-  classic: LayoutPanelLeft,
-  immersive: Maximize,
-  vinyl: Disc3,
-  lyrics: MicVocal,
-}
-
-/** 재생 바에서 곡을 누르면 열리는 전체 화면. 왼쪽 위에서 모드를 바꿔요 */
+/** 재생 바에서 곡을 누르면 열리는 전체 화면. 왼쪽 위 메뉴에서 모드와 가사 싱크를 바꿔요 */
 export function NowPlaying({ onClose }: { onClose: () => void }) {
   const { current, isPlaying, station } = usePlayer()
   const mode = useNowPlayingMode()
@@ -60,7 +45,10 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = "hidden"
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose()
+      // 메뉴 안에서 누른 Esc는 메뉴만 닫아요
+      if (e.key !== "Escape" || e.defaultPrevented) return
+      if (e.target instanceof Element && e.target.closest(`[${NOW_PLAYING_MENU_ATTR}]`)) return
+      onClose()
     }
     window.addEventListener("keydown", onKey)
     return () => {
@@ -99,7 +87,12 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
           >
             <ChevronDown className="size-6" />
           </button>
-          <ModePicker value={mode} />
+          <NowPlayingMenu
+            mode={mode}
+            syncedLyrics={lyrics.lyrics?.synced === true}
+            onClose={onClose}
+            className={mode === "immersive" ? "bg-black/30 backdrop-blur-md" : undefined}
+          />
         </header>
 
         {mode === "classic" && <ClassicLayout track={current} lyrics={lyrics} onNavigate={onClose} />}
@@ -661,38 +654,6 @@ function TrackDetails({ track, onNavigate }: { track: Track; onNavigate: () => v
           앨범 보기
         </Link>
       )}
-    </div>
-  )
-}
-
-function ModePicker({ value }: { value: NowPlayingMode }) {
-  return (
-    <div
-      role="radiogroup"
-      aria-label="화면 모드"
-      className="flex gap-0.5 rounded-xl border border-foreground/10 bg-black/30 p-1 backdrop-blur-md"
-    >
-      {NOW_PLAYING_MODES.map((m) => {
-        const Icon = MODE_ICONS[m.id]
-        const active = value === m.id
-        return (
-          <button
-            key={m.id}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => setNowPlayingMode(m.id)}
-            title={m.description}
-            className={cn(
-              "flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors",
-              active ? "bg-foreground/20 text-foreground" : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Icon className="size-4" />
-            {m.label}
-          </button>
-        )
-      })}
     </div>
   )
 }

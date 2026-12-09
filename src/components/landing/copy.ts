@@ -1,0 +1,168 @@
+import type { DesktopOs } from "@/lib/downloads"
+
+/**
+ * 소개·다운로드 페이지(sonnely.app) 문구. 기본은 영어(/), 오른쪽 위 버튼으로 한국어(/ko)로 바꿔요.
+ * 두 말의 모양(키)이 같아야 해서 영어를 기준으로 타입을 잡아요.
+ */
+export type Lang = "en" | "ko"
+
+const en = {
+  meta: {
+    title: "Sonnely — Enjoy Apple Music even more",
+    description: "An Apple Music player where lyrics flow and album art fills the screen. For Windows and Mac.",
+  },
+  header: {
+    home: "Sonnely home",
+    download: "Download",
+    /** 다른 말로 바꾸는 버튼 (그 말로 써요) */
+    switchLabel: "한국어",
+    switchAria: "한국어로 보기",
+  },
+  hero: {
+    title: ["Enjoy Apple Music", "even more"],
+    sub: "A player where lyrics flow and album art fills the screen. In a lightweight desktop app.",
+  },
+  featuresTitle: "Make every listen bigger",
+  features: {
+    lyrics: { title: "Flowing lyrics", text: "Real-time lyrics that fill in word by word" },
+    immersive: { title: "Immersive mode", text: "Fill your screen with album art and lyrics" },
+    shelf: { title: "Shelf", text: "Flip through album covers to pick the next song" },
+    library: { title: "Your library, as is", text: "Brings in your Apple Music library and playlists" },
+    radio: { title: "New music and radio", text: "New releases, charts and radio in one place" },
+    desktop: { title: "Made for desktop", text: "Shortcuts, a sleep timer and one light window" },
+  },
+  download: {
+    title: "Get Sonnely",
+    sub: "The installer is only a few MB. Download it, open it and connect Apple Music. That's it.",
+    /** 버튼: "Download for Windows" */
+    getFor: (os: string) => `Download for ${os}`,
+    /** 다른 컴퓨터용 작은 버튼 */
+    otherFor: (os: string) => `For ${os}`,
+    mobileNote: "Desktop apps (Windows and Mac) only for now · The phone app is coming soon",
+    note: (size: string | null) => `Free · ${size ? `${size} · ` : ""}Requires Apple Music`,
+    os: {
+      windows: {
+        detail: "Windows 10 and 11",
+        firstRun: "If a blue warning appears the first time you run it, click \"More info\" → \"Run anyway\".",
+      },
+      mac: {
+        detail: "Apple Silicon and Intel",
+        firstRun:
+          "If macOS says it can't verify the app, go to System Settings → Privacy & Security and click \"Open Anyway\".",
+      },
+    } satisfies Record<DesktopOs, { detail: string; firstRun: string }>,
+    phone: {
+      title: "Phone",
+      sub: "iPhone · Android",
+      badge: "Coming soon",
+      text: "We're building the phone app. For now, please listen with the desktop app.",
+    },
+  },
+  faqTitle: "FAQ",
+  faq: [
+    {
+      q: "Do I need an Apple Music subscription?",
+      a: "Yes. Sonnely is a player for Apple Music, so you need an Apple Music subscription to hear full songs. Without connecting, you only get 30-second previews.",
+    },
+    { q: "Do I have to pay?", a: "No, Sonnely is free." },
+    {
+      q: "Does Sonnely keep my Apple ID?",
+      a: "No. You sign in through Apple's own window, and the connection stays only on your computer.",
+    },
+    {
+      q: "Can I listen on my phone or in a browser?",
+      a: "For now, only with the Windows and Mac apps. The phone app is coming soon.",
+    },
+    {
+      q: "I see a warning when I install it",
+      a: "The app isn't signed with a company certificate yet. On Windows, click \"More info\" → \"Run anyway\". On Mac, go to System Settings → Privacy & Security and click \"Open Anyway\".",
+    },
+  ],
+  footer: {
+    terms: "Terms",
+    privacy: "Privacy",
+    contact: "Contact",
+    notice: "Not affiliated with Apple. Apple Music is a trademark of Apple Inc.",
+  },
+}
+
+export type LandingCopy = typeof en
+
+const ko: LandingCopy = {
+  meta: {
+    title: "Sonnely — Apple Music을 더 즐겁게",
+    description: "가사가 흐르고 앨범 커버가 화면을 채우는 Apple Music 플레이어. Windows·Mac 앱으로 들어요.",
+  },
+  header: {
+    home: "Sonnely 소개",
+    download: "다운로드",
+    switchLabel: "English",
+    switchAria: "View in English",
+  },
+  hero: {
+    title: ["Apple Music을", "더 즐겁게"],
+    sub: "가사가 흐르고 앨범 커버가 화면을 채우는 플레이어. 가벼운 컴퓨터 앱으로 들어요.",
+  },
+  featuresTitle: "듣는 순간을 더 크게",
+  features: {
+    lyrics: { title: "흐르는 가사", text: "부르는 단어까지 따라 채워지는 실시간 가사" },
+    immersive: { title: "몰입 모드", text: "커버와 가사로 화면을 가득 채워서 들어요" },
+    shelf: { title: "진열대", text: "앨범 커버를 넘기면서 다음 곡을 골라요" },
+    library: { title: "내 보관함 그대로", text: "Apple Music 보관함·플레이리스트를 그대로 불러와요" },
+    radio: { title: "신곡과 라디오", text: "새로 나온 곡, 차트, 라디오 방송을 한곳에서" },
+    desktop: { title: "컴퓨터에 맞게", text: "단축키, 취침 타이머, 창 하나로 가볍게" },
+  },
+  download: {
+    title: "Sonnely 받기",
+    sub: "설치 파일이 몇 MB밖에 안 돼요. 받아서 열고 Apple Music을 연결하면 끝이에요.",
+    getFor: (os) => `${os}용 받기`,
+    otherFor: (os) => `${os}용`,
+    mobileNote: "지금은 컴퓨터(Windows·Mac) 앱만 있어요 · 휴대폰 앱은 준비 중이에요",
+    note: (size) => `무료 · ${size ? `${size} · ` : ""}Apple Music 구독이 필요해요`,
+    os: {
+      windows: {
+        detail: "Windows 10·11",
+        firstRun: "처음 실행할 때 파란 경고 창이 뜨면 \"추가 정보\" → \"실행\"을 눌러 주세요.",
+      },
+      mac: {
+        detail: "Apple Silicon·Intel 모두",
+        firstRun:
+          "처음 열 때 \"확인할 수 없다\"는 창이 뜨면 시스템 설정 → 개인정보 보호 및 보안 → \"그래도 열기\"를 눌러 주세요.",
+      },
+    },
+    phone: {
+      title: "휴대폰",
+      sub: "iPhone · Android",
+      badge: "준비 중이에요",
+      text: "휴대폰 앱은 만들고 있어요. 지금은 컴퓨터 앱으로 들어 주세요.",
+    },
+  },
+  faqTitle: "자주 묻는 것",
+  faq: [
+    {
+      q: "Apple Music 구독이 필요한가요?",
+      a: "네. Sonnely는 Apple Music을 더 즐겁게 듣는 플레이어라서, 곡 전체를 들으려면 Apple Music 구독이 필요해요. 연결하지 않으면 30초 미리 듣기만 돼요.",
+    },
+    { q: "돈을 내야 하나요?", a: "아니요, Sonnely는 무료예요." },
+    {
+      q: "내 Apple ID 정보를 Sonnely가 보관하나요?",
+      a: "아니요. 로그인은 Apple 창에서 하고, 연결 정보는 내 컴퓨터에만 남아요.",
+    },
+    {
+      q: "휴대폰이나 브라우저에서도 들을 수 있나요?",
+      a: "지금은 Windows·Mac 컴퓨터 앱으로만 들을 수 있어요. 휴대폰 앱은 준비 중이에요.",
+    },
+    {
+      q: "설치할 때 경고 창이 떠요",
+      a: "아직 회사 인증서로 서명하지 않아서 그래요. Windows는 \"추가 정보 → 실행\", Mac은 \"시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기\"를 누르면 돼요.",
+    },
+  ],
+  footer: {
+    terms: "이용약관",
+    privacy: "개인정보처리방침",
+    contact: "문의",
+    notice: "Apple과 제휴하지 않은 서비스예요. Apple Music은 Apple Inc.의 상표예요.",
+  },
+}
+
+export const LANDING_COPY: Record<Lang, LandingCopy> = { en, ko }

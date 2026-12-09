@@ -16,7 +16,7 @@ export const NOT_FOUND_TITLE = "페이지를 찾을 수 없어요"
 
 /**
  * 주소 두 개를 나눠 써요 (src/proxy.ts).
- * - sonnely.app: 소개·다운로드 페이지와 약관 ((site) 묶음, 첫 화면은 /welcome)
+ * - sonnely.app: 소개·다운로드 페이지와 약관 ((site) 묶음, 첫 화면은 /welcome 영어 · /welcome/ko 한국어)
  * - app.sonnely.app: 플레이어. 컴퓨터 앱 안에서만 열려요. 브라우저로 오면 sonnely.app 으로 보내요
  */
 export const LANDING_HOST = "sonnely.app"
@@ -34,3 +34,11 @@ export const LANDING_PATHS = ["/privacy", "/terms"]
  * 운영에서는 sonnely.app 으로 (컴퓨터 앱에서는 기본 브라우저로 열려요), 개발·미리보기에서는 같은 주소로 가요.
  */
 export const landingHref = (path: string) => (process.env.VERCEL_ENV === "production" ? LANDING_ORIGIN : "") + path
+
+/**
+ * 소개 페이지 첫 화면 주소. 영어가 기본(/), 한국어는 /ko 예요.
+ * 운영(sonnely.app)에서는 proxy 가 / → /welcome, /ko → /welcome/ko 로 보여 줘요.
+ * 개발·미리보기에서는 / 가 플레이어라서 /welcome 주소를 그대로 써요.
+ */
+export const landingPath = (lang: "en" | "ko") =>
+  (process.env.VERCEL_ENV === "production" ? "" : "/welcome") + (lang === "ko" ? "/ko" : "") || "/"

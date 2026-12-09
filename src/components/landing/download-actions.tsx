@@ -5,6 +5,8 @@ import { Download, Laptop, Monitor, Smartphone } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { DESKTOP_DOWNLOADS, type DesktopOs } from "@/lib/downloads"
 
+import { LANDING_COPY, type Lang } from "./copy"
+
 import { useDevice } from "./device"
 
 const bigButton =
@@ -13,7 +15,8 @@ const primary = cn(bigButton, "bg-primary text-primary-foreground hover:bg-prima
 const secondary = cn(bigButton, "border bg-background hover:bg-muted")
 
 /** 첫 화면 버튼: 쓰는 컴퓨터에 맞는 설치 파일을 크게. 휴대폰·다른 기기면 두 가지를 다 보여 줘요 */
-export function HeroActions() {
+export function HeroActions({ lang }: { lang: Lang }) {
+  const t = LANDING_COPY[lang].download
   const device = useDevice()
   const os: DesktopOs | null = device === "windows" || device === "mac" ? device : null
 
@@ -29,25 +32,23 @@ export function HeroActions() {
           <>
             <a href={DESKTOP_DOWNLOADS[os].href} className={primary}>
               <Download className="size-5" aria-hidden />
-              {DESKTOP_DOWNLOADS[os].name}용 받기
+              {t.getFor(DESKTOP_DOWNLOADS[os].name)}
             </a>
             <a href="#download" className={secondary}>
-              {DESKTOP_DOWNLOADS[os === "windows" ? "mac" : "windows"].name}용
+              {t.otherFor(DESKTOP_DOWNLOADS[os === "windows" ? "mac" : "windows"].name)}
             </a>
           </>
         ) : (
           (Object.keys(DESKTOP_DOWNLOADS) as DesktopOs[]).map((key) => (
             <a key={key} href={DESKTOP_DOWNLOADS[key].href} className={secondary}>
               <Download className="size-5" aria-hidden />
-              {DESKTOP_DOWNLOADS[key].name}용
+              {t.getFor(DESKTOP_DOWNLOADS[key].name)}
             </a>
           ))
         )}
       </div>
       <p className="text-sm text-muted-foreground">
-        {device === "mobile"
-          ? "지금은 컴퓨터(Windows·Mac) 앱만 있어요 · 휴대폰 앱은 준비 중이에요"
-          : `무료 · ${os ? DESKTOP_DOWNLOADS[os].size + " · " : ""}Apple Music 구독이 필요해요`}
+        {device === "mobile" ? t.mobileNote : t.note(os ? DESKTOP_DOWNLOADS[os].size : null)}
       </p>
     </div>
   )
@@ -59,7 +60,8 @@ const card = "flex flex-col gap-4 rounded-3xl border bg-card p-6"
 const picked = "border-foreground/60 ring-1 ring-foreground/60"
 
 /** 아래 다운로드 칸: Windows · Mac · 휴대폰(준비 중). 쓰는 기기 칸을 테두리로 표시해요 */
-export function DownloadCards() {
+export function DownloadCards({ lang }: { lang: Lang }) {
+  const t = LANDING_COPY[lang].download
   const device = useDevice()
 
   return (
@@ -69,23 +71,21 @@ export function DownloadCards() {
         const Icon = OS_ICON[os]
         return (
           <div key={os} className={cn(card, device === os && picked)}>
-            <CardHead icon={<Icon className="size-5" aria-hidden />} title={d.name} sub={`${d.detail} · ${d.size}`} />
+            <CardHead icon={<Icon className="size-5" aria-hidden />} title={d.name} sub={`${t.os[os].detail} · ${d.size}`} />
             <a href={d.href} className={cn(device === os ? primary : secondary, "h-11 text-sm")}>
               <Download className="size-4" aria-hidden />
-              {d.name}용 받기
+              {t.getFor(d.name)}
             </a>
-            <p className="text-xs leading-relaxed text-muted-foreground">{d.firstRun}</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">{t.os[os].firstRun}</p>
           </div>
         )
       })}
       <div className={cn(card, device === "mobile" && picked)}>
-        <CardHead icon={<Smartphone className="size-5" aria-hidden />} title="휴대폰" sub="iPhone · Android" />
+        <CardHead icon={<Smartphone className="size-5" aria-hidden />} title={t.phone.title} sub={t.phone.sub} />
         <span className={cn(secondary, "h-11 cursor-default text-sm text-muted-foreground hover:bg-background")}>
-          준비 중이에요
+          {t.phone.badge}
         </span>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          휴대폰 앱은 만들고 있어요. 지금은 컴퓨터 앱으로 들어 주세요.
-        </p>
+        <p className="text-xs leading-relaxed text-muted-foreground">{t.phone.text}</p>
       </div>
     </div>
   )

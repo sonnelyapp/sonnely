@@ -20,7 +20,7 @@
       Windows·macOS 둘 다 서명 없이 전곡 재생 확인 (Mac은 사용자 친구 Mac에서). `desktop/README.md`를 보세요.
   - **음악**: Apple MusicKit JS v3(브라우저) + Apple Music API
 - 배포: Vercel. 주소가 둘이에요 (2026-12-09, 사용자 결정). 순서는 `docs/deploy.md`에 있어요.
-  - `sonnely.app`: 소개·다운로드 페이지 (`src/app/(site)/welcome`)와 약관. 다른 경로는 첫 화면으로 보내요.
+  - `sonnely.app`: 소개·다운로드 페이지 (`src/app/(site)/welcome`, 영어 기본 · `/ko` 한국어)와 약관. 다른 경로는 첫 화면으로 보내요.
   - `app.sonnely.app`: 플레이어. **컴퓨터 앱 안에서만 열려요** (사용자 결정: 웹으로 되면 앱을 안 받을까 봐. 휴대폰 앱은 나중에 만들 예정).
     앱 시작 화면이 `?from=desktop`을 붙여 열면 서버가 `sonnely-desktop` 쿠키를 남기고, 쿠키가 없는 브라우저는 `sonnely.app`으로 보내요.
   - 둘 다 같은 Vercel 프로젝트이고, 주소에 따라 나누는 건 `src/proxy.ts`예요. localhost·미리보기 주소는 막지 않아서 개발할 때는 브라우저로 플레이어를 보고, 소개 페이지는 `/welcome`에서 봐요.
@@ -45,7 +45,7 @@ pnpm dev          # http://localhost:3000
 | 위치 | 하는 일 |
 |---|---|
 | `src/app/(player)/*` | 플레이어 화면. 홈 `/`, 신곡 `/new`, 라디오 `/radio`, 차트 `/chart`, 검색, 앨범·아티스트·플레이리스트, 보관함 `/library`, 설정. 틀(왼쪽 메뉴·재생 막대·MusicKit)은 `(player)/layout.tsx`, 없는 주소는 `[...missing]`이 틀 안 404로 보여요 |
-| `src/app/(site)/*`, `src/components/landing/*` | 소개·다운로드 페이지 (`/welcome`, 운영에서는 `sonnely.app` 첫 화면)와 약관 `/privacy`·`/terms`. 쓰는 컴퓨터(Windows·Mac)에 맞는 받기 버튼을 크게 보여 줘요. 플레이어 아래 약관 링크는 `sonnely.app`으로 가요 (앱에서는 기본 브라우저로 열림) |
+| `src/app/(site)/*`, `src/components/landing/*` | 소개·다운로드 페이지와 약관 `/privacy`·`/terms`(`(site)/(legal)`, 한국어만). 소개 페이지는 **영어가 기본**(`/welcome`, 운영 `sonnely.app`)이고 오른쪽 위 버튼으로 한국어(`/welcome/ko`, 운영 `sonnely.app/ko`)로 바꿔요. 문구는 `landing/copy.ts`에 두 말로 있어요. 쓰는 컴퓨터(Windows·Mac)에 맞는 받기 버튼을 크게 보여 줘요. 플레이어 아래 약관 링크는 `sonnely.app`으로 가요 (앱에서는 기본 브라우저로 열림) |
 | `src/proxy.ts`, `src/lib/site.ts` | 주소 나누기와 플레이어를 앱에서만 열기 (`LANDING_HOST`, `APP_HOST`, `DESKTOP_COOKIE`, `landingHref`) |
 | `src/lib/downloads.ts` | 설치 파일 링크: 공개 저장소 `siregon72/sonnely-releases`의 최신 Release (코드 저장소는 비공개라서) |
 | `src/app/api/apple-music/token` | 개발자 토큰(JWT)을 만들어 브라우저 MusicKit에 줘요 |

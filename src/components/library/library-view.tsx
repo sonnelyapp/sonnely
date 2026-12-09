@@ -108,7 +108,8 @@ function RecentTracks() {
   const state = useAppleProgressiveLoader<Track[]>(LIBRARY_RECENT_KEY, (music, push) =>
     loadMePages<AmSong, Track[]>(music, push, {
       path: "/v1/me/recent/played/tracks",
-      query: { types: "songs,library-songs" },
+      // catalog를 붙여 보관함 곡의 카탈로그 아이디를 받아요 (재생 아이디 짝이 맞아요)
+      query: { types: "songs,library-songs", include: "catalog" },
       firstPageSize: 30,
       pageSize: 30,
       maxItems: 60,

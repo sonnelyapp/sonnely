@@ -138,7 +138,7 @@ function ClassicLayout({ track, lyrics, onNavigate }: LayoutProps) {
   )
 }
 
-/** 몰입: 왼쪽은 커버, 오른쪽은 가사(또는 다음 곡). 곡 정보와 컨트롤은 커버 위 카드에 떠 있어요 */
+/** 몰입: 커버·가사가 경계선 없이 이어지고, 곡 카드는 왼쪽 아래에 떠 있어요 */
 function ImmersiveLayout({ track, lyrics: { lyrics }, onNavigate }: LayoutProps) {
   const [picked, setPicked] = useState<"lyrics" | "queue">("lyrics")
   const panel = picked === "lyrics" && lyrics !== null ? "lyrics" : "queue"
@@ -148,16 +148,19 @@ function ImmersiveLayout({ track, lyrics: { lyrics }, onNavigate }: LayoutProps)
   ]
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col md:grid md:grid-cols-2">
-      <div className="order-last flex shrink-0 items-end justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:order-none md:p-8">
-        <ImmersiveCard track={track} onNavigate={onNavigate} />
-      </div>
-
-      <div className="relative mt-[40vw] flex min-h-0 flex-1 flex-col md:mt-0">
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      {/* 가사는 화면 오른쪽 절반에 두고, 커버와 겹치지 않게 옮겨요 */}
+      <div className="relative mt-[42vw] flex min-h-0 flex-1 flex-col md:mt-0 md:ml-[48%] lg:ml-[50%]">
         {panel === "lyrics" ? (
-          lyrics && <LyricsView lyrics={lyrics} variant="side" className="min-h-0 flex-1 px-6 md:pr-8 md:pl-4 lg:pr-14 lg:pl-8" />
+          lyrics && (
+            <LyricsView
+              lyrics={lyrics}
+              variant="side"
+              className="min-h-0 flex-1 px-6 pb-24 md:px-6 md:pr-12 lg:px-8 lg:pr-16"
+            />
+          )
         ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-6 md:pt-16 md:pr-8 md:pb-28 md:pl-4 lg:pr-14 lg:pl-8">
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-6 pb-28 md:px-6 md:pt-16 md:pr-12 lg:px-8 lg:pr-16">
             <p className="mb-3 text-sm font-bold text-muted-foreground">다음 곡</p>
             <QueueList />
           </div>
@@ -166,7 +169,7 @@ function ImmersiveLayout({ track, lyrics: { lyrics }, onNavigate }: LayoutProps)
           <div
             role="tablist"
             aria-label="오른쪽에 보일 것"
-            className="absolute right-8 bottom-8 hidden gap-0.5 rounded-xl border border-foreground/10 bg-black/30 p-1 backdrop-blur-md md:flex"
+            className="absolute right-5 bottom-6 hidden gap-0.5 rounded-xl border border-white/15 bg-black/25 p-1 backdrop-blur-md md:flex lg:right-10 lg:bottom-8"
           >
             {panels.map(({ id, label, Icon }) => (
               <button
@@ -179,7 +182,7 @@ function ImmersiveLayout({ track, lyrics: { lyrics }, onNavigate }: LayoutProps)
                 onClick={() => setPicked(id)}
                 className={cn(
                   "grid h-9 w-11 place-items-center rounded-lg transition-colors",
-                  panel === id ? "bg-foreground/20 text-foreground" : "text-muted-foreground hover:text-foreground"
+                  panel === id ? "bg-white/20 text-foreground" : "text-white/55 hover:text-foreground"
                 )}
               >
                 <Icon className="size-5" />
@@ -187,6 +190,12 @@ function ImmersiveLayout({ track, lyrics: { lyrics }, onNavigate }: LayoutProps)
             ))}
           </div>
         )}
+      </div>
+
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:inset-x-auto md:right-auto md:bottom-0 md:left-0 md:justify-start md:p-8 lg:p-10">
+        <div className="pointer-events-auto w-full max-w-sm">
+          <ImmersiveCard track={track} onNavigate={onNavigate} />
+        </div>
       </div>
     </div>
   )
@@ -250,7 +259,7 @@ function LyricsLayout({ track, lyrics: { lyrics, instrumental }, onNavigate }: L
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {lyrics ? (
-        <LyricsView lyrics={lyrics} variant="focus" className="flex-1 px-6 md:px-16 lg:px-24" />
+        <LyricsView lyrics={lyrics} variant="focus" className="mx-auto w-full max-w-3xl flex-1 px-6 md:px-10" />
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
           <CoverArt
@@ -278,7 +287,7 @@ function LyricsLayout({ track, lyrics: { lyrics, instrumental }, onNavigate }: L
   )
 }
 
-/** 몰입 모드 바탕: 큰 커버를 흐려서 깔고, 선명한 커버가 왼쪽(휴대폰은 위)에서 그 위로 스며들어요 */
+/** 몰입 모드 바탕: 선명한 커버가 왼쪽에서 오른쪽으로 부드럽게 스며들어 경계선이 없어요 */
 function CoverBackdrop({ track }: { track: Track }) {
   const src = artworkUrl(track.artwork, 1400) ?? track.coverUrl
   return (
@@ -287,16 +296,17 @@ function CoverBackdrop({ track }: { track: Track }) {
         hue={track.coverHue}
         src={track.coverUrl}
         plain
-        className="absolute inset-0 size-full scale-125 rounded-none blur-3xl brightness-50 saturate-150"
+        className="absolute inset-0 size-full scale-125 rounded-none blur-3xl brightness-[0.45] saturate-150"
       />
-      <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_80%_20%,rgb(0_0_0/0.35),rgb(0_0_0/0.7))]" />
       <CoverArt
         hue={track.coverHue}
         src={src}
         plain
-        className="np-cover-fade absolute top-0 left-0 w-full rounded-none md:h-full md:w-[min(100dvh,62%)]"
+        // 오른쪽으로 살짝 튀는 세로 경계가 덜 보이게 커버만 아주 조금 왼쪽으로
+        className="np-cover-fade absolute top-0 left-0 h-[70%] w-full rounded-none md:h-full md:w-[min(72vw,52rem)] md:-translate-x-[3%]"
       />
-      <div className="absolute inset-0 hidden bg-[linear-gradient(90deg,transparent_30%,rgb(0_0_0/0.4)_52%,transparent_80%)] md:block" />
+      {/* 오른쪽 가사 쪽만 아주 부드럽게 어둡게. 가운데 띠(경계선처럼 보이는 것)는 쓰지 않아요 */}
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/0.15)_0%,transparent_35%,rgb(0_0_0/0.45)_100%)] md:bg-[linear-gradient(90deg,transparent_28%,rgb(0_0_0/0.25)_52%,rgb(0_0_0/0.62)_78%,rgb(0_0_0/0.78)_100%)]" />
     </div>
   )
 }

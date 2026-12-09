@@ -21,7 +21,7 @@ import {
   setMusicVolume,
   toQueueItem,
 } from "@/lib/apple/musickit-client"
-import { isPlayable, type Station, type Track } from "@/lib/types"
+import { isPlayable, type PlayableTrack, type Station, type Track } from "@/lib/types"
 import {
   DEFAULT_PLAY_MODES,
   loadPlayModes,
@@ -112,6 +112,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   /** 지금 재생 목록의 곡들 (MusicKit 아이디 → 화면용 곡). 커버·앨범 정보를 그대로 쓰려고 들고 있어요 */
   const knownRef = useRef(new Map<string, Track>())
 
+  /** MusicKit이 보관함/카탈로그 아이디 중 아무거나 줘도 같은 곡을 찾게 기억해요 */
+  const rememberTrack = (map: Map<string, Track>, t: PlayableTrack) => {
+    map.set(t.playParams.id, t)
+    if (t.playParams.catalogId) map.set(t.playParams.catalogId, t)
+    map.set(t.id, t)
+    if (t.libraryId) map.set(t.libraryId, t)
+  }
+
   useEffect(() => {
     if (!music) return
     const toTrack = (item: MusicKitMediaItem): Track | null => {
@@ -198,23 +206,38 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         return
       }
       const playable = list.filter(isPlayable)
-      // 목록에 같은 곡이 두 번 있어도 누른 그 자리부터 재생해요
-      const index = Math.max(0, playable.indexOf(track))
+      // 같은 객체뿐 아니라 playParams/카탈로그 아이디로도 자리를 찾아요 (indexOf만 쓰면 -1→0이 되어 맨 앞 곡이 틀어져요)
+      let index = playable.findIndex(
+        (t) =>
+          t === track ||
+          t.playParams.id === track.playParams.id ||
+          (track.playParams.catalogId != null && t.playParams.id === track.playParams.catalogId) ||
+          (t.playParams.catalogId != null && t.playParams.catalogId === track.playParams.id) ||
+          t.id === track.id
+      )
+      // 목록에 없으면 누른 곡만 재생해요
+      const queue = index >= 0 ? playable : [track]
+      if (index < 0) index = 0
       stationRef.current = null
       setStation(null)
-      knownRef.current = new Map(playable.map((t) => [t.playParams.id, t]))
-      setQueue(playable)
+      const known = new Map<string, Track>()
+      for (const t of queue) rememberTrack(known, t)
+      knownRef.current = known
+      setQueue(queue)
       setQueueIndex(index)
       setCurrent(track)
       setPosition(0)
       setDuration(track.durationSec)
       setNotice(null)
-      mk.setQueue({ items: playable.map(toQueueItem), startWith: index, startPlaying: true }).catch(
-        (error: unknown) => {
-          console.error(error)
-          setNotice(NOTICES.failed)
-        }
-      )
+      // startWith는 숫자 인덱스보다 아이디가 안정적이에요 (MusicKit이 목록을 다시 잡을 때)
+      mk.setQueue({
+        items: queue.map(toQueueItem),
+        startWith: track.playParams.id,
+        startPlaying: true,
+      }).catch((error: unknown) => {
+        console.error(error)
+        setNotice(NOTICES.failed)
+      })
     },
     [current, ready]
   )
@@ -339,7 +362,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         play(track)
         return
       }
-      knownRef.current.set(track.playParams.id, track)
+      rememberTrack(knownRef.current, track)
       const options = { items: [toQueueItem(track)] }
       const added = where === "next" ? mk.playNext(options) : mk.playLater(options)
       added.then(

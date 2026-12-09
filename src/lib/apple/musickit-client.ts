@@ -43,7 +43,7 @@ export type MusicKitMediaItem = MusicKitSong | MusicKitLiveStation
 export const PLAYBACK_ENDED = 5
 
 type SetQueueOptions =
-  | { items: MusicKitSong[]; startWith: number; startPlaying: boolean }
+  | { items: MusicKitSong[]; startWith: number | string; startPlaying: boolean }
   | { station: string; startPlaying: boolean }
 
 export type MusicKitInstance = {

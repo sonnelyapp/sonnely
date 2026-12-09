@@ -11,6 +11,11 @@ export type LyricLine = {
   text: string
   /** 괄호로 감싼 코러스·추임새 줄. 작게 보여줘요 */
   background?: boolean
+  /**
+   * 빈 줄·간주 구간.
+   * LRC의 `[01:23.00]`(글자 없음)이나 절 사이 공백을 여백으로 남겨 둬요
+   */
+  spacer?: boolean
   /** 단어마다 시간이 있으면 (확장 LRC) */
   stamps?: { time: number; text: string }[]
 }
@@ -31,48 +36,84 @@ function seconds(min: string, sec: string, frac: string | undefined): number {
   return Number(min) * 60 + Number(sec) + (frac ? Number(frac) / 10 ** frac.length : 0)
 }
 
+/** 보이지 않는 문자·이상한 공백을 정리해요 */
+function cleanText(raw: string): string {
+  return raw
+    .replace(/[\u200b\u200c\u200d\ufeff]/g, "")
+    .replace(/\u00a0/g, " ")
+    .replace(/[ \t\f\v]+/g, " ")
+    .trim()
+}
+
 /** "<00:12.00>새빨간 <00:12.50>니" → 단어별 시간. 없으면 undefined */
 function parseWordStamps(text: string): { text: string; stamps?: LyricLine["stamps"] } {
-  if (!WORD_STAMP.test(text)) return { text }
+  if (!WORD_STAMP.test(text)) return { text: cleanText(text) }
   WORD_STAMP.lastIndex = 0
   const stamps: { time: number; text: string }[] = []
   const parts = text.split(WORD_STAMP)
   // split 결과: [앞글, 분, 초, 소수, 글, 분, 초, 소수, 글, ...]
   for (let i = 1; i + 3 < parts.length; i += 4) {
-    const word = (parts[i + 3] ?? "").trim()
+    const word = cleanText(parts[i + 3] ?? "")
     if (word) stamps.push({ time: seconds(parts[i], parts[i + 1], parts[i + 2]), text: word })
   }
-  const plain = text.replace(WORD_STAMP, "").replace(/\s+/g, " ").trim()
+  const plain = cleanText(text.replace(WORD_STAMP, ""))
   return stamps.length > 0 ? { text: plain, stamps } : { text: plain }
 }
 
 /** "(새빨간 니 입술)"처럼 줄 전체가 괄호면 코러스 줄이에요 */
 function splitBackground(text: string): { text: string; background?: boolean } {
   const m = /^[(（](.+)[)）]$/.exec(text)
-  return m ? { text: m[1].trim(), background: true } : { text }
+  return m ? { text: cleanText(m[1]), background: true } : { text }
 }
 
-/** 가사 글을 줄 목록으로. 빈 줄은 빼요 */
+function pushSpacer(lines: LyricLine[], time: number | null) {
+  // 연속 공백은 하나로 합쳐요
+  const last = lines[lines.length - 1]
+  if (last?.spacer) {
+    if (time !== null && (last.time === null || time > last.time)) last.time = time
+    return
+  }
+  lines.push({ time, text: "", spacer: true })
+}
+
+/** 가사 글을 줄 목록으로. 빈 줄·간주 타임스탬프는 여백(spacer)으로 남겨 둬요 */
 export function parseLyrics(raw: string | null | undefined): Lyrics | null {
   if (!raw) return null
   const lines: LyricLine[] = []
   for (const rawLine of raw.split(/\r?\n/)) {
-    const line = rawLine.trim()
-    if (!line) continue
+    const line = cleanText(rawLine)
+    if (!line) {
+      pushSpacer(lines, null)
+      continue
+    }
     const m = STAMP.exec(line)
     if (m) {
-      const { text, stamps } = parseWordStamps(m[4].trim())
-      if (!text) continue
-      lines.push({ time: seconds(m[1], m[2], m[3]), ...splitBackground(text), ...(stamps && { stamps }) })
+      const time = seconds(m[1], m[2], m[3])
+      const { text, stamps } = parseWordStamps(m[4] ?? "")
+      if (!text) {
+        // [01:23.00] 만 있는 줄 = 간주·절 사이 쉼
+        pushSpacer(lines, time)
+        continue
+      }
+      lines.push({ time, ...splitBackground(text), ...(stamps && { stamps }) })
     } else {
       lines.push({ time: null, ...splitBackground(line) })
     }
   }
+  // 맨 앞·맨 뒤 여백은 화면만 비우니 빼요
+  while (lines[0]?.spacer) lines.shift()
+  while (lines[lines.length - 1]?.spacer) lines.pop()
   if (lines.length === 0) return null
   const synced = lines.every((l) => l.time !== null)
-  // 시간이 일부만 있으면 줄글로 다뤄요
+  // 시간이 일부만 있으면 줄글로 다뤄요 (여백은 유지)
   return {
-    lines: synced ? lines : lines.map((l) => ({ time: null, text: l.text, background: l.background })),
+    lines: synced
+      ? lines
+      : lines.map((l) =>
+          l.spacer
+            ? { time: null, text: "", spacer: true }
+            : { time: null, text: l.text, background: l.background }
+        ),
     synced,
   }
 }
@@ -113,8 +154,9 @@ const MAX_SEC_PER_SYLLABLE = 0.6
  */
 export function timeWords(lines: LyricLine[], index: number, songLength: number): TimedWord[] {
   const line = lines[index]
-  if (!line || line.time === null) return []
+  if (!line || line.time === null || line.spacer || !line.text) return []
   const start = line.time
+  // 다음 ‘글자 있는 줄’까지. 여백 줄은 건너뛰면 간주가 너무 길게 잡혀요 → 바로 다음 줄 시각을 써요
   const nextLine = lines[index + 1]?.time
   const next = nextLine ?? (songLength > start ? Math.min(songLength, start + 10) : start + 6)
   const available = Math.max(0.3, next - start)

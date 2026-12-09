@@ -48,7 +48,7 @@ pnpm dev          # http://localhost:3000
 | `src/components/apple/apple-music-provider.tsx` | MusicKit 인스턴스, 연결 상태, `libraryVersion`/`libraryChanged()` (보관함이 바뀌면 다시 불러오기) |
 | `src/components/apple/use-apple-api.ts` | 로그인 사용자 데이터 불러오기 훅 |
 | `src/components/player/player-provider.tsx` | 재생 큐, 라디오 스테이션 재생, 다음에/나중에 재생, 다음 곡 빼기·순서 바꾸기, `notify()` (재생 막대 위 한 줄 알림) |
-| `src/components/player/now-playing.tsx` | 재생 화면. 모드 4개: 기본·몰입(왼쪽 커버, 오른쪽 가사/다음 곡, 유리 카드)·바이닐·가사 |
+| `src/components/player/now-playing.tsx` | 재생 화면. 모드 4개: 기본·몰입(커버가 오른쪽으로 스며들고 가사·유리 카드가 위에 뜸, 중간 경계선 없음)·바이닐·가사 |
 | `src/lib/lyrics/*`, `src/components/player/use-lyrics.ts`, `lyrics-view.tsx` | 가사 찾기(LRCLIB)·표시. 재생 화면 가사 탭과 '가사' 모드 |
 | `src/lib/stored-setting.ts` | 기기에 저장하는 설정(테마·재생 화면 모드·반복/셔플·가사 싱크)을 만드는 공용 도구 |
 | `src/components/player/sliders.tsx` | 재생 위치·음량 슬라이더 (재생 막대와 재생 화면이 같이 씀) |
@@ -84,7 +84,7 @@ pnpm dev          # http://localhost:3000
 - 라이브 라디오(Apple Music 1 등)는 Widevine이 필요해요. 그래서 **컴퓨터 앱에서만** 나오고, 일반 브라우저 미리보기에서는 `CONTENT_UNSUPPORTED`가 나요.
 - 라이브 스테이션일 때는 다음/이전/탐색/셔플/반복을 막아 뒀어요.
 - Claude 미리보기 창처럼 Widevine이 없는 브라우저는 연결해도 30초 미리듣기만 나와요. 그때 가사는 시간을 맞추지 않고 줄글로 보여줘요.
-- 가사 화면은 Apple Music처럼 지금 줄의 단어가 부른 만큼 차올라요. LRCLIB 가사는 대부분 줄 단위 시간만 있어서, 단어 시간은 다음 줄 시작 전까지를 글자 수로 나눠 추정해요 (`timeWords`, 간주처럼 길면 음절당 0.6초까지만). 단어별 시간이 있는 확장 LRC면 그대로 써요.
+- 가사 화면은 Apple Music 몰입 가사처럼 **비활성은 작고 옅게, 지금 줄만 ~1.5배로 키워요**. 단어가 부른 만큼 차오르고, 지나간 1~2줄·다음 1~2줄만 보여요. 스크롤은 expo-out (`lyrics-view.tsx` + `.np-lyric-line`). LRC 빈 타임스탬프·절 사이 공백은 `spacer`로 남겨 간주 여백을 보여 줘요. **첫 가사 전 긴 반주**(약 2.2초 이상 남으면)는 통째 볼드 대신 `···`만 보여 주고, 시작 직전에 다가올 줄처럼 흐리게 드러나요. LRCLIB 가사는 대부분 줄 단위 시간만 있어서, 단어 시간은 다음 줄 시작 전까지를 글자 수로 나눠 추정해요 (`timeWords`, 간주처럼 길면 음절당 0.6초까지만). 단어별 시간이 있는 확장 LRC면 그대로 써요.
 - 가사 화면 오른쪽 위 −/+ 버튼으로 싱크를 0.1초씩 맞춰요 (`lyrics-delay.ts`, 기기에 저장). 블루투스 이어폰 지연용이에요.
 - **로그인 전에는 `music.previewOnly = true`로 둬요** (#55, `musickit-client.ts`). 안 그러면 MusicKit이 로그인 안 한 사람의 지역을 미국으로 보고 한국 스토어와 다르다며 `CONTENT_EQUIVALENT`로 재생을 막아요. 연결 상태가 바뀌면 자동으로 다시 맞춰요.
 - 미리듣기는 30초가 끝나도 MusicKit이 다음 곡으로 안 넘어가요. `player-provider.tsx`의 `onPreviewEnded`가 반복 설정에 맞춰 직접 다음 곡을 틀어요 (#56).
@@ -92,6 +92,7 @@ pnpm dev          # http://localhost:3000
 - 다음 곡 목록의 순서 바꾸기는 HTML5 드래그 앤 드롭이에요. 자동화 도구의 마우스 끌기로는 안 움직여서, 테스트할 때는 `DragEvent`를 직접 보내야 해요.
 - 공식 MusicKit 키로 `/v1/me/library`가 500이어도 전곡 재생은 되는 경우가 있어요 (2026-12-09). 그때 보관함 목록은 amp 프록시로 읽어요.
 - MusicKit `currentPlaybackTime`은 정수 초예요. 가사 화면은 MusicKit의 오디오 요소(`#apple-music-player`)의 `currentTime`을 0.1초마다 읽어요.
+- 곡을 누를 때 `setQueue`의 `startWith`는 **곡 아이디**로 넣어요. 숫자 인덱스만 쓰면(또는 `indexOf`가 -1→0이 되면) 목록 맨 앞 곡이 틀어질 수 있어요. `knownRef`에는 보관함·카탈로그 아이디를 같이 기억해요.
 
 **UI**
 - Base UI Menu는 닫힘 애니메이션이 끝나야 정리돼요. 브라우저 탭이 백그라운드(화면 밖)면 멈춘 것처럼 보이는데 버그가 아니에요.

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react"
 import { Minus, Plus } from "lucide-react"
 
 import { type Lyrics, type TimedWord, activeLineIndex, timeWords } from "@/lib/lyrics/format"
@@ -14,6 +14,9 @@ const MANUAL_SCROLL_PAUSE_MS = 3000
 /** MusicKit이 소리를 내는 오디오 요소 (MusicKit 내부 이름이라 바뀌면 대신 정수 초를 써요) */
 const MEDIA_ELEMENT_ID = "apple-music-player"
 const TICK_MS = 100
+
+/** 줄이 바뀔 때 스크롤·페이드가 같이 느껴지게 */
+const LINE_SCROLL_MS = 780
 
 /** 오디오 요소의 재생 위치 (초, 소수점까지). MusicKit 값과 크게 다르면(곡이 막 바뀜) 버려요 */
 function mediaTime(fallback: number): number {
@@ -53,7 +56,7 @@ function fillOf(word: TimedWord, t: number): string {
  * React로 다시 그리면 0.1초마다 끊겨 보여서, 화면이 그려질 때마다 단어의 --lp만 직접 바꿔요.
  */
 function useWordFill(
-  box: React.RefObject<HTMLDivElement | null>,
+  box: RefObject<HTMLDivElement | null>,
   lineIndex: number,
   words: TimedWord[],
   roughPosition: number,
@@ -70,7 +73,10 @@ function useWordFill(
         const word = words[i]
         if (!word) return
         span.style.setProperty("--lp", fillOf(word, t))
-        span.toggleAttribute("data-sung", t >= word.start)
+        const singing = t >= word.start && t < word.end
+        const sung = t >= word.end
+        span.toggleAttribute("data-sung", sung || singing)
+        span.toggleAttribute("data-singing", singing)
       })
     }
     paint()
@@ -83,20 +89,139 @@ function useWordFill(
   }, [box, lineIndex, words, playing, roughPosition, delay])
 }
 
+/** expo-out. 줄이 올라갈 때 끝에서 부드럽게 멈추는 느낌 */
+function easeOutExpo(t: number) {
+  return t >= 1 ? 1 : 1 - 2 ** (-10 * t)
+}
+
+/** 지금 줄을 화면 위쪽에 두고, 이전 줄이 살짝 밀려 올라간 것처럼 보이게 스크롤해요 */
+function useActiveLineScroll(
+  boxRef: RefObject<HTMLDivElement | null>,
+  active: number,
+  manualUntil: RefObject<number>
+) {
+  const animRef = useRef(0)
+
+  useEffect(() => {
+    const box = boxRef.current
+    if (!box || active < 0 || Date.now() < manualUntil.current) return
+    const el = box.querySelector<HTMLElement>(`[data-line="${active}"]`)
+    if (!el) return
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    // 지금 줄이 화면 세로 가운데에 오도록
+    const target = Math.max(0, el.offsetTop + el.offsetHeight / 2 - box.clientHeight * 0.5)
+    if (reduce) {
+      box.scrollTop = target
+      return
+    }
+
+    cancelAnimationFrame(animRef.current)
+    const from = box.scrollTop
+    const delta = target - from
+    if (Math.abs(delta) < 1) return
+
+    const start = performance.now()
+    const step = (now: number) => {
+      if (Date.now() < manualUntil.current) return
+      const p = Math.min(1, (now - start) / LINE_SCROLL_MS)
+      box.scrollTop = from + delta * easeOutExpo(p)
+      if (p < 1) animRef.current = requestAnimationFrame(step)
+    }
+    animRef.current = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(animRef.current)
+  }, [active, boxRef, manualUntil])
+}
+
+/** 기본(비활성) 크기. 지금 줄은 lineMotion scale로 키워요. panel=기본 모드 오른쪽 */
 const LINE_SIZE = {
-  panel: "text-2xl leading-snug md:text-[1.75rem]",
-  side: "text-[1.75rem] leading-[1.15] md:text-[2rem] lg:text-[2.75rem] lg:leading-[1.12]",
-  focus: "text-[2rem] leading-[1.15] md:text-6xl md:leading-[1.1]",
+  panel: "text-[1.5rem] leading-[1.28] md:text-[1.75rem] lg:text-[1.95rem] lg:leading-[1.2]",
+  side: "text-[1.4rem] leading-[1.25] md:text-[1.65rem] lg:text-[1.95rem] lg:leading-[1.2]",
+  focus: "text-[1.55rem] leading-[1.25] md:text-[2.1rem] md:leading-[1.15] lg:text-[2.4rem]",
 }
 const BACKGROUND_SIZE = {
   panel: "text-base leading-snug font-bold md:text-lg",
-  side: "text-xl leading-snug font-bold lg:text-3xl",
-  focus: "text-xl leading-snug font-bold md:text-4xl",
+  side: "text-base leading-snug font-bold lg:text-xl",
+  focus: "text-lg leading-snug font-bold md:text-2xl",
+}
+
+type LineRole = "past" | "active" | "upcoming" | "plain"
+
+function lineRole(synced: boolean, index: number, active: number): LineRole {
+  if (!synced) return "plain"
+  // 첫 가사 전(반주)에도 plain(통째 볼드)로 두지 않고, 다가올 줄처럼 흐리게 둬요
+  if (active < 0) return "upcoming"
+  if (index === active) return "active"
+  if (index < active) return "past"
+  return "upcoming"
+}
+
+/** 글자가 있는 첫 가사 시각. 반주 인트로 길이를 재요 */
+function firstLyricTime(lines: Lyrics["lines"]): number | null {
+  for (const line of lines) {
+    if (line.time !== null && !line.spacer && line.text) return line.time
+  }
+  return null
+}
+
+/** 반주가 이보다 길면 가사를 숨기고 점만 보여 줘요 */
+const INTRO_HIDE_SEC = 2.2
+
+/**
+ * Apple Music 가사 느낌: 지금 줄은 밝고 크고, 아래 줄은 작고 옅으며 멀수록 살짝 흐려요.
+ * focus(가사 모드)는 한 줄씩 더 강하게 강조해요.
+ */
+function lineMotion(role: LineRole, distance: number, big: boolean, focus = false): CSSProperties {
+  if (role === "plain") return {}
+  if (role === "active") {
+    const scale = focus ? 1.5 : big ? 1.38 : 1.3
+    return {
+      opacity: 1,
+      transform: `translate3d(0, 0, 0) scale(${scale})`,
+      filter: "blur(0px)",
+      zIndex: 2,
+    }
+  }
+  const steps = Math.abs(distance)
+  // 가사 모드는 잔상 2줄, 그 외는 4줄까지
+  const hideAfter = focus ? 3 : 5
+  if (steps >= hideAfter) {
+    return {
+      opacity: 0,
+      transform: role === "past" ? "translate3d(0, -0.5em, 0)" : "translate3d(0, 0.6em, 0)",
+      filter: "blur(3px)",
+      pointerEvents: "none",
+      zIndex: 0,
+    }
+  }
+  const opacity = focus
+    ? steps === 1
+      ? 0.28
+      : 0.12
+    : steps === 1
+      ? big
+        ? 0.36
+        : 0.38
+      : steps === 2
+        ? big
+          ? 0.22
+          : 0.24
+        : Math.max(0.08, 0.16 - (steps - 3) * 0.04)
+  const blur = focus
+    ? Math.min(2.8, steps * 0.9)
+    : Math.min(big ? 3.2 : 1.8, (steps - 1) * (big ? 0.85 : 0.5))
+  return {
+    opacity,
+    transform: "translate3d(0, 0, 0) scale(1)",
+    filter: blur > 0 ? `blur(${blur.toFixed(2)}px)` : undefined,
+    zIndex: 0,
+    pointerEvents: opacity < 0.12 ? ("none" as const) : undefined,
+  }
 }
 
 /**
  * 재생 위치에 맞춰 지금 줄이 밝아지고 화면 위쪽으로 따라가는 가사 (Apple Music 가사 화면처럼).
- * 지금 줄은 부르는 단어까지 하얗게 차오르고, 먼 줄일수록 흐려져요.
+ * 줄이 바뀔 때 이전 가사는 살짝 위로 밀려 올라가고, 다음 줄은 아래에서 올라와요.
  * panel: 재생 화면 오른쪽 탭 / side: 몰입 모드 오른쪽 반 / focus: 가사 모드 (가장 크게)
  */
 export function LyricsView({
@@ -120,26 +245,25 @@ export function LyricsView({
   const lines = lyrics.lines
   const synced = lyrics.synced && !preview
   const active = synced ? activeLineIndex(lines, position) : -1
+  const startAt = useMemo(() => firstLyricTime(lines), [lines])
+  // 첫 가사 전 긴 반주: 통째로 밝게 두지 않고 숨겼다가, 시작 직전에만 흐리게 보여 줘요
+  const untilFirst = startAt !== null ? startAt - position : 0
+  const introWaiting = synced && active < 0 && untilFirst > INTRO_HIDE_SEC
+  const introNear = synced && active < 0 && untilFirst <= INTRO_HIDE_SEC
   const words = useMemo(
     () => (active >= 0 ? timeWords(lines, active, songLength) : []),
     [lines, active, songLength]
   )
 
   useWordFill(boxRef, active, words, roughPosition, isPlaying, delay)
-
-  useEffect(() => {
-    const box = boxRef.current
-    if (!box || active < 0 || Date.now() < manualUntil.current) return
-    const el = box.querySelector<HTMLElement>(`[data-line="${active}"]`)
-    if (!el) return
-    box.scrollTo({ top: el.offsetTop - box.clientHeight * 0.3, behavior: "smooth" })
-  }, [active])
+  useActiveLineScroll(boxRef, active, manualUntil)
 
   const pauseAutoScroll = () => {
     manualUntil.current = Date.now() + MANUAL_SCROLL_PAUSE_MS
   }
 
   const big = variant !== "panel"
+  const focus = variant === "focus"
 
   return (
     <div className={cn("relative flex min-h-0 flex-col", className)}>
@@ -149,16 +273,18 @@ export function LyricsView({
         onTouchMove={pauseAutoScroll}
         className={cn(
           "min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]",
-          // 위아래 끝이 부드럽게 사라지게
-          "[mask-image:linear-gradient(180deg,transparent,#000_10%,#000_82%,transparent)]"
+          // 위아래 대칭으로 가장자리만 부드럽게 가려요
+          "[mask-image:linear-gradient(180deg,transparent 0%,#000_12%,#000_88%,transparent_100%)]"
         )}
       >
         <div
           className={cn(
-            "flex flex-col items-start",
-            big ? "gap-6 md:gap-9" : "gap-4",
-            // 시간을 맞춘 가사는 첫 줄·마지막 줄도 위쪽까지 올 수 있게 위아래 여백을 둬요
-            synced ? (big ? "pt-[28vh] pb-[60vh]" : "pt-[30%] pb-[70%]") : "py-6"
+            "flex flex-col",
+            // 가사 모드는 가로 가운데, 나머지는 왼쪽
+            focus ? "items-center" : "items-start",
+            big ? "gap-6 md:gap-9" : "gap-5 md:gap-7",
+            // vh로 위아래를 맞춰 지금 줄이 세로 가운데에 오게
+            synced ? (big ? "py-[42vh]" : "py-[36vh]") : "py-6"
           )}
         >
           {preview && lyrics.synced && (
@@ -166,48 +292,119 @@ export function LyricsView({
               미리듣기 중이라 가사가 노래에 맞춰 넘어가지 않아요.
             </p>
           )}
-          {lines.map((line, i) => {
-            const on = synced && i === active
-            const distance = synced && active >= 0 ? Math.abs(i - active) : 0
-            const cls = cn(
-              "block max-w-full origin-left text-left font-extrabold tracking-tight break-keep",
-              "transition-[opacity,transform,filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
-              line.background ? BACKGROUND_SIZE[variant] : LINE_SIZE[variant],
-              !synced && "opacity-90",
-              synced && (on ? "opacity-100" : "scale-[0.97] opacity-30 hover:opacity-60"),
-              // 지금 줄에서 멀수록 흐릿하게 (큰 가사만, 움직임 줄이기 설정이면 안 해요)
-              big && synced && "[filter:blur(var(--blur))] motion-reduce:[filter:none]"
-            )
-            const style = big && synced ? ({ "--blur": `${Math.min(distance, 4) * 0.7}px` } as React.CSSProperties) : undefined
-            const content = on
-              ? words.map((w, j) => (
-                  <span key={j}>
-                    {j > 0 && " "}
-                    <span data-w className="np-word">
-                      {w.text}
+          {introWaiting && (
+            <div
+              data-line="-1"
+              className={cn(
+                "np-lyric-line flex items-center",
+                focus && "justify-center",
+                big ? "min-h-[2.5rem] text-2xl md:text-4xl" : "min-h-8 text-lg"
+              )}
+              aria-label="반주 중"
+            >
+              <span className="animate-pulse font-bold tracking-[0.4em] text-muted-foreground/70">···</span>
+            </div>
+          )}
+          {!introWaiting &&
+            lines.map((line, i) => {
+              const role = lineRole(synced, i, active)
+              // 첫 가사 전에는 전부 아래에서 기다리는 거리로 계산해요
+              const distance = !synced ? 0 : active >= 0 ? i - active : i + 1
+              const on = role === "active"
+              const motion = lineMotion(role, distance, big || introNear, focus)
+
+              // 빈 줄·간주는 큰 글자 대신 여백으로. 지금 구간이면 점 세 개로 숨 쉬는 느낌을 줘요
+              if (line.spacer) {
+                const gap = big ? "h-10 md:h-14" : "h-7"
+                return synced && line.time !== null ? (
+                  <button
+                    key={i}
+                    type="button"
+                    data-line={i}
+                    data-role={role}
+                    data-spacer=""
+                    onClick={() => seek((line.time as number) + delay)}
+                    className={cn(
+                      "np-lyric-line flex w-full items-center",
+                      focus ? "origin-center justify-center" : "origin-left justify-start",
+                      "motion-reduce:transition-none",
+                      gap
+                    )}
+                    style={motion}
+                    aria-label="간주"
+                    aria-current={on ? "true" : undefined}
+                  >
+                    <span
+                      className={cn(
+                        "text-lg font-bold tracking-[0.35em] text-muted-foreground transition-opacity duration-500",
+                        on ? "opacity-70" : "opacity-25"
+                      )}
+                      aria-hidden
+                    >
+                      ···
                     </span>
-                  </span>
-                ))
-              : line.text
-            return synced && line.time !== null ? (
-              <button
-                key={i}
-                type="button"
-                data-line={i}
-                onClick={() => seek((line.time as number) + delay)}
-                className={cls}
-                style={style}
-                aria-current={on ? "true" : undefined}
-              >
-                {content}
-              </button>
-            ) : (
-              <p key={i} data-line={i} className={cls}>
-                {content}
-              </p>
-            )
-          })}
-          <p className={cn("text-xs font-semibold text-muted-foreground/70", synced && "mt-6")}>
+                  </button>
+                ) : (
+                  <div
+                    key={i}
+                    data-line={i}
+                    data-role={role}
+                    data-spacer=""
+                    className={cn("np-lyric-line", gap)}
+                    style={motion}
+                    aria-hidden
+                  />
+                )
+              }
+
+              const cls = cn(
+                "np-lyric-line block max-w-[min(100%,36rem)] tracking-tight break-keep will-change-transform",
+                focus ? "origin-center text-center" : "origin-left text-left max-w-full",
+                "motion-reduce:transition-none motion-reduce:!translate-y-0 motion-reduce:!scale-100",
+                on ? "font-extrabold" : "font-bold",
+                line.background ? BACKGROUND_SIZE[variant] : LINE_SIZE[variant],
+                on && "np-lyric-active",
+                on && focus && "np-lyric-spotlight",
+                role === "upcoming" && Math.abs(distance) === 1 && "np-lyric-next",
+                !synced && "opacity-90"
+              )
+              const content = on
+                ? words.map((w, j) => (
+                    <span key={j}>
+                      {j > 0 && " "}
+                      <span data-w className="np-word">
+                        {w.text}
+                      </span>
+                    </span>
+                  ))
+                : line.text
+              return synced && line.time !== null ? (
+                <button
+                  key={i}
+                  type="button"
+                  data-line={i}
+                  data-role={role}
+                  onClick={() => seek((line.time as number) + delay)}
+                  className={cls}
+                  style={motion}
+                  aria-current={on ? "true" : undefined}
+                >
+                  {content}
+                </button>
+              ) : (
+                <p key={i} data-line={i} data-role={role} className={cls} style={motion}>
+                  {content}
+                </p>
+              )
+            })}
+          <p
+            className={cn(
+              "text-xs font-semibold text-muted-foreground/70",
+              synced && "mt-6",
+              introWaiting && "opacity-40",
+              focus && "text-center"
+            )}
+          >
             가사 제공: LRCLIB
           </p>
         </div>

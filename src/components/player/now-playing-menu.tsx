@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Clapperboard,
   Disc3,
+  GalleryHorizontalEnd,
   LayoutPanelLeft,
   Maximize,
   Minimize2,
@@ -25,6 +26,7 @@ const MODE_ICONS: Record<NowPlayingMode, typeof Disc3> = {
   classic: LayoutPanelLeft,
   immersive: Maximize,
   vinyl: Disc3,
+  shelf: GalleryHorizontalEnd,
   lyrics: MicVocal,
 }
 

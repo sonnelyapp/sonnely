@@ -49,7 +49,8 @@ pnpm dev          # http://localhost:3000
 | `src/components/apple/apple-music-provider.tsx` | MusicKit 인스턴스, 연결 상태, `libraryVersion`/`libraryChanged()` (보관함이 바뀌면 다시 불러오기) |
 | `src/components/apple/use-apple-api.ts` | 로그인 사용자 데이터 불러오기 훅 |
 | `src/components/player/player-provider.tsx` | 재생 큐, 라디오 스테이션 재생, 다음에/나중에 재생, 다음 곡 빼기·순서 바꾸기, `notify()` (재생 막대 위 한 줄 알림) |
-| `src/components/player/now-playing.tsx` | 재생 화면. 모드 4개: 기본·몰입(커버가 오른쪽으로 스며들고 가사·유리 카드가 위에 뜸, 중간 경계선 없음)·바이닐·가사 |
+| `src/components/player/now-playing.tsx` | 재생 화면. 모드 5개: 기본·몰입(커버가 오른쪽으로 스며들고 가사·유리 카드가 위에 뜸, 중간 경계선 없음)·바이닐·진열대·가사 |
+| `src/components/player/shelf.tsx` | 진열대 모드(#82): 재생 목록 커버가 3D로 줄지어 서고, 끌기·휠·옆 커버 누르기로 넘기면 그 곡을 틀어요 (`jumpTo`) |
 | `src/components/player/now-playing-menu.tsx` | 재생 화면 왼쪽 위 메뉴 (#73, Cider처럼 버튼 아래 뜨는 카드): 화면 모드, 가사 싱크 −/+, 전체 화면, 닫기 |
 | `src/components/player/motion-artwork.tsx`, `src/app/api/apple-music/motion-artwork/[albumId]` | 움직이는 앨범 커버(#75). 메뉴에서 켜면 재생 화면 커버(기본·몰입·가사 없음 화면)가 영상으로 바뀌어요. 기본은 꺼짐. 보관함에서 튼 곡은 앨범 번호가 없어서 카탈로그 곡 번호로 앨범을 찾아요 (#76) |
 | `src/components/library/library-sort.tsx` | 보관함 노래·앨범·플레이리스트의 "정렬" 메뉴(최근 추가순·오래된 순·제목순·아티스트순, #81). 탭마다 `sonnely:library-sort:<탭>`에 저장 |
@@ -87,6 +88,7 @@ pnpm dev          # http://localhost:3000
   - **보관함에서 튼 곡은 `albumId`가 비어 있어요** (보관함 노래·보관함 앨범·내 플레이리스트는 `include=catalog` 없이 받아서). 그래서 `motion-artwork.tsx`가 카탈로그 곡 번호로 `/v1/catalog/kr/songs/{id}`를 물어 앨범을 찾아요 (#76). 카탈로그 번호가 없는 곡(직접 올린 곡)은 그림 커버 그대로예요.
   - 영상은 HLS(m3u8)예요. **크롬은 `canPlayType`이 "maybe"인데 실제로는 오류 4로 못 틀어서** hls.js(MSE)를 먼저 쓰고, MSE가 없는 아이폰 사파리만 기본 재생기로 틀어요.
   - amp가 `50001 Service failure: Cloud Library`를 주면 Apple 쪽 클라우드 보관함 장애예요. 그때는 연결·재생만 유지하고, 보관함 목록은 재시도 UI로 남겨요.
+- **진열대 모드(#82)**는 `queue`/`queueIndex`를 그대로 보여 줘요. 넘기면 `pending`에 목표 자리를 두고 `jumpTo`를 불러서, MusicKit이 곡을 바꿀 때까지 커버가 되돌아가지 않게 해요 (5초 안에 안 바뀌면 풀어요). 놓을 때는 state가 아니라 `gesture.offset`을 읽어요 (빠른 끌기는 다시 그리기 전에 놓여요). 라디오를 듣는 중에는 지금 곡 하나만 보이고 넘길 수 없어요. 바닥 반사는 `-webkit-box-reflect`라서 Firefox에서는 안 보여요.
 - **보관함 정렬(#81)**은 받아 온 목록(최대 500개)을 브라우저에서 정렬해요. 날짜순은 Apple이 주는 `attributes.dateAdded`를 써요. 공식 문서에는 보관함 앨범·플레이리스트에만 있고 노래에는 없어서, 목록에 날짜가 하나도 없으면 날짜순 선택지를 숨기고 제목순으로 보여 줘요. 로그인한 상태로 실제로 날짜가 오는지는 아직 못 봤어요.
 - **연결 끊김 알림(#80)**은 이 기기에서 연결해 둔 적이 있을 때만 떠요 (`localStorage`의 `sonnely:apple-connected`, 직접 연결 해제하면 지워요). 뜨는 때: 앱을 켰는데 연결이 풀려 있을 때, `authorizationStatusDidChange`로 풀렸을 때, 보관함 로더·재생에서 401/403이 났을 때(`reportAuthError`가 `probeLibraryAccess`로 한 번 더 확인해요). 직접 해제·다시 연결 중에는 `leavingRef`로 안 띄워요.
 - 보관함에 담은 직후 몇 초 동안은 `relate=library`가 "없음"으로 와요. `library.ts`의 `justAdded`가 이걸 메워요.

@@ -149,18 +149,18 @@ function ImmersiveLayout({ track, lyrics: { lyrics }, onNavigate }: LayoutProps)
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      {/* 가사는 오른쪽에 겹쳐 두고, 2열 그리드 경계는 만들지 않아요 */}
-      <div className="relative mt-[42vw] flex min-h-0 flex-1 flex-col md:mt-0 md:ml-[min(38vw,22rem)] lg:ml-[min(40vw,26rem)]">
+      {/* 가사는 화면 오른쪽 절반에 두고, 커버와 겹치지 않게 옮겨요 */}
+      <div className="relative mt-[42vw] flex min-h-0 flex-1 flex-col md:mt-0 md:ml-[48%] lg:ml-[50%]">
         {panel === "lyrics" ? (
           lyrics && (
             <LyricsView
               lyrics={lyrics}
               variant="side"
-              className="min-h-0 flex-1 px-6 pb-24 md:px-10 md:pr-14 lg:pr-20"
+              className="min-h-0 flex-1 px-6 pb-24 md:px-6 md:pr-12 lg:px-8 lg:pr-16"
             />
           )
         ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-6 pb-28 md:px-10 md:pt-16 md:pr-14 lg:pr-20">
+          <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-6 pb-28 md:px-6 md:pt-16 md:pr-12 lg:px-8 lg:pr-16">
             <p className="mb-3 text-sm font-bold text-muted-foreground">다음 곡</p>
             <QueueList />
           </div>

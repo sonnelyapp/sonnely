@@ -10,3 +10,6 @@ export const siteUrl = (
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : "http://localhost:3000")
 ).replace(/\/+$/, "")
+
+/** 없는 페이지일 때 화면과 탭 제목에 쓰는 문구 */
+export const NOT_FOUND_TITLE = "페이지를 찾을 수 없어요"

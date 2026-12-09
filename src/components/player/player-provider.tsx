@@ -15,6 +15,7 @@ import { songToTrack, stationAsTrack } from "@/lib/apple/convert"
 import {
   type MusicKitInstance,
   type MusicKitMediaItem,
+  PLAYBACK_ENDED,
   setMusicRepeat,
   setMusicShuffle,
   setMusicVolume,
@@ -134,6 +135,14 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const syncModes = () =>
       setModes({ shuffle: music.shuffleMode === 1, repeat: repeatFromMusicKit(music.repeatMode) })
     const onState = () => setIsPlaying(music.isPlaying)
+    // 미리듣기는 30초가 끝나도 MusicKit이 다음 곡으로 넘어가지 않고 멈춰요. 반복 설정에 맞춰 직접 다음 곡을 틀어요
+    const onPreviewEnded = (event: unknown) => {
+      if (!music.previewOnly || (event as { state?: number } | undefined)?.state !== PLAYBACK_ENDED) return
+      const at = music.queue.position
+      const last = music.queue.length - 1
+      const target = music.repeatMode === 1 ? at : at < last ? at + 1 : music.repeatMode === 2 ? 0 : -1
+      if (target >= 0) void music.changeToMediaAtIndex(target)
+    }
     const onTime = () => setPosition(music.currentPlaybackTime)
     const onDuration = () => setDuration(music.currentPlaybackDuration)
     const onVolume = () => setVolumeState(music.volume)
@@ -148,6 +157,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       ["shuffleModeDidChange", syncModes],
       ["repeatModeDidChange", syncModes],
       ["playbackStateDidChange", onState],
+      ["playbackStateDidChange", onPreviewEnded],
       ["playbackTimeDidChange", onTime],
       ["playbackDurationDidChange", onDuration],
       ["playbackVolumeDidChange", onVolume],

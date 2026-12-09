@@ -8,6 +8,7 @@ import { PlaylistView } from "@/components/collection/playlist-view"
 import { LibraryPlaylist } from "@/components/library/library-collection"
 import { getPlaylist } from "@/lib/apple/catalog"
 import { artworkUrl } from "@/lib/apple/convert"
+import { NOT_FOUND_TITLE } from "@/lib/site"
 
 /** 내 플레이리스트 아이디는 p. 로 시작해요 (Apple Music 플레이리스트는 pl.) */
 const isLibraryId = (id: string) => id.startsWith("p.")
@@ -15,9 +16,9 @@ const isLibraryId = (id: string) => id.startsWith("p.")
 export async function generateMetadata({ params }: PageProps<"/playlist/[id]">): Promise<Metadata> {
   const { id } = await params
   if (isLibraryId(id)) return { title: "내 플레이리스트", robots: { index: false } }
-  const { data: playlist } = await getPlaylist(id)
+  const { data: playlist, failed } = await getPlaylist(id)
   const a = playlist?.attributes
-  if (!a) return { title: "플레이리스트" }
+  if (!a) return { title: failed ? "플레이리스트" : NOT_FOUND_TITLE }
   const cover = artworkUrl(a.artwork?.url, 1200)
   return {
     title: a.name,

@@ -8,6 +8,7 @@ import { CollectionSkeleton } from "@/components/collection/collection-header"
 import { LibraryAlbum } from "@/components/library/library-collection"
 import { getAlbum } from "@/lib/apple/catalog"
 import { artworkUrl } from "@/lib/apple/convert"
+import { NOT_FOUND_TITLE } from "@/lib/site"
 
 /** 보관함 앨범 아이디는 l. 로 시작해요. 내 Apple ID로만 볼 수 있어서 브라우저에서 불러와요 */
 const isLibraryId = (id: string) => id.startsWith("l.")
@@ -15,9 +16,9 @@ const isLibraryId = (id: string) => id.startsWith("l.")
 export async function generateMetadata({ params }: PageProps<"/album/[id]">): Promise<Metadata> {
   const { id } = await params
   if (isLibraryId(id)) return { title: "보관함 앨범", robots: { index: false } }
-  const { data: album } = await getAlbum(id)
+  const { data: album, failed } = await getAlbum(id)
   const a = album?.attributes
-  if (!a) return { title: "앨범" }
+  if (!a) return { title: failed ? "앨범" : NOT_FOUND_TITLE }
   const cover = artworkUrl(a.artwork?.url, 1200)
   return {
     title: `${a.name} - ${a.artistName}`,

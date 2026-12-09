@@ -1,6 +1,6 @@
 "use client"
 
-import { Download, Laptop, Monitor, Smartphone } from "lucide-react"
+import { Download, Laptop, Monitor, Smartphone, SquareTerminal } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { DESKTOP_DOWNLOADS, type DesktopOs } from "@/lib/downloads"
@@ -48,7 +48,11 @@ export function HeroActions({ lang }: { lang: Lang }) {
         )}
       </div>
       <p className="text-sm text-muted-foreground">
-        {device === "mobile" ? t.mobileNote : t.note(os ? DESKTOP_DOWNLOADS[os].size : null)}
+        {device === "mobile"
+          ? t.mobileNote
+          : device === "linux"
+            ? t.linuxNote
+            : t.note(os ? DESKTOP_DOWNLOADS[os].size : null)}
       </p>
     </div>
   )
@@ -59,13 +63,13 @@ const OS_ICON = { windows: Monitor, mac: Laptop } as const
 const card = "flex flex-col gap-4 rounded-3xl border bg-card p-6"
 const picked = "border-foreground/60 ring-1 ring-foreground/60"
 
-/** 아래 다운로드 칸: Windows · Mac · 휴대폰(준비 중). 쓰는 기기 칸을 테두리로 표시해요 */
+/** 아래 다운로드 칸: Windows · Mac · Linux(준비 중) · 휴대폰(준비 중). 쓰는 기기 칸을 테두리로 표시해요 */
 export function DownloadCards({ lang }: { lang: Lang }) {
   const t = LANDING_COPY[lang].download
   const device = useDevice()
 
   return (
-    <div className="grid gap-4 md:grid-cols-3">
+    <div className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2">
       {(Object.keys(DESKTOP_DOWNLOADS) as DesktopOs[]).map((os) => {
         const d = DESKTOP_DOWNLOADS[os]
         const Icon = OS_ICON[os]
@@ -80,13 +84,29 @@ export function DownloadCards({ lang }: { lang: Lang }) {
           </div>
         )
       })}
-      <div className={cn(card, device === "mobile" && picked)}>
-        <CardHead icon={<Smartphone className="size-5" aria-hidden />} title={t.phone.title} sub={t.phone.sub} />
-        <span className={cn(secondary, "h-11 cursor-default text-sm text-muted-foreground hover:bg-background")}>
-          {t.phone.badge}
-        </span>
-        <p className="text-xs leading-relaxed text-muted-foreground">{t.phone.text}</p>
-      </div>
+      <ComingSoonCard icon={SquareTerminal} copy={t.linux} picked={device === "linux"} />
+      <ComingSoonCard icon={Smartphone} copy={t.phone} picked={device === "mobile"} />
+    </div>
+  )
+}
+
+/** 아직 앱이 없는 기기 칸 (Linux, 휴대폰): 누를 수 없는 "준비 중" 표시 */
+function ComingSoonCard({
+  icon: Icon,
+  copy,
+  picked: isPicked,
+}: {
+  icon: typeof Smartphone
+  copy: { title: string; sub: string; badge: string; text: string }
+  picked: boolean
+}) {
+  return (
+    <div className={cn(card, isPicked && picked)}>
+      <CardHead icon={<Icon className="size-5" aria-hidden />} title={copy.title} sub={copy.sub} />
+      <span className={cn(secondary, "h-11 cursor-default text-sm text-muted-foreground hover:bg-background")}>
+        {copy.badge}
+      </span>
+      <p className="text-xs leading-relaxed text-muted-foreground">{copy.text}</p>
     </div>
   )
 }

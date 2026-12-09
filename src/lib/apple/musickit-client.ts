@@ -39,6 +39,9 @@ type MusicKitLiveStation = {
 
 export type MusicKitMediaItem = MusicKitSong | MusicKitLiveStation
 
+/** playbackStateDidChange 이벤트의 state 값 중 '곡이 끝까지 재생됨' */
+export const PLAYBACK_ENDED = 5
+
 type SetQueueOptions =
   | { items: MusicKitSong[]; startWith: number; startPlaying: boolean }
   | { station: string; startPlaying: boolean }

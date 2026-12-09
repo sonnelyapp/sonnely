@@ -1,6 +1,17 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react"
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type RefObject,
+  type UIEvent,
+} from "react"
 import { Minus, Plus } from "lucide-react"
 
 import { type Lyrics, type TimedWord, activeLineIndex, timeWords } from "@/lib/lyrics/format"
@@ -265,14 +276,27 @@ export function LyricsView({
   const big = variant !== "panel"
   const focus = variant === "focus"
 
+  // 가사 칸은 방향키로 움직이지 않게 해요 (지금 줄이 커지면서 옆으로 넘친 만큼 밀리거나, 자동 스크롤과 싸워요)
+  const blockArrowScroll = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key.startsWith("Arrow")) e.preventDefault()
+  }
+  // 넘친 부분이 스크롤로 밀려 들어오면 바로 제자리로
+  const keepLeft = (e: UIEvent<HTMLDivElement>) => {
+    if (e.currentTarget.scrollLeft !== 0) e.currentTarget.scrollLeft = 0
+  }
+  // 줄을 마우스로 눌러도 초점이 남지 않게 해요. 그래야 테두리가 안 생기고 방향키가 재생 단축키로 가요
+  const noFocusOnClick = (e: MouseEvent) => e.preventDefault()
+
   return (
     <div className={cn("relative flex min-h-0 flex-col", className)}>
       <div
         ref={boxRef}
         onWheel={pauseAutoScroll}
         onTouchMove={pauseAutoScroll}
+        onKeyDown={blockArrowScroll}
+        onScroll={keepLeft}
         className={cn(
-          "min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]",
+          "min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none]",
           // 위아래 대칭으로 가장자리만 부드럽게 가려요
           "[mask-image:linear-gradient(180deg,transparent 0%,#000_12%,#000_88%,transparent_100%)]"
         )}
@@ -323,6 +347,7 @@ export function LyricsView({
                     data-line={i}
                     data-role={role}
                     data-spacer=""
+                    onMouseDown={noFocusOnClick}
                     onClick={() => seek((line.time as number) + delay)}
                     className={cn(
                       "np-lyric-line flex w-full items-center",
@@ -384,6 +409,7 @@ export function LyricsView({
                   type="button"
                   data-line={i}
                   data-role={role}
+                  onMouseDown={noFocusOnClick}
                   onClick={() => seek((line.time as number) + delay)}
                   className={cls}
                   style={motion}

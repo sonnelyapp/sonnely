@@ -51,7 +51,7 @@ pnpm dev          # http://localhost:3000
 | `src/components/player/player-provider.tsx` | 재생 큐, 라디오 스테이션 재생, 다음에/나중에 재생, 다음 곡 빼기·순서 바꾸기, `notify()` (재생 막대 위 한 줄 알림) |
 | `src/components/player/now-playing.tsx` | 재생 화면. 모드 4개: 기본·몰입(커버가 오른쪽으로 스며들고 가사·유리 카드가 위에 뜸, 중간 경계선 없음)·바이닐·가사 |
 | `src/components/player/now-playing-menu.tsx` | 재생 화면 왼쪽 위 메뉴 (#73, Cider처럼 버튼 아래 뜨는 카드): 화면 모드, 가사 싱크 −/+, 전체 화면, 닫기 |
-| `src/components/player/motion-artwork.tsx`, `src/app/api/apple-music/motion-artwork/[albumId]` | 움직이는 앨범 커버(#75). 메뉴에서 켜면 재생 화면 커버(기본·몰입·가사 없음 화면)가 영상으로 바뀌어요. 기본은 꺼짐 |
+| `src/components/player/motion-artwork.tsx`, `src/app/api/apple-music/motion-artwork/[albumId]` | 움직이는 앨범 커버(#75). 메뉴에서 켜면 재생 화면 커버(기본·몰입·가사 없음 화면)가 영상으로 바뀌어요. 기본은 꺼짐. 보관함에서 튼 곡은 앨범 번호가 없어서 카탈로그 곡 번호로 앨범을 찾아요 (#76) |
 | `src/components/player/keyboard-shortcuts.tsx` | 어느 화면에서든 되는 키보드 단축키 (#70). 설정 화면 안내(`ShortcutsSetting`)도 여기 있어요 |
 | `src/components/search-box.tsx`, `src/lib/apple/search-suggestions.ts`, `src/lib/recent-searches.ts` | 검색창 자동 완성 (#71): 최근 검색어(기기 저장 8개), Apple 추천 검색어, 바로가기 |
 | `src/lib/lyrics/*`, `src/components/player/use-lyrics.ts`, `lyrics-view.tsx` | 가사 찾기(LRCLIB)·표시. 재생 화면 가사 탭과 '가사' 모드 |

@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState } from "react"
 
+import { loadMusicKit } from "@/lib/apple/musickit-client"
+import { STOREFRONT } from "@/lib/apple/storefront"
+import type { AmList, AmSong } from "@/lib/apple/types"
 import { storedSetting } from "@/lib/stored-setting"
+import type { Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 /** 움직이는 앨범 커버 켜기/끄기 (기기에 저장, 기본은 꺼짐) */
@@ -32,28 +36,57 @@ function loadVideoUrl(albumId: string): Promise<string | null> {
 }
 
 /**
+ * 보관함(노래·보관함 앨범·내 플레이리스트)에서 튼 곡은 앨범 번호 없이 와요.
+ * 그럴 땐 카탈로그 곡 번호로 앨범을 찾아요. 곡마다 한 번만 물어봐요.
+ */
+const albumOfSong = new Map<string, Promise<string | null>>()
+
+function findAlbumId(songId: string): Promise<string | null> {
+  let pending = albumOfSong.get(songId)
+  if (!pending) {
+    pending = loadMusicKit()
+      .then((music) => music.api.music<AmList<AmSong>>(`/v1/catalog/${STOREFRONT}/songs/${songId}`))
+      .then(({ data }) => data.data[0]?.relationships?.albums?.data[0]?.id ?? null)
+      .catch(() => {
+        albumOfSong.delete(songId)
+        return null
+      })
+    albumOfSong.set(songId, pending)
+  }
+  return pending
+}
+
+const isCatalogId = (id: string | undefined): id is string => !!id && /^\d+$/.test(id)
+
+/**
  * 커버 위에 덮는 움직이는 커버 영상 (소리 없이 반복).
  * 설정이 꺼져 있거나, 영상이 없거나, 움직임 줄이기를 켠 기기면 아무것도 안 그려서 아래 그림 커버가 그대로 보여요.
  * CoverArt의 children으로 넣어요.
  */
-export function MotionArtwork({ albumId, className }: { albumId?: string; className?: string }) {
+export function MotionArtwork({ track, className }: { track: Track; className?: string }) {
   const enabled = useMotionArtworkEnabled()
-  const [video, setVideo] = useState<{ albumId: string; url: string } | null>(null)
+  const [video, setVideo] = useState<{ owner: string; url: string } | null>(null)
+  const albumId = isCatalogId(track.albumId) ? track.albumId : undefined
+  const songId = isCatalogId(track.id) ? track.id : undefined
+  // 앨범 번호를 알면 같은 앨범 다음 곡에서도 영상이 이어져요. 모르면 곡마다 따로 찾아요
+  const owner = albumId ?? (songId && `song:${songId}`)
 
   useEffect(() => {
-    if (!enabled || !albumId || !/^\d+$/.test(albumId)) return
+    if (!enabled || !owner) return
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     let alive = true
-    void loadVideoUrl(albumId).then((url) => {
-      if (alive && url) setVideo({ albumId, url })
-    })
+    void (albumId ? Promise.resolve(albumId) : findAlbumId(songId!))
+      .then((id) => (id ? loadVideoUrl(id) : null))
+      .then((url) => {
+        if (alive && url) setVideo({ owner, url })
+      })
     return () => {
       alive = false
     }
-  }, [enabled, albumId])
+  }, [enabled, owner, albumId, songId])
 
-  // 곡이 바뀌면 앞 앨범 영상은 바로 내려요
-  if (!enabled || !video || video.albumId !== albumId) return null
+  // 곡이 바뀌면 앞 곡 영상은 바로 내려요
+  if (!enabled || !video || video.owner !== owner) return null
   return <HlsVideo key={video.url} src={video.url} className={className} />
 }
 

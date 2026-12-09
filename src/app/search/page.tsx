@@ -44,6 +44,7 @@ async function SearchResults({ query }: { query: string }) {
   if (!query) {
     return (
       <>
+        <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight md:text-[2.25rem]">검색</h1>
         {box}
         <p className="py-16 text-center text-sm text-muted-foreground">
           곡, 앨범, 아티스트, 플레이리스트를 Apple Music 전체에서 찾아요.

@@ -43,6 +43,8 @@ export type AmSong = {
     url?: string
     /** 30초 미리듣기 */
     previews?: { url: string }[]
+    /** 보관함에 담은 날짜. 공식 문서에는 없지만 웹 플레이어 통로(amp)는 줄 수 있어요 */
+    dateAdded?: string
   }
   relationships?: {
     artists?: Rel<{ id: string }>
@@ -67,6 +69,8 @@ export type AmAlbum = {
     contentRating?: string
     isSingle?: boolean
     playParams?: AmPlayParams
+    /** 보관함 앨범: 보관함에 담은 날짜 */
+    dateAdded?: string
   }
   relationships?: {
     tracks?: Rel<AmSong>
@@ -83,6 +87,8 @@ export type AmPlaylist = {
     description?: AmNotes
     artwork?: AmArtwork
     lastModifiedDate?: string
+    /** 보관함 플레이리스트: 보관함에 담은(만든) 날짜 */
+    dateAdded?: string
     playParams?: AmPlayParams
     /** 내 보관함 플레이리스트: 내가 만들어서 곡을 넣을 수 있는지 */
     canEdit?: boolean

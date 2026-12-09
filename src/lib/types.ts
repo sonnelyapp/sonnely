@@ -30,6 +30,8 @@ export type Track = {
   playParams?: AmPlayParams
   /** 30초 미리듣기 주소. Apple ID 연결 전이나 DRM이 없는 브라우저에서 MusicKit이 써요 */
   previewUrl?: string
+  /** 보관함에 담은 날짜 (보관함 목록 정렬용, Apple이 줄 때만) */
+  dateAdded?: string
 }
 
 export type PlayableTrack = Track & { playParams: AmPlayParams }
@@ -50,6 +52,8 @@ export type Collection = {
   href: string
   releaseDate?: string
   explicit?: boolean
+  /** 보관함에 담은 날짜 (보관함 목록 정렬용) */
+  dateAdded?: string
 }
 
 export type ArtistSummary = {

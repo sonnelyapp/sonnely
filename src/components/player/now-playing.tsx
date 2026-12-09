@@ -287,7 +287,7 @@ function LyricsLayout({ track, lyrics: { lyrics, instrumental }, onNavigate }: L
   )
 }
 
-/** 몰입 모드 바탕: 선명한 커버가 왼쪽에서 오른쪽으로 부드럽게 스며들어 경계선이 없어요 */
+/** 몰입 모드 바탕: 선명한 커버가 왼쪽에서 오른쪽으로 길게 스며들어 경계선이 없어요 */
 function CoverBackdrop({ track }: { track: Track }) {
   const src = artworkUrl(track.artwork, 1400) ?? track.coverUrl
   return (
@@ -296,16 +296,17 @@ function CoverBackdrop({ track }: { track: Track }) {
         hue={track.coverHue}
         src={track.coverUrl}
         plain
-        className="absolute inset-0 size-full scale-125 rounded-none blur-3xl brightness-[0.45] saturate-150"
+        // aspect-square를 깨서 화면 전체를 덮어요 (안 깨면 오른쪽 끝이 세로선처럼 보여요)
+        className="absolute inset-0 aspect-auto size-full max-w-none scale-125 rounded-none blur-3xl brightness-[0.45] saturate-150"
       />
       <CoverArt
         hue={track.coverHue}
         src={src}
         plain
-        className="np-cover-fade absolute top-0 left-0 h-[70%] w-full rounded-none md:h-full md:w-[min(72vw,52rem)]"
+        className="np-cover-fade absolute inset-y-0 left-0 aspect-auto h-[70%] w-full max-w-none rounded-none md:h-full md:w-[78%]"
       />
-      {/* 오른쪽 가사 쪽만 아주 부드럽게 어둡게. 가운데 띠(경계선처럼 보이는 것)는 쓰지 않아요 */}
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/0.15)_0%,transparent_35%,rgb(0_0_0/0.45)_100%)] md:bg-[linear-gradient(90deg,transparent_28%,rgb(0_0_0/0.25)_52%,rgb(0_0_0/0.62)_78%,rgb(0_0_0/0.78)_100%)]" />
+      {/* 아주 완만한 어둠만. 급하게 끊기는 색 띠는 경계선처럼 보여요 */}
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/0.12)_0%,transparent_40%,rgb(0_0_0/0.4)_100%)] md:bg-[linear-gradient(90deg,transparent_20%,rgb(0_0_0/0.15)_45%,rgb(0_0_0/0.55)_72%,rgb(0_0_0/0.78)_100%)]" />
     </div>
   )
 }

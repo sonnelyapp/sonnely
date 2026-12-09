@@ -54,7 +54,13 @@ export type MusicKitInstance = {
   currentPlaybackTime: number
   currentPlaybackDuration: number
   nowPlayingItem?: MusicKitMediaItem
-  queue: { items: MusicKitMediaItem[]; position: number; length: number }
+  queue: {
+    items: MusicKitMediaItem[]
+    position: number
+    length: number
+    /** 문서에는 없지만 MusicKit이 playNext·playLater 안에서 쓰는 함수. 곡을 빼거나 옮길 때 써요 */
+    splice(start: number, deleteCount: number, items?: MusicKitMediaItem[]): MusicKitMediaItem[]
+  }
   authorize(): Promise<string>
   unauthorize(): Promise<void>
   setQueue(options: SetQueueOptions): Promise<unknown>
@@ -65,6 +71,10 @@ export type MusicKitInstance = {
   skipToNextItem(): Promise<void>
   skipToPreviousItem(): Promise<void>
   changeToMediaAtIndex(index: number): Promise<void>
+  /** 지금 곡 바로 다음에 넣어요 */
+  playNext(options: { items: MusicKitSong[] }): Promise<unknown>
+  /** 재생 목록 끝에 넣어요 */
+  playLater(options: { items: MusicKitSong[] }): Promise<unknown>
   addEventListener(name: MusicKitEvent, fn: (event: unknown) => void): void
   removeEventListener(name: MusicKitEvent, fn: (event: unknown) => void): void
   api: {

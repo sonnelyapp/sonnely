@@ -16,6 +16,7 @@ import {
   SkipForward,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
@@ -518,7 +519,9 @@ function SidePanel({
 }
 
 function QueueList({ limit }: { limit?: number }) {
-  const { queue, queueIndex, repeat, station, jumpTo } = usePlayer()
+  const { queue, queueIndex, repeat, station, jumpTo, removeFromQueue, moveInQueue } = usePlayer()
+  const [dragFrom, setDragFrom] = useState<number | null>(null)
+  const [dropAt, setDropAt] = useState<number | null>(null)
   // 재생 목록에서 몇 번째 자리인지도 같이 들고 다녀요 (같은 곡이 두 번 있을 수 있어요)
   const withIndex = queue.map((track, at) => ({ track, at }))
   // 전체 반복이면 마지막 곡 다음에 처음 곡들이 이어져요
@@ -552,24 +555,72 @@ function QueueList({ limit }: { limit?: number }) {
     )
   }
 
+  const endDrag = () => {
+    setDragFrom(null)
+    setDropAt(null)
+  }
+
   return (
     <ol className="-mx-2 flex flex-col">
-      {upcoming.map(({ track: t, at }) => (
-        <li key={at}>
-          <button
-            type="button"
-            onClick={() => jumpTo(at)}
-            className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-foreground/8"
+      {upcoming.map(({ track: t, at }) => {
+        // 지금 곡 뒤에 있는 곡만 빼거나 옮길 수 있어요 (전체 반복으로 다시 보이는 앞쪽 곡은 그대로)
+        const editable = !limit && at > queueIndex
+        const dropping = dragFrom !== null && dropAt === at && dragFrom !== at
+        return (
+          <li
+            key={at}
+            draggable={editable}
+            onDragStart={(e) => {
+              e.dataTransfer.effectAllowed = "move"
+              setDragFrom(at)
+            }}
+            onDragOver={(e) => {
+              if (dragFrom === null || !editable) return
+              e.preventDefault()
+              setDropAt(at)
+            }}
+            onDrop={(e) => {
+              e.preventDefault()
+              if (dragFrom !== null) moveInQueue(dragFrom, at)
+              endDrag()
+            }}
+            onDragEnd={endDrag}
+            className={cn(
+              "group relative flex items-center rounded-lg hover:bg-foreground/8",
+              editable && "cursor-grab active:cursor-grabbing",
+              dragFrom === at && "opacity-40",
+              // 놓을 자리를 선으로 보여줘요. 아래로 옮기면 그 곡 뒤, 위로 옮기면 그 곡 앞에 들어가요
+              dropping &&
+                "after:absolute after:inset-x-2 after:h-0.5 after:rounded-full after:bg-foreground",
+              dropping && (dragFrom < at ? "after:-bottom-px" : "after:-top-px")
+            )}
           >
-            <CoverArt hue={t.coverHue} src={t.coverUrl} className="size-11" />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold">{t.title}</span>
-              <span className="block truncate text-xs text-muted-foreground">{t.artistName}</span>
-            </span>
-            <span className="text-xs text-muted-foreground tabular-nums">{formatDuration(t.durationSec)}</span>
-          </button>
-        </li>
-      ))}
+            <button
+              type="button"
+              onClick={() => jumpTo(at)}
+              className="flex min-w-0 flex-1 items-center gap-3 p-2 text-left"
+            >
+              <CoverArt hue={t.coverHue} src={t.coverUrl} className="size-11" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold">{t.title}</span>
+                <span className="block truncate text-xs text-muted-foreground">{t.artistName}</span>
+              </span>
+              <span className="text-xs text-muted-foreground tabular-nums">{formatDuration(t.durationSec)}</span>
+            </button>
+            {editable && (
+              <button
+                type="button"
+                onClick={() => removeFromQueue(at)}
+                aria-label={`${t.title} 목록에서 빼기`}
+                title="목록에서 빼기"
+                className="mr-1 grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+              >
+                <X className="size-4" />
+              </button>
+            )}
+          </li>
+        )
+      })}
     </ol>
   )
 }

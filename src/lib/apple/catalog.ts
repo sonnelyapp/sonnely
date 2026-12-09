@@ -64,14 +64,19 @@ async function safeGet<T>(path: string): Promise<{ data: T | null; failed: boole
 
 const catalog = (path: string) => `/v1/catalog/${STOREFRONT}${path}`
 
+/** 곡에 아티스트 아이디만 붙여 받아요. include=artists는 차트·검색에서 무시돼요 */
+const SONG_ARTIST_RELATE = "relate[songs]=artists"
+
 export async function getCharts(limit: number) {
   return safeGet<AmChartsResponse>(
-    catalog(`/charts?types=songs,albums,playlists&limit=${limit}`)
+    catalog(`/charts?types=songs,albums,playlists&limit=${limit}&${SONG_ARTIST_RELATE}`)
   )
 }
 
 export async function getSongChart(limit: number) {
-  return safeGet<AmChartsResponse>(catalog(`/charts?types=songs&limit=${limit}`))
+  return safeGet<AmChartsResponse>(
+    catalog(`/charts?types=songs&limit=${limit}&${SONG_ARTIST_RELATE}`)
+  )
 }
 
 /** Apple Music 에디터가 매주 고르는 신곡 플레이리스트 (오늘의 신곡, 최신곡: K-Pop·팝·OST, 새로운 핫 트랙) */
@@ -98,7 +103,7 @@ async function dateDaysAgo(days: number) {
  */
 export async function getNewReleases() {
   const [charts, playlists, since] = await Promise.all([
-    safeGet<AmChartsResponse>(catalog(`/charts?types=songs,albums&limit=100`)),
+    safeGet<AmChartsResponse>(catalog(`/charts?types=songs,albums&limit=100&${SONG_ARTIST_RELATE}`)),
     safeGet<AmList<AmPlaylist>>(catalog(`/playlists?ids=${NEW_MUSIC_PLAYLISTS.join(",")}`)),
     dateDaysAgo(NEW_RELEASE_DAYS),
   ])
@@ -139,6 +144,7 @@ export async function searchCatalog(term: string) {
     term,
     types: "songs,albums,artists,playlists",
     limit: "20",
+    "relate[songs]": "artists",
   })
   return safeGet<AmSearchResponse>(catalog(`/search?${q}`))
 }

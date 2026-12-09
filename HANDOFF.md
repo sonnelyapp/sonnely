@@ -1,7 +1,7 @@
 # Sonnely 인수인계 (AI 작업자용)
 
 이 프로젝트를 이어서 작업하는 AI를 위한 문서예요. **코드를 고치기 전에 이 문서와 `AGENTS.md`를 끝까지 읽어 주세요.**
-마지막 정리: 2026-12-09 (PR #76까지 머지된 상태)
+마지막 정리: 2026-12-10 (PR #90까지 머지, #91·#92는 열려 있음. 아래 "7. 다음 할 일"의 0번부터 보세요)
 
 ---
 
@@ -14,7 +14,8 @@
 - 구성
   - **웹**: Next.js 16.5 (App Router, `cacheComponents`), React 19, Tailwind 4, Base UI(shadcn), pnpm
   - **컴퓨터 앱**: `desktop/`, Tauri 2. 웹 플레이어(app.sonnely.app)를 창으로 띄워요. Windows는 WebView2, macOS는 WKWebView.
-    - 2026-12-09: 처음엔 "웹만" 하기로 했다가 같은 날 컴퓨터 앱(Windows·macOS)을 배포하기로 바꿨어요. 아이폰·안드로이드 앱은 안 해요.
+    - 2026-12-09: 처음엔 "웹만" 하기로 했다가 같은 날 컴퓨터 앱(Windows·macOS)을 배포하기로 바꿨어요.
+    - 2026-12-10: 브라우저에서 듣기는 막고 컴퓨터 앱에서만 듣게 했어요 (#91). 휴대폰 앱은 사용자가 나중에 만들 예정이에요.
     - 2026-12-09: castlabs Electron → Tauri로 바꾸고 Electron·castlabs 관련은 모두 지웠어요 (사용자 요청, PR #90).
       Windows·macOS 둘 다 서명 없이 전곡 재생 확인 (Mac은 사용자 친구 Mac에서). `desktop/README.md`를 보세요.
   - **음악**: Apple MusicKit JS v3(브라우저) + Apple Music API
@@ -74,7 +75,7 @@ pnpm dev          # http://localhost:3000
 | `src/components/intent-link.tsx` | 마우스를 올리거나 손가락을 댈 때 앨범·플레이리스트·아티스트 화면을 데이터까지 미리 받아 두는 링크. 카드와 곡 줄의 링크가 써요 |
 | `src/components/sidebar/*` | 컴퓨터 화면 왼쪽 메뉴 (Apple Music 클래식 배치) |
 | `src/components/bottom-tabs*.tsx` | 휴대폰 아래 탭: 홈·신곡·라디오·검색·보관함 |
-| `desktop/` | Tauri 앱 (`src-tauri/src/main.rs` 창·링크, `bridge.js` 창 버튼·끌기, `dist/index.html` 시작·오프라인 화면, `SONNELY_URL`로 띄울 주소) |
+| `desktop/` | Tauri 앱 (`src-tauri/src/main.rs` 창·링크, `update.rs` 자동 업데이트, `bridge.js` 창 버튼·끌기·알림, `dist/index.html` 시작·오프라인 화면, `SONNELY_URL`로 띄울 주소) |
 | `docs/` | `setup-apple-music.md`(키 만들기), `deploy.md`(배포) |
 
 ## 4. 꼭 알아야 할 함정
@@ -168,16 +169,39 @@ pnpm dev          # http://localhost:3000
 - amp 보관함 프록시(#63), 보관함 점진 로딩·캐시(#64), 가사 스크롤·반주·가운데 정렬·재생 startWith 아이디 수정(#65). 수면/프리즘/성좌 모드 시안은 만들었다가 **전부 삭제**(#66 닫음)
 - 보관함 25개 멈춤 수정(#69), 키보드 단축키(#70), 검색어 자동 완성(#71), 가사 방향키·양옆 잘림 수정(#72), 재생 화면 왼쪽 위 메뉴(#73), 인수인계 정리(#74), 움직이는 커버(#75), 보관함 곡 움직이는 커버 수정(#76), 같은 곡 두 줄 재생 위치 수정(#78), 잠자기 타이머(#79), 연결 끊김 알림(#80)
 - 보관함 정렬(#81), 진열대 모드(#82), 화면 이동·보관함 빠르게 / 진열대 랙 줄이기 / 코드 정리(재생 화면 파일 나누기, 안 쓰는 export 지우기) — 2026-12-09
+- 컴퓨터 앱을 castlabs Electron → Tauri 2로 (#90, 머지). Windows·Mac(친구 Mac) 전곡 재생 확인 — 2026-12-09
+- **열려 있음** #91 `feat/landing`: `sonnely.app` 소개·다운로드 페이지, 플레이어는 `app.sonnely.app`, 플레이어는 컴퓨터 앱 안에서만 열기
+- **열려 있음** #92 `feat/desktop-updater` (#91 위에 쌓음): 컴퓨터 앱 자동 업데이트, 버전 0.3.1
 
 ## 7. 다음 할 일 (사용자가 정한 순서)
+
+0. **지금 하던 것: 첫 배포판 내기 (2026-12-10 기준)**
+   - 끝난 것
+     - 공개 저장소 `siregon72/sonnely-releases`를 만들었어요 (설치 파일만 올리는 곳, 코드 저장소는 비공개).
+     - 사용자가 Secrets `RELEASES_TOKEN`, `TAURI_SIGNING_PRIVATE_KEY`를 넣었어요. 서명 키 원본은 사용자 컴퓨터 `~/.tauri/sonnely-updater.key`예요. **절대 출력·커밋하지 마세요.**
+     - Vercel에 `sonnely.app`, `app.sonnely.app`이 연결돼 있어요 (Cloudflare DNS `app` CNAME, DNS only). 지금 운영에는 main(옛 화면)이 떠 있어요.
+     - `v0.3.0` 태그는 올렸지만 빌드를 취소했어요 (자동 업데이트가 없는 버전이라 0.3.1로 대신해요). sonnely-releases에는 아직 파일이 없어요.
+   - 남은 순서
+     1. #92의 CI(`컴퓨터 앱 빌드`)가 Windows·Mac 모두 성공하는지 봐요. 2026-12-10에 GitHub Mac(arm64) 서버가 붐벼서 대기·"job was not acquired" 실패가 있었어요. 코드 문제가 아니라 다시 돌리면 돼요.
+        이번 빌드에서 처음으로 업데이트 서명(`.exe.sig`, `.app.tar.gz.sig`)이 되는지 확인돼요.
+     2. 사용자가 하라고 하면 #91 → #92 순서로 머지해요 (#91을 먼저 머지하면 #92 대상이 main으로 바뀌어요). 머지하면 Vercel이 운영에 배포해요.
+     3. main에서 `git tag v0.3.1 && git push origin v0.3.1`. CI의 release 작업이 설치 파일·`Sonnely-Mac.app.tar.gz`·`latest.json`을 sonnely-releases에 올려요.
+     4. 확인할 것
+        - 소개 페이지의 받기 버튼(`releases/latest/download/Sonnely-Windows-Setup.exe`, `Sonnely-Mac.dmg`)이 실제로 받아지는지
+        - 받은 앱에서 플레이어가 열리고, 일반 브라우저로 `app.sonnely.app`을 열면 `sonnely.app`으로 가는지 (`sonnely-desktop` 쿠키)
+        - 자동 업데이트는 Windows에서 로컬로 확인했어요 (2026-12-10): 0.3.0 시험 앱(`--config`로 버전·주소만 바꿔 로컬 서버를 보게 함)이 0.3.1을 받고 알림 → 창 닫으면 조용히 설치 → 다시 켜면 "업데이트됐어요" 알림 한 번.
+          실제 Release로 한 번 더 보고, Mac은 아직 아무도 확인하지 않았어요.
+   - 그 뒤: Mac 화면(신호등 버튼 위치, 창 끌기) 확인, 코드 서명(돈이 들어서 사용자에게 먼저 물어보기), 옛 Secrets `EVS_ACCOUNT_NAME`·`EVS_PASSWD`는 사용자가 지우기.
 
 1. ~~전체 점검(QA)~~: #49에서 끝냈어요. 모든 화면을 휴대폰(390px)·컴퓨터(1280px) 너비로 봤고 콘솔 오류는 없었어요. 연결 안 한 상태의 점검도 끝냈어요 (#56, #57에서 고침).
 2. ~~홈 추천·최근 재생에 라디오 스테이션 보이기~~: #50에서 끝냈어요. 보관함 > 최근 추가된 항목은 아직 스테이션을 걸러내요.
 3. **배포 + 컴퓨터 앱 (2026-12-09 다시 하기로 함)**: 사용자가 `sonnely.app` 도메인을 Cloudflare에서 샀어요.
    - 서버는 Vercel(무료)에 올리고 `sonnely.app`을 연결해요. 컴퓨터 앱도 서버가 있어야 돼요 (.p8 키·보관함 중계가 서버에 있어서).
-   - 설치 파일: GitHub Actions `컴퓨터 앱 빌드`(`.github/workflows/desktop.yml`)가 Windows exe(약 1.5MB)·Mac universal dmg를 만들어요. Secrets 필요 없어요.
+   - 설치 파일: GitHub Actions `컴퓨터 앱 빌드`(`.github/workflows/desktop.yml`)가 Windows exe(약 2MB)·Mac universal dmg를 만들어요.
+     `v` 태그를 올리면 공개 저장소 `siregon72/sonnely-releases` Release에 올리고, 설치된 앱은 그 `latest.json`으로 자동 업데이트해요 (0.3.1부터).
+     Secrets: `RELEASES_TOKEN`(sonnely-releases 쓰기), `TAURI_SIGNING_PRIVATE_KEY`(업데이트 서명, 사용자 컴퓨터 `~/.tauri/sonnely-updater.key`). 순서는 `desktop/README.md`의 "업데이트".
      배포용 앱은 `https://app.sonnely.app`을 띄워요. 코드 서명 인증서가 없어서 Windows SmartScreen 경고, macOS "그래도 열기"가 필요해요.
-     Mac 전곡 재생은 확인했어요 (2026-12-09). 남은 것: Mac 화면(신호등 버튼 위치, 창 끌기) 확인, 설치 파일 배포 경로(GitHub Releases 등), 코드 서명.
+     Mac 전곡 재생은 확인했어요 (2026-12-09). 남은 것: Mac 화면(신호등 버튼 위치, 창 끌기) 확인, 코드 서명.
    - 유료 판매는 보류: Apple이 "Apple Music 이용에 돈을 받거나 간접적으로 돈 벌기"를 막아요 (포럼 답변). 사용자에게 설명했고, 돈은 나중에 아티스트 업로드 쪽에서 버는 안을 제안했어요.
 4. **Apple Music 다시 연결해서 확인**: Apple 로그인 페이지가 살아나면 사용자가 직접 연결하고, 전곡 재생·보관함·가사 싱크가 되는지 봐요.
    - 움직이는 커버도 로그인한 상태로 **보관함**과 **라디오**에서 튼 곡을 봐야 해요. 둘 다 로그인이 필요해서 AI 테스트 브라우저로는 못 봤어요 (앨범·차트·아티스트·플레이리스트·검색은 #76에서 확인).
@@ -193,6 +217,7 @@ pnpm dev          # http://localhost:3000
 - 스포티파이·유튜브 뮤직 플레이리스트 동기화 플랫폼
 - 청취 기록·통계 화면 (보관함 > 최근 들은 곡이면 충분)
 - PWA 설치
-- 컴퓨터 앱 설치 파일, 아이폰·안드로이드 앱 (반응형 웹만 해요)
+- 브라우저(웹)에서 듣기: 플레이어는 컴퓨터 앱에서만 열려요 (2026-12-10). 휴대폰 앱은 사용자가 나중에 하자고 할 때 해요
+- Electron·castlabs로 되돌리기
 - 미니 플레이어(웹 Picture-in-Picture 포함), Discord 상태 표시 ("일단 하지 말자", 2026-12-09)
 - Sonnely 안에서 보관함 삭제 (Apple API가 막아요)

@@ -12,6 +12,8 @@ use tauri::webview::{Color, NewWindowResponse, PageLoadEvent};
 use tauri::{AppHandle, Manager, Theme, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 
+mod update;
+
 /// 띄울 주소. 배포용은 실제 사이트, `npm run dev`(개발용 빌드)는 `pnpm dev`로 켠 웹. SONNELY_URL로 바꿀 수 있어요
 const DEFAULT_URL: &str = if cfg!(debug_assertions) { "http://localhost:3000" } else { "https://app.sonnely.app" };
 
@@ -70,6 +72,13 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        // Windows: 받아 둔 업데이트는 창을 닫을 때 설치해요 (update.rs)
+        .on_window_event(|window, event| {
+            if cfg!(windows) && matches!(event, tauri::WindowEvent::CloseRequested { .. }) {
+                update::install_on_close(window.app_handle());
+            }
+        })
         .setup(|app| {
             let target = app_url();
             let origin = target.origin();
@@ -123,6 +132,10 @@ fn main() {
                 .on_page_load(|window, payload| {
                     if payload.event() == PageLoadEvent::Finished {
                         let _ = window.show();
+                        // 업데이트된 뒤 처음 켰으면 플레이어 화면에 한 번 알려요 (시작 화면은 곧 넘어가서 빼요)
+                        if !is_bundled_url(payload.url()) {
+                            update::announce_updated(&window);
+                        }
                     }
                 });
 
@@ -142,6 +155,9 @@ fn main() {
                 _ => BACKGROUND_LIGHT,
             };
             let _ = window.set_background_color(Some(background));
+
+            update::remember_version(&handle);
+            update::start(&handle);
             Ok(())
         })
         .run(tauri::generate_context!())
@@ -149,7 +165,7 @@ fn main() {
 }
 
 /// 문자열을 JS 문자열 값으로 (따옴표·역슬래시 이스케이프)
-fn js_string(value: &str) -> String {
+pub(crate) fn js_string(value: &str) -> String {
     let mut out = String::with_capacity(value.len() + 2);
     out.push('"');
     for ch in value.chars() {

@@ -15,7 +15,7 @@
   /** 버튼·입력칸은 끌기에서 빼요 (globals.css 의 no-drag 와 같아요) */
   const INTERACTIVE = 'a, button, input, select, textarea, [role="button"], [role="tab"], [role="radio"]'
 
-  /** 지금 창 위쪽에 보이는 화면이 밝은지 어두운지 (Electron preload.js 와 같아요) */
+  /** 지금 창 위쪽에 보이는 화면이 밝은지 어두운지 */
   function currentTheme() {
     // 재생 화면처럼 늘 어두운 화면은 data-titlebar="dark" 를 달아요
     if (document.querySelector('[data-titlebar="dark"]')) return "dark"
@@ -26,7 +26,7 @@
 
   // ── Windows 창 버튼 ──────────────────────────────────────────────
 
-  /** 창 버튼 영역 높이와 버튼 하나 너비 (Windows 11 과 같아요) */
+  /** 창 버튼 영역 높이와 버튼 하나 너비 (Windows 11 과 같아요). 웹 globals.css 의 .desktop-caption-inset 이 이만큼(46px × 3) 비워 둬요 */
   const CAPTION_HEIGHT = 40
   const BUTTON_WIDTH = 46
   /** Segoe Fluent Icons 글자 (최소화, 최대화, 이전 크기로, 닫기) */
@@ -70,11 +70,6 @@
     :host([data-blurred]) button:not(:hover) { opacity: 0.55; }
   `
 
-  /** 헤더 오른쪽을 창 버튼 자리만큼 비워요 (Electron은 env(titlebar-area-*) 로 계산해요) */
-  const INSET_CSS = `html[data-desktop="win32"] .desktop-caption-inset {
-    padding-right: calc(${BUTTON_WIDTH * 3}px + 0.5rem) !important;
-  }`
-
   function createCaption() {
     const host = document.createElement("sonnely-caption")
     const root = host.attachShadow({ mode: "closed" })
@@ -106,14 +101,11 @@
   }
 
   function startWindowsCaption() {
-    const style = document.createElement("style")
-    style.textContent = INSET_CSS
     const caption = createCaption()
 
     let lastTheme = null
     function sync() {
       // 웹(React)이 화면을 다시 그리면서 빼 버려도 다시 붙여요
-      if (!style.isConnected) document.head.append(style)
       if (!caption.isConnected) document.body.append(caption)
       const theme = currentTheme()
       if (theme !== lastTheme) {

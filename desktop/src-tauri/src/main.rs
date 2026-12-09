@@ -1,8 +1,7 @@
 // Sonnely 컴퓨터 앱 (Tauri, Windows·macOS)
 //
 // 웹 Sonnely 화면을 창 하나에 띄워요. 운영체제에 든 웹 엔진을 써요 (Windows는 WebView2, macOS는 WKWebView).
-// Windows의 WebView2는 Edge와 같은 엔진이라 Apple Music 전곡(Widevine DRM)이 그대로 재생돼요.
-// Electron 앱(desktop 폴더)과 달리 castlabs VMP 서명이 필요 없어요.
+// Windows의 WebView2는 Edge와 같은 엔진이라 Apple Music 전곡(Widevine DRM)이 따로 서명 없이 재생돼요.
 // Apple 개인 키는 앱에 넣지 않아요. 토큰은 서버(/api/apple-music/token)가 만들어요.
 
 // 배포용 빌드는 Windows에서 검은 콘솔 창을 띄우지 않아요
@@ -33,7 +32,7 @@ fn app_url() -> Url {
         .unwrap_or_else(|| DEFAULT_URL.parse().expect("DEFAULT_URL"))
 }
 
-/// 웹이 쓰는 운영체제 이름 (Electron의 process.platform과 같아요)
+/// 웹이 쓰는 운영체제 이름 (<html data-desktop> 값. Node의 process.platform 이름을 따라요)
 fn platform() -> &'static str {
     match std::env::consts::OS {
         "windows" => "win32",

@@ -183,21 +183,15 @@ function lineMotion(role: LineRole, distance: number, big: boolean): CSSProperti
     }
   }
   const steps = Math.abs(distance)
-  if (role === "past") {
-    // 지나간 줄은 위로 거의 안 보이게
-    if (steps >= 2) {
-      return { opacity: 0, transform: "translate3d(0, -0.35em, 0)", filter: "blur(2px)", pointerEvents: "none", zIndex: 0 }
-    }
+  // 위·아래 잔상 줄 수를 같게 (1~4줄, 5줄부터 숨김)
+  if (steps >= 5) {
     return {
-      opacity: big ? 0.22 : 0.24,
-      transform: "translate3d(0, -0.08em, 0) scale(1)",
-      filter: `blur(${big ? 0.6 : 0.4}px)`,
+      opacity: 0,
+      transform: role === "past" ? "translate3d(0, -0.5em, 0)" : "translate3d(0, 0.6em, 0)",
+      filter: "blur(3px)",
+      pointerEvents: "none",
       zIndex: 0,
     }
-  }
-  // 아래로는 여러 줄이 이어지되, 멀수록 옅고 흐리게 (레퍼런스처럼)
-  if (steps >= 5) {
-    return { opacity: 0, transform: "translate3d(0, 0.6em, 0)", filter: "blur(3px)", pointerEvents: "none", zIndex: 0 }
   }
   const opacity =
     steps === 1 ? (big ? 0.36 : 0.38) : steps === 2 ? (big ? 0.22 : 0.24) : Math.max(0.08, 0.16 - (steps - 3) * 0.04)

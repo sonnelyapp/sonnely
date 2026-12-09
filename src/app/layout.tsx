@@ -4,6 +4,7 @@ import "./globals.css"
 
 import { AppleMusicProvider } from "@/components/apple/apple-music-provider"
 import { BottomTabs } from "@/components/bottom-tabs"
+import { KeyboardShortcuts } from "@/components/player/keyboard-shortcuts"
 import { PlayerBar } from "@/components/player/player-bar"
 import { PlayerProvider } from "@/components/player/player-provider"
 import { SiteFooter } from "@/components/site-footer"
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </div>
             </div>
             <PlayerBar />
+            <KeyboardShortcuts />
             <BottomTabs />
           </PlayerProvider>
         </AppleMusicProvider>

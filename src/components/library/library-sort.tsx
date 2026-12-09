@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
 
 /** 정렬을 고를 수 있는 보관함 탭 */
 export type SortTab = "songs" | "albums" | "playlists"
-export type LibrarySort = "added-desc" | "added-asc" | "title" | "artist"
+type LibrarySort = "added-desc" | "added-asc" | "title" | "artist"
 
 const LABELS: Record<LibrarySort, string> = {
   "added-desc": "최근 추가순",

@@ -49,7 +49,8 @@ pnpm dev          # http://localhost:3000
 | `src/components/apple/apple-music-provider.tsx` | MusicKit 인스턴스, 연결 상태, `libraryVersion`/`libraryChanged()` (보관함이 바뀌면 다시 불러오기) |
 | `src/components/apple/use-apple-api.ts` | 로그인 사용자 데이터 불러오기 훅 |
 | `src/components/player/player-provider.tsx` | 재생 큐, 라디오 스테이션 재생, 다음에/나중에 재생, 다음 곡 빼기·순서 바꾸기, `notify()` (재생 막대 위 한 줄 알림) |
-| `src/components/player/now-playing.tsx` | 재생 화면. 모드 5개: 기본·몰입(커버가 오른쪽으로 스며들고 가사·유리 카드가 위에 뜸, 중간 경계선 없음)·바이닐·진열대·가사 |
+| `src/components/player/now-playing.tsx` | 재생 화면 틀(배경·메뉴·닫기)과 모드 고르기. 모드 5개: 기본·몰입(커버가 오른쪽으로 스며들고 가사·유리 카드가 위에 뜸, 중간 경계선 없음)·바이닐·진열대·가사 |
+| `src/components/player/now-playing-layouts.tsx`, `now-playing-parts.tsx` | 모드마다의 화면 배치(layouts)와, 여러 모드가 같이 쓰는 조각: 곡 제목·재생 컨트롤·옆 칸(가사·다음 곡·곡 정보) (parts) |
 | `src/components/player/shelf.tsx` | 진열대 모드(#82): 재생 목록 커버가 3D로 줄지어 서고, 끌기·휠·옆 커버 누르기로 넘기면 그 곡을 틀어요 (`jumpTo`) |
 | `src/components/player/now-playing-menu.tsx` | 재생 화면 왼쪽 위 메뉴 (#73, Cider처럼 버튼 아래 뜨는 카드): 화면 모드, 가사 싱크 −/+, 전체 화면, 닫기 |
 | `src/components/player/motion-artwork.tsx`, `src/app/api/apple-music/motion-artwork/[albumId]` | 움직이는 앨범 커버(#75). 메뉴에서 켜면 재생 화면 커버(기본·몰입·가사 없음 화면)가 영상으로 바뀌어요. 기본은 꺼짐. 보관함에서 튼 곡은 앨범 번호가 없어서 카탈로그 곡 번호로 앨범을 찾아요 (#76) |
@@ -158,6 +159,7 @@ pnpm dev          # http://localhost:3000
 - Grok 점검 PR: 차트·검색 아티스트 링크(#59), 빈 검색 화면 제목(#60), E 배지 접근성(#61)
 - amp 보관함 프록시(#63), 보관함 점진 로딩·캐시(#64), 가사 스크롤·반주·가운데 정렬·재생 startWith 아이디 수정(#65). 수면/프리즘/성좌 모드 시안은 만들었다가 **전부 삭제**(#66 닫음)
 - 보관함 25개 멈춤 수정(#69), 키보드 단축키(#70), 검색어 자동 완성(#71), 가사 방향키·양옆 잘림 수정(#72), 재생 화면 왼쪽 위 메뉴(#73), 인수인계 정리(#74), 움직이는 커버(#75), 보관함 곡 움직이는 커버 수정(#76), 같은 곡 두 줄 재생 위치 수정(#78), 잠자기 타이머(#79), 연결 끊김 알림(#80)
+- 보관함 정렬(#81), 진열대 모드(#82), 화면 이동·보관함 빠르게 / 진열대 랙 줄이기 / 코드 정리(재생 화면 파일 나누기, 안 쓰는 export 지우기) — 2026-12-09
 
 ## 7. 다음 할 일 (사용자가 정한 순서)
 

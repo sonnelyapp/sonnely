@@ -5,7 +5,7 @@
  * 시간이 없는 가사는 그냥 줄글이에요.
  */
 
-export type LyricLine = {
+type LyricLine = {
   /** 이 줄이 시작하는 시각 (초). 시간을 안 맞춘 가사는 null */
   time: number | null
   text: string

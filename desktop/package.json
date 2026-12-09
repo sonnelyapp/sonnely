@@ -3,6 +3,7 @@
   "productName": "Sonnely",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "description": "Sonnely 컴퓨터 앱 (Windows·macOS)",
   "main": "main.js",
   "scripts": {

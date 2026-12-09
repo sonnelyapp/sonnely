@@ -52,6 +52,7 @@ pnpm dev          # http://localhost:3000
 | `src/components/player/now-playing.tsx` | 재생 화면. 모드 4개: 기본·몰입(커버가 오른쪽으로 스며들고 가사·유리 카드가 위에 뜸, 중간 경계선 없음)·바이닐·가사 |
 | `src/components/player/now-playing-menu.tsx` | 재생 화면 왼쪽 위 메뉴 (#73, Cider처럼 버튼 아래 뜨는 카드): 화면 모드, 가사 싱크 −/+, 전체 화면, 닫기 |
 | `src/components/player/motion-artwork.tsx`, `src/app/api/apple-music/motion-artwork/[albumId]` | 움직이는 앨범 커버(#75). 메뉴에서 켜면 재생 화면 커버(기본·몰입·가사 없음 화면)가 영상으로 바뀌어요. 기본은 꺼짐. 보관함에서 튼 곡은 앨범 번호가 없어서 카탈로그 곡 번호로 앨범을 찾아요 (#76) |
+| `src/components/apple/connection-lost-notice.tsx` | 연결해 두었던 Apple Music이 끊기면 화면 위쪽에 뜨는 "연결이 끊겼어요 · 다시 연결" 알림(#80). 끊김 판단은 `apple-music-provider.tsx`의 `connectionLost` |
 | `src/components/player/sleep-timer.tsx` | 잠자기 타이머(#79). 설정에서 켜고 시각을 고르면 매일 그 시각에 재생을 멈춰요. `SleepTimer`(멈추는 부분)는 layout에, `SleepTimerSetting`은 설정 화면에 있어요 |
 | `src/components/player/keyboard-shortcuts.tsx` | 어느 화면에서든 되는 키보드 단축키 (#70). 설정 화면 안내(`ShortcutsSetting`)도 여기 있어요 |
 | `src/components/search-box.tsx`, `src/lib/apple/search-suggestions.ts`, `src/lib/recent-searches.ts` | 검색창 자동 완성 (#71): 최근 검색어(기기 저장 8개), Apple 추천 검색어, 바로가기 |
@@ -85,6 +86,7 @@ pnpm dev          # http://localhost:3000
   - **보관함에서 튼 곡은 `albumId`가 비어 있어요** (보관함 노래·보관함 앨범·내 플레이리스트는 `include=catalog` 없이 받아서). 그래서 `motion-artwork.tsx`가 카탈로그 곡 번호로 `/v1/catalog/kr/songs/{id}`를 물어 앨범을 찾아요 (#76). 카탈로그 번호가 없는 곡(직접 올린 곡)은 그림 커버 그대로예요.
   - 영상은 HLS(m3u8)예요. **크롬은 `canPlayType`이 "maybe"인데 실제로는 오류 4로 못 틀어서** hls.js(MSE)를 먼저 쓰고, MSE가 없는 아이폰 사파리만 기본 재생기로 틀어요.
   - amp가 `50001 Service failure: Cloud Library`를 주면 Apple 쪽 클라우드 보관함 장애예요. 그때는 연결·재생만 유지하고, 보관함 목록은 재시도 UI로 남겨요.
+- **연결 끊김 알림(#80)**은 이 기기에서 연결해 둔 적이 있을 때만 떠요 (`localStorage`의 `sonnely:apple-connected`, 직접 연결 해제하면 지워요). 뜨는 때: 앱을 켰는데 연결이 풀려 있을 때, `authorizationStatusDidChange`로 풀렸을 때, 보관함 로더·재생에서 401/403이 났을 때(`reportAuthError`가 `probeLibraryAccess`로 한 번 더 확인해요). 직접 해제·다시 연결 중에는 `leavingRef`로 안 띄워요.
 - 보관함에 담은 직후 몇 초 동안은 `relate=library`가 "없음"으로 와요. `library.ts`의 `justAdded`가 이걸 메워요.
 - **좋아요를 누르면 그 곡이 보관함에도 들어가요.** 좋아요를 취소해도 보관함에서 빠지지 않아요.
 - **가사는 Apple에서 못 받아요.** `/songs/{id}/lyrics`는 외부 앱 토큰이면 400이에요. 그래서 공개 가사 모음 LRCLIB(키 없음, 브라우저에서 바로 호출)에서 곡 이름·아티스트·길이(±3초)로 찾고, 못 찾으면 Apple에서 영어 이름(아일릿 → ILLIT)을 받아 다시 찾고, 마지막엔 제목+가수 자유 검색을 해요. **영어 이름은 `l=en-GB`로 물어야 해요** (한국 스토어는 `en-US`를 무시하고 한국어 이름을 줘요). LRCLIB은 요청이 몰리면 429를 줘서 `Retry-After`만큼 기다렸다 다시 해요. 2026-12-09 기준 한국 인기곡 100곡 중 97곡을 찾아요.
@@ -147,7 +149,7 @@ pnpm dev          # http://localhost:3000
 - 연결 안 했을 때 미리듣기 재생 수정(#55), 미리듣기 끝나면 다음 곡(#56), 없는 페이지 탭 제목(#57)
 - Grok 점검 PR: 차트·검색 아티스트 링크(#59), 빈 검색 화면 제목(#60), E 배지 접근성(#61)
 - amp 보관함 프록시(#63), 보관함 점진 로딩·캐시(#64), 가사 스크롤·반주·가운데 정렬·재생 startWith 아이디 수정(#65). 수면/프리즘/성좌 모드 시안은 만들었다가 **전부 삭제**(#66 닫음)
-- 보관함 25개 멈춤 수정(#69), 키보드 단축키(#70), 검색어 자동 완성(#71), 가사 방향키·양옆 잘림 수정(#72), 재생 화면 왼쪽 위 메뉴(#73), 인수인계 정리(#74), 움직이는 커버(#75), 보관함 곡 움직이는 커버 수정(#76), 같은 곡 두 줄 재생 위치 수정(#78), 잠자기 타이머(#79)
+- 보관함 25개 멈춤 수정(#69), 키보드 단축키(#70), 검색어 자동 완성(#71), 가사 방향키·양옆 잘림 수정(#72), 재생 화면 왼쪽 위 메뉴(#73), 인수인계 정리(#74), 움직이는 커버(#75), 보관함 곡 움직이는 커버 수정(#76), 같은 곡 두 줄 재생 위치 수정(#78), 잠자기 타이머(#79), 연결 끊김 알림(#80)
 
 ## 7. 다음 할 일 (사용자가 정한 순서)
 
@@ -161,7 +163,6 @@ pnpm dev          # http://localhost:3000
 **제안만 해 둔 것 (사용자가 아직 안 고름, 먼저 물어보고 하세요)**
 - 다음 곡이 다 떨어지면 비슷한 곡 이어 틀기
 - 보관함 > 최근 추가된 항목에 라디오 스테이션 보이기
-- 연결이 끊겼을 때(Account error) 알림 보여 주기
 
 나중에 할 수도 있는 것: Last.fm 스크로블(보류).
 

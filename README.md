@@ -34,3 +34,12 @@ Apple ID를 연결하지 않으면 곡마다 30초 미리듣기만 돼요. 전�
 
 1. `docs/setup-apple-music.md`대로 Apple Music 키를 만들어 `.env.local`에 넣어요.
 2. `pnpm install` 후 `pnpm dev`
+
+## 라이선스
+
+[GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only)
+
+자유롭게 쓰고 고치고 나눠도 돼요. 대신 고친 버전을 나눠 주거나 **서버로 운영해서 다른 사람이 쓰게 하면**,
+그 소스 코드도 같은 라이선스로 공개해야 해요.
+
+Apple, Apple Music, MusicKit은 Apple Inc.의 상표예요. Sonnely는 Apple과 관계없는 개인 프로젝트예요.

@@ -4,7 +4,13 @@ import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 
 import { ConnectPrompt } from "@/components/apple/connect-prompt"
-import { type ApiState, fetchAllPages, useAppleLoader } from "@/components/apple/use-apple-api"
+import {
+  type ApiState,
+  fetchAllPages,
+  useAppleLoader,
+  withAppleRetry,
+} from "@/components/apple/use-apple-api"
+import { buttonVariants } from "@/components/ui/button"
 import { ArtistCard, CollectionCard } from "@/components/collection/collection-card"
 import { PlayAllButton } from "@/components/track/play-all-button"
 import { TrackRow } from "@/components/track/track-row"
@@ -118,9 +124,9 @@ function LibraryPlaylists() {
 
 function LibraryAlbums() {
   const state = useAppleLoader("library-albums", async (music) => {
-    const { data } = await music.api.music<AmList<AmAlbum>>("/v1/me/library/recently-added", {
-      limit: 25,
-    })
+    const { data } = await withAppleRetry(() =>
+      music.api.music<AmList<AmAlbum>>("/v1/me/library/recently-added", { limit: 25 })
+    )
     // 최근 담은 순서로 먼저 보여주고, 나머지는 보관함 순서대로 이어 붙여요
     const recent = data.data.filter((item) => item.type === "library-albums")
     const all = await fetchAllPages<AmAlbum>(music, "/v1/me/library/albums", { limit: 100 }, MAX_ITEMS)
@@ -199,13 +205,34 @@ function GridState({ state, empty }: { state: ApiState<Collection[]>; empty: str
 
 function Pending({ state, rows = false }: { state: ApiState<unknown>; rows?: boolean }) {
   if (state.status === "signed-out") return <ConnectPrompt />
-  if (state.status === "error") return <Empty>보관함을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</Empty>
+  if (state.status === "auth-expired") {
+    return (
+      <ConnectPrompt
+        title="Apple Music 연결이 끊겼어요"
+        description="다시 연결하면 보관함을 불러올 수 있어요."
+      />
+    )
+  }
+  if (state.status === "error") {
+    return (
+      <Empty>
+        <p>보관함을 불러오지 못했어요. Apple Music이 잠시 응답하지 않을 수 있어요.</p>
+        <button
+          type="button"
+          onClick={state.retry}
+          className={buttonVariants({ size: "sm", className: "mt-4 rounded-full" })}
+        >
+          다시 시도
+        </button>
+      </Empty>
+    )
+  }
   return rows ? <LibrarySkeleton /> : <GridSkeleton />
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed px-6 py-16 text-center text-sm text-muted-foreground">
+    <div className="flex flex-col items-center rounded-xl border border-dashed px-6 py-16 text-center text-sm text-muted-foreground">
       {children}
     </div>
   )

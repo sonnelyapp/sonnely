@@ -34,8 +34,17 @@ export function MyPlaylists() {
           ))}
         </div>
       )}
+      {state.status === "auth-expired" && (
+        <p className="px-2.5 text-xs text-muted-foreground">연결이 끊겼어요. 다시 연결해 주세요.</p>
+      )}
       {state.status === "error" && (
-        <p className="px-2.5 text-xs text-muted-foreground">플레이리스트를 불러오지 못했어요.</p>
+        <button
+          type="button"
+          onClick={state.retry}
+          className="px-2.5 text-left text-xs text-muted-foreground hover:text-foreground hover:underline"
+        >
+          플레이리스트를 불러오지 못했어요. 다시 시도
+        </button>
       )}
       {state.status === "done" && (
         <ul className="flex flex-col gap-px">

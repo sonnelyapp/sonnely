@@ -133,14 +133,14 @@ function useActiveLineScroll(
   }, [active, boxRef, manualUntil])
 }
 
-/** 기본(비활성) 크기. 지금 줄은 lineMotion scale로 키워요 */
+/** 기본(비활성) 크기. 지금 줄은 lineMotion scale로 키워요. panel=기본 모드 오른쪽 */
 const LINE_SIZE = {
-  panel: "text-[1.35rem] leading-[1.3] md:text-[1.55rem]",
+  panel: "text-[1.5rem] leading-[1.28] md:text-[1.75rem] lg:text-[1.95rem] lg:leading-[1.2]",
   side: "text-[1.4rem] leading-[1.25] md:text-[1.65rem] lg:text-[1.95rem] lg:leading-[1.2]",
   focus: "text-[1.55rem] leading-[1.25] md:text-[2.1rem] md:leading-[1.15] lg:text-[2.4rem]",
 }
 const BACKGROUND_SIZE = {
-  panel: "text-sm leading-snug font-bold md:text-base",
+  panel: "text-base leading-snug font-bold md:text-lg",
   side: "text-base leading-snug font-bold lg:text-xl",
   focus: "text-lg leading-snug font-bold md:text-2xl",
 }
@@ -169,11 +169,12 @@ const INTRO_HIDE_SEC = 2.2
 
 /**
  * Apple Music 가사 느낌: 지금 줄은 밝고 크고, 아래 줄은 작고 옅으며 멀수록 살짝 흐려요.
+ * big=몰입/가사 모드, 아니면 기본 모드 패널(조금 약한 깊이).
  */
 function lineMotion(role: LineRole, distance: number, big: boolean): CSSProperties {
   if (role === "plain") return {}
   if (role === "active") {
-    const scale = big ? 1.38 : 1.22
+    const scale = big ? 1.38 : 1.3
     return {
       opacity: 1,
       transform: `translate3d(0, 0, 0) scale(${scale})`,
@@ -188,9 +189,9 @@ function lineMotion(role: LineRole, distance: number, big: boolean): CSSProperti
       return { opacity: 0, transform: "translate3d(0, -0.35em, 0)", filter: "blur(2px)", pointerEvents: "none", zIndex: 0 }
     }
     return {
-      opacity: big ? 0.22 : 0.26,
+      opacity: big ? 0.22 : 0.24,
       transform: "translate3d(0, -0.08em, 0) scale(1)",
-      filter: big ? "blur(0.6px)" : undefined,
+      filter: `blur(${big ? 0.6 : 0.4}px)`,
       zIndex: 0,
     }
   }
@@ -199,12 +200,12 @@ function lineMotion(role: LineRole, distance: number, big: boolean): CSSProperti
     return { opacity: 0, transform: "translate3d(0, 0.6em, 0)", filter: "blur(3px)", pointerEvents: "none", zIndex: 0 }
   }
   const opacity =
-    steps === 1 ? (big ? 0.36 : 0.4) : steps === 2 ? (big ? 0.22 : 0.26) : Math.max(0.08, 0.16 - (steps - 3) * 0.04)
-  const blur = big ? Math.min(3.2, (steps - 1) * 0.85) : 0
+    steps === 1 ? (big ? 0.36 : 0.38) : steps === 2 ? (big ? 0.22 : 0.24) : Math.max(0.08, 0.16 - (steps - 3) * 0.04)
+  const blur = Math.min(big ? 3.2 : 1.8, (steps - 1) * (big ? 0.85 : 0.5))
   return {
     opacity,
     transform: "translate3d(0, 0, 0) scale(1)",
-    filter: big && blur > 0 ? `blur(${blur.toFixed(2)}px)` : undefined,
+    filter: blur > 0 ? `blur(${blur.toFixed(2)}px)` : undefined,
     zIndex: 0,
     pointerEvents: opacity < 0.12 ? ("none" as const) : undefined,
   }
@@ -270,9 +271,9 @@ export function LyricsView({
         <div
           className={cn(
             "flex flex-col items-start",
-            big ? "gap-6 md:gap-9" : "gap-4",
+            big ? "gap-6 md:gap-9" : "gap-5 md:gap-7",
             // 위아래 여백을 같게 해서 지금 줄이 가운데에 올 수 있게
-            synced ? (big ? "py-[42vh]" : "py-[46%]") : "py-6"
+            synced ? (big ? "py-[42vh]" : "py-[40%]") : "py-6"
           )}
         >
           {preview && lyrics.synced && (

@@ -106,6 +106,7 @@ pnpm dev          # http://localhost:3000
 - 공식 MusicKit 키로 `/v1/me/library`가 500이어도 전곡 재생은 되는 경우가 있어요 (2026-12-09). 그때 보관함 목록은 amp 프록시로 읽어요.
 - MusicKit `currentPlaybackTime`은 정수 초예요. 가사 화면은 MusicKit의 오디오 요소(`#apple-music-player`)의 `currentTime`을 0.1초마다 읽어요.
 - 곡을 누를 때 `setQueue`의 `startWith`는 **곡 아이디**로 넣어요. 숫자 인덱스만 쓰면(또는 `indexOf`가 -1→0이 되면) 목록 맨 앞 곡이 틀어질 수 있어요. `knownRef`에는 보관함·카탈로그 아이디를 같이 기억해요.
+- **MusicKit은 `setQueue` 한 번에 같은 곡이 두 번 있으면 하나를 빼요** ([A, B, A] → [B, A]). 끝에 붙이는 `playLater`는 같은 곡도 받아 줘요. 그래서 같은 곡이 있는 목록은 겹치지 않는 묶음으로 나눠 첫 묶음은 `setQueue`, 나머지는 `playLater`로 붙이고, 누른 자리가 뒤쪽이면 `changeToMediaAtIndex`로 옮겨요 (#78, `splitRepeats`). 플레이리스트·보관함 줄은 `TrackRow`에 `position`(줄 번호)을 넘겨서 누른 자리를 정확히 알아요. 같은 곡 두 줄 중 지금 틀고 있는 자리만 강조해요.
 
 **UI**
 - 키보드 단축키(#70): 스페이스 재생/정지, ←/→ 10초, Shift+←/→ 이전/다음 곡, Shift+↑/↓ 음량, M(ㅡ) 음소거, `/` 검색. 글자를 치는 중·한글 조합 중·Ctrl/Alt/⌘와 같이 누를 때는 건너뛰고, 버튼·링크·슬라이더·메뉴에 초점이 있으면 스페이스·방향키는 그 요소에 맡겨요. 다른 코드가 `preventDefault`한 키도 건너뛰어요. Ctrl+F는 브라우저 찾기와 겹쳐서 안 써요.
@@ -161,9 +162,6 @@ pnpm dev          # http://localhost:3000
 - 연결이 끊겼을 때(Account error) 알림 보여 주기
 
 나중에 할 수도 있는 것: Last.fm 스크로블(보류).
-
-**알고 있지만 아직 안 고친 것**
-- 같은 곡이 목록에 두 번 있으면, 두 번째 줄을 눌러도 첫 번째 위치부터 재생돼요 (`startWith`를 곡 아이디로 넣어서).
 
 **하지 않기로 한 것 (사용자가 다시 꺼내기 전엔 제안하지 마세요)**
 - 스포티파이·유튜브 뮤직 플레이리스트 동기화 플랫폼

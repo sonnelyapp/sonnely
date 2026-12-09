@@ -65,7 +65,8 @@ type PlayerContextValue = {
   notify: (message: string) => void
   dismissNotice: () => void
   /** 곡을 queue 순서대로 재생해요. 이미 재생 중인 곡이면 일시정지/재생을 전환해요 */
-  play: (track: Track, queue?: Track[]) => void
+  /** position: 목록에서 누른 줄 번호. 같은 곡이 두 번 있을 때 누른 자리부터 틀려고 받아요 */
+  play: (track: Track, queue?: Track[], position?: number) => void
   /** 라디오를 틀고 있으면 그 스테이션. 곡을 틀면 비워요 */
   station: Station | null
   /** 라디오 스테이션을 틀어요. 이미 그 스테이션이면 일시정지/재생을 전환해요 */
@@ -95,6 +96,40 @@ const DEFAULT_VOLUME = 0.8
  * 페이지를 이동해도 끊기지 않는 전역 플레이어. 실제 재생은 Apple의 MusicKit이 하고,
  * 여기서는 그 상태를 화면에 맞게 옮겨 담아요.
  */
+/**
+ * MusicKit은 setQueue 한 번에 같은 곡이 두 번 있으면 하나를 빼 버려요 (2026-12-09 확인: [A, B, A] → [B, A]).
+ * 끝에 이어 붙이는 playLater는 같은 곡도 받아 줘요. 그래서 같은 곡이 겹치지 않는 묶음으로 나눠요.
+ */
+function splitRepeats(queue: PlayableTrack[]): PlayableTrack[][] {
+  const runs: PlayableTrack[][] = [[]]
+  let seen = new Set<string>()
+  for (const t of queue) {
+    if (seen.has(t.playParams.id)) {
+      runs.push([])
+      seen = new Set()
+    }
+    runs[runs.length - 1].push(t)
+    seen.add(t.playParams.id)
+  }
+  return runs
+}
+
+/** 첫 묶음은 setQueue로, 나머지는 playLater로 이어 붙이고, 누른 자리가 뒤쪽 묶음이면 거기로 옮겨 틀어요 */
+async function setQueueWithRepeats(mk: MusicKitInstance, runs: PlayableTrack[][], index: number) {
+  const [first, ...rest] = runs
+  const startsInFirst = index < first.length
+  await mk.setQueue({
+    items: first.map(toQueueItem),
+    startWith: startsInFirst ? first[index].playParams.id : 0,
+    startPlaying: startsInFirst,
+  })
+  for (const run of rest) await mk.playLater({ items: run.map(toQueueItem) })
+  if (!startsInFirst) {
+    await mk.changeToMediaAtIndex(index)
+    await mk.play()
+  }
+}
+
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const { status, music } = useAppleMusic()
   const [queue, setQueue] = useState<Track[]>([])
@@ -193,10 +228,26 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   }, [music, status])
 
   const play = useCallback(
-    (track: Track, list: Track[] = [track]) => {
+    (track: Track, list: Track[] = [track], position?: number) => {
       const mk = ready()
       if (!mk) return
-      if (current?.id === track.id && mk.nowPlayingItem) {
+      const playable = list.filter(isPlayable)
+      const sameSong = (t: Track) =>
+        t === track ||
+        (t.playParams != null && t.playParams.id === track.playParams?.id) ||
+        (track.playParams?.catalogId != null && t.playParams?.id === track.playParams.catalogId) ||
+        (t.playParams?.catalogId != null && t.playParams.catalogId === track.playParams?.id) ||
+        t.id === track.id
+      // 누른 줄 번호가 있으면 그 자리를 먼저 써요. 아이디로만 찾으면 같은 곡이 두 번 있을 때 늘 첫 자리가 잡혀요.
+      // 아이디로 찾을 때도 같은 객체뿐 아니라 playParams/카탈로그 아이디로 찾아요 (indexOf만 쓰면 -1→0이 되어 맨 앞 곡이 틀어져요)
+      // 재생 목록에는 틀 수 있는 곡만 들어가서, 누른 줄 앞의 틀 수 있는 곡 수가 곧 자리예요
+      const clicked = position !== undefined && list[position] != null && sameSong(list[position]) && isPlayable(track)
+      let index = clicked ? list.slice(0, position).filter(isPlayable).length : playable.findIndex(sameSong)
+      const repeated = index >= 0 && playable.filter(sameSong).length > 1
+
+      // 지금 곡을 다시 누르면 멈춤/재생. 같은 곡이 목록에 여러 번이면, 지금 틀고 있는 그 자리를 눌렀을 때만이에요
+      const sameSpot = mk.queue.position === index && mk.queue.length === playable.length
+      if (current?.id === track.id && mk.nowPlayingItem && (!repeated || sameSpot)) {
         if (mk.isPlaying) mk.pause()
         else void mk.play()
         return
@@ -205,16 +256,6 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         setNotice(NOTICES.unplayable)
         return
       }
-      const playable = list.filter(isPlayable)
-      // 같은 객체뿐 아니라 playParams/카탈로그 아이디로도 자리를 찾아요 (indexOf만 쓰면 -1→0이 되어 맨 앞 곡이 틀어져요)
-      let index = playable.findIndex(
-        (t) =>
-          t === track ||
-          t.playParams.id === track.playParams.id ||
-          (track.playParams.catalogId != null && t.playParams.id === track.playParams.catalogId) ||
-          (t.playParams.catalogId != null && t.playParams.catalogId === track.playParams.id) ||
-          t.id === track.id
-      )
       // 목록에 없으면 누른 곡만 재생해요
       const queue = index >= 0 ? playable : [track]
       if (index < 0) index = 0
@@ -229,12 +270,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       setPosition(0)
       setDuration(track.durationSec)
       setNotice(null)
-      // startWith는 숫자 인덱스보다 아이디가 안정적이에요 (MusicKit이 목록을 다시 잡을 때)
-      mk.setQueue({
-        items: queue.map(toQueueItem),
-        startWith: track.playParams.id,
-        startPlaying: true,
-      }).catch((error: unknown) => {
+      // startWith는 숫자 인덱스보다 아이디가 안정적이에요 (MusicKit이 목록을 다시 잡을 때).
+      // 같은 곡이 여러 번이면 MusicKit이 하나를 빼서, 묶음으로 나눠 넣어요
+      const loaded = repeated
+        ? setQueueWithRepeats(mk, splitRepeats(queue), index)
+        : mk.setQueue({ items: queue.map(toQueueItem), startWith: track.playParams.id, startPlaying: true })
+      loaded.catch((error: unknown) => {
         console.error(error)
         setNotice(NOTICES.failed)
       })

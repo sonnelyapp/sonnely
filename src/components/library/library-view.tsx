@@ -253,7 +253,7 @@ function ChunkedTrackList({ tracks }: { tracks: Track[] }) {
       <PlayAllButton tracks={tracks} className="self-start" />
       <ul className="flex flex-col">
         {visible.map((t, i) => (
-          <TrackRow key={`${t.libraryId ?? t.id}-${i}`} track={t} queue={tracks} />
+          <TrackRow key={`${t.libraryId ?? t.id}-${i}`} track={t} queue={tracks} position={i} />
         ))}
       </ul>
     </section>

@@ -48,7 +48,7 @@ pnpm dev          # http://localhost:3000
 | `src/components/apple/apple-music-provider.tsx` | MusicKit 인스턴스, 연결 상태, `libraryVersion`/`libraryChanged()` (보관함이 바뀌면 다시 불러오기) |
 | `src/components/apple/use-apple-api.ts` | 로그인 사용자 데이터 불러오기 훅 |
 | `src/components/player/player-provider.tsx` | 재생 큐, 라디오 스테이션 재생, 다음에/나중에 재생, 다음 곡 빼기·순서 바꾸기, `notify()` (재생 막대 위 한 줄 알림) |
-| `src/components/player/now-playing.tsx` | 재생 화면. 모드 4개: 기본·몰입(왼쪽 커버, 오른쪽 가사/다음 곡, 유리 카드)·바이닐·가사 |
+| `src/components/player/now-playing.tsx` | 재생 화면. 모드 4개: 기본·몰입(커버가 오른쪽으로 스며들고 가사·유리 카드가 위에 뜸, 중간 경계선 없음)·바이닐·가사 |
 | `src/lib/lyrics/*`, `src/components/player/use-lyrics.ts`, `lyrics-view.tsx` | 가사 찾기(LRCLIB)·표시. 재생 화면 가사 탭과 '가사' 모드 |
 | `src/lib/stored-setting.ts` | 기기에 저장하는 설정(테마·재생 화면 모드·반복/셔플·가사 싱크)을 만드는 공용 도구 |
 | `src/components/player/sliders.tsx` | 재생 위치·음량 슬라이더 (재생 막대와 재생 화면이 같이 씀) |

@@ -91,7 +91,8 @@ function RecentTracks() {
     const songs = await fetchAllPages<AmSong>(
       music,
       "/v1/me/recent/played/tracks",
-      { limit: 30, types: "songs,library-songs" },
+      // catalog를 붙여 보관함 곡의 카탈로그 아이디를 받아요 (재생 아이디 짝이 맞아요)
+      { limit: 30, types: "songs,library-songs", include: "catalog" },
       60
     )
     return songsToTracks(songs)

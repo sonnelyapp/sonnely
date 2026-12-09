@@ -91,6 +91,7 @@ pnpm dev          # http://localhost:3000
 - 다음 곡 목록의 순서 바꾸기는 HTML5 드래그 앤 드롭이에요. 자동화 도구의 마우스 끌기로는 안 움직여서, 테스트할 때는 `DragEvent`를 직접 보내야 해요.
 - 공식 MusicKit 키로 `/v1/me/library`가 500이어도 전곡 재생은 되는 경우가 있어요 (2026-12-09). 그때 보관함 목록은 amp 프록시로 읽어요.
 - MusicKit `currentPlaybackTime`은 정수 초예요. 가사 화면은 MusicKit의 오디오 요소(`#apple-music-player`)의 `currentTime`을 0.1초마다 읽어요.
+- 곡을 누를 때 `setQueue`의 `startWith`는 **곡 아이디**로 넣어요. 숫자 인덱스만 쓰면(또는 `indexOf`가 -1→0이 되면) 목록 맨 앞 곡이 틀어질 수 있어요. `knownRef`에는 보관함·카탈로그 아이디를 같이 기억해요.
 
 **UI**
 - Base UI Menu는 닫힘 애니메이션이 끝나야 정리돼요. 브라우저 탭이 백그라운드(화면 밖)면 멈춘 것처럼 보이는데 버그가 아니에요.

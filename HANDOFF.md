@@ -1,7 +1,7 @@
 # Sonnely 인수인계 (AI 작업자용)
 
 이 프로젝트를 이어서 작업하는 AI를 위한 문서예요. **코드를 고치기 전에 이 문서와 `AGENTS.md`를 끝까지 읽어 주세요.**
-마지막 정리: 2026-12-09 (PR #47까지 머지된 상태)
+마지막 정리: 2026-12-09 (PR #57까지 머지된 상태)
 
 ---
 
@@ -31,6 +31,7 @@ pnpm dev          # http://localhost:3000
   - AI 도구로 Electron을 켤 때는 `--no-sandbox`를 붙여야 해요. 안 붙이면 Widevine VMP가 TAMPERED로 떠서 재생이 안 돼요.
   - Electron 바이너리는 castlabs EVS로 VMP 서명돼 있어요: `npm run sign` / `npm run verify`.
 - 검사: `npx tsc --noEmit -p .` 와 `pnpm lint`. 테스트 코드는 없어요. **prettier는 안 써요** (전체 포맷 돌리지 마세요).
+  - 코드 모양: 세미콜론 없음, 큰따옴표, 한 줄 120자 정도. 주석은 한국어로 왜 그렇게 했는지 써요.
 
 ## 3. 코드 지도
 
@@ -46,7 +47,8 @@ pnpm dev          # http://localhost:3000
 | `src/lib/apple/storefront.ts` | 스토어프런트는 `kr` 고정 |
 | `src/components/apple/apple-music-provider.tsx` | MusicKit 인스턴스, 연결 상태, `libraryVersion`/`libraryChanged()` (보관함이 바뀌면 다시 불러오기) |
 | `src/components/apple/use-apple-api.ts` | 로그인 사용자 데이터 불러오기 훅 |
-| `src/components/player/player-provider.tsx` | 재생 큐, 라디오 스테이션 재생, `notify()` (재생 막대 위 한 줄 알림) |
+| `src/components/player/player-provider.tsx` | 재생 큐, 라디오 스테이션 재생, 다음에/나중에 재생, 다음 곡 빼기·순서 바꾸기, `notify()` (재생 막대 위 한 줄 알림) |
+| `src/components/player/now-playing.tsx` | 재생 화면. 모드 4개: 기본·몰입(왼쪽 커버, 오른쪽 가사/다음 곡, 유리 카드)·바이닐·가사 |
 | `src/lib/lyrics/*`, `src/components/player/use-lyrics.ts`, `lyrics-view.tsx` | 가사 찾기(LRCLIB)·표시. 재생 화면 가사 탭과 '가사' 모드 |
 | `src/lib/stored-setting.ts` | 기기에 저장하는 설정(테마·재생 화면 모드·반복/셔플·가사 싱크)을 만드는 공용 도구 |
 | `src/components/player/sliders.tsx` | 재생 위치·음량 슬라이더 (재생 막대와 재생 화면이 같이 씀) |
@@ -82,6 +84,11 @@ pnpm dev          # http://localhost:3000
 - Claude 미리보기 창처럼 Widevine이 없는 브라우저는 연결해도 30초 미리듣기만 나와요. 그때 가사는 시간을 맞추지 않고 줄글로 보여줘요.
 - 가사 화면은 Apple Music처럼 지금 줄의 단어가 부른 만큼 차올라요. LRCLIB 가사는 대부분 줄 단위 시간만 있어서, 단어 시간은 다음 줄 시작 전까지를 글자 수로 나눠 추정해요 (`timeWords`, 간주처럼 길면 음절당 0.6초까지만). 단어별 시간이 있는 확장 LRC면 그대로 써요.
 - 가사 화면 오른쪽 위 −/+ 버튼으로 싱크를 0.1초씩 맞춰요 (`lyrics-delay.ts`, 기기에 저장). 블루투스 이어폰 지연용이에요.
+- **로그인 전에는 `music.previewOnly = true`로 둬요** (#55, `musickit-client.ts`). 안 그러면 MusicKit이 로그인 안 한 사람의 지역을 미국으로 보고 한국 스토어와 다르다며 `CONTENT_EQUIVALENT`로 재생을 막아요. 연결 상태가 바뀌면 자동으로 다시 맞춰요.
+- 미리듣기는 30초가 끝나도 MusicKit이 다음 곡으로 안 넘어가요. `player-provider.tsx`의 `onPreviewEnded`가 반복 설정에 맞춰 직접 다음 곡을 틀어요 (#56).
+- 다음에/나중에 재생은 공개 API `playNext`/`playLater`를 써요. 다음 곡 빼기·순서 바꾸기는 문서에 없는 `queue.splice`를 써요 (`queue.remove`는 deprecated). 라디오를 듣는 중에는 다음 곡을 정할 수 없어요.
+- 다음 곡 목록의 순서 바꾸기는 HTML5 드래그 앤 드롭이에요. 자동화 도구의 마우스 끌기로는 안 움직여서, 테스트할 때는 `DragEvent`를 직접 보내야 해요.
+- 2026-12-09에 연결된 상태에서 `/me`가 403을 주며 "Account error"가 났고, Apple 로그인 페이지(activate.apple.com)도 Bad Gateway였어요. Apple 쪽 문제로 보여요. 다시 연결해서 전곡 재생이 되는지 아직 확인 못 했어요.
 - MusicKit `currentPlaybackTime`은 정수 초예요. 가사 화면은 MusicKit의 오디오 요소(`#apple-music-player`)의 `currentTime`을 0.1초마다 읽어요.
 
 **UI**
@@ -93,6 +100,7 @@ pnpm dev          # http://localhost:3000
 
 - **답변은 한국어로만.** 화면 문구도 한국어 해요체예요 ("~했어요", "~해 주세요").
 - **기능 하나 = 브랜치 하나 = PR 하나.**
+  - 기능을 만들다 다른 버그를 찾으면 그 버그는 main에서 새 브랜치를 따서 따로 PR로 내요 (2026-12-09 사용자 확인).
   - 브랜치 이름은 `feat/…`, `fix/…`, `chore/…`, `docs/…`.
   - 같은 파일을 건드리는 PR은 앞 브랜치 위에 쌓고, PR 본문에 머지 순서를 적어요.
 - **머지는 사용자가 하라고 할 때만** 해요.
@@ -110,12 +118,24 @@ pnpm dev          # http://localhost:3000
 - Apple Music 전환(#34), 셔플·반복(#35), 컴퓨터 앱(#36), 클래식 배치(#37), 이름 변경 Sonnely(#38)
 - 스토어프런트·재생 수정(#41, #42), 컴퓨터 앱 VMP 서명(#43)
 - 신곡 화면(#44), 라디오(#45), 곡 ⋯ 메뉴: 보관함·좋아요·플레이리스트 담기(#46), loop 이름 정리(#47), 전체 점검 수정(#49), 홈에 라디오 스테이션 보이기(#50), 가사(#51)
+- 코드 정리(#52), 몰입 모드 새 디자인(#53), 다음에/나중에 재생 + 다음 곡 빼기·순서 바꾸기(#54)
+- 연결 안 했을 때 미리듣기 재생 수정(#55), 미리듣기 끝나면 다음 곡(#56), 없는 페이지 탭 제목(#57)
 
 ## 7. 다음 할 일 (사용자가 정한 순서)
 
-1. ~~전체 점검(QA)~~: #49에서 끝냈어요. 모든 화면을 휴대폰(390px)·컴퓨터(1280px) 너비로 봤고 콘솔 오류는 없었어요. 연결 안 한 상태의 점검은 아직 안 했어요.
+1. ~~전체 점검(QA)~~: #49에서 끝냈어요. 모든 화면을 휴대폰(390px)·컴퓨터(1280px) 너비로 봤고 콘솔 오류는 없었어요. 연결 안 한 상태의 점검도 끝냈어요 (#56, #57에서 고침).
 2. ~~홈 추천·최근 재생에 라디오 스테이션 보이기~~: #50에서 끝냈어요. 보관함 > 최근 추가된 항목은 아직 스테이션을 걸러내요.
 3. **컴퓨터 앱 설치 파일** (Windows·macOS): 배포 주소가 정해진 뒤에.
+4. **Apple Music 다시 연결해서 확인**: Apple 로그인 페이지가 살아나면 사용자가 직접 연결하고, 전곡 재생·보관함·가사 싱크가 되는지 봐요.
+
+**제안만 해 둔 것 (사용자가 아직 안 고름, 먼저 물어보고 하세요)**
+- 다음 곡이 다 떨어지면 비슷한 곡 이어 틀기
+- 키보드 단축키 (스페이스 재생/정지, 좌우 탐색 등)
+- 컴퓨터 앱 미니 플레이어
+- 컴퓨터 앱 Discord 상태 표시
+- 잠자기 타이머
+- 보관함 > 최근 추가된 항목에 라디오 스테이션 보이기
+- 연결이 끊겼을 때(Account error) 알림 보여 주기
 
 나중에 할 수도 있는 것: Last.fm 스크로블(보류), 아이폰·안드로이드 앱(네이티브 MusicKit, 웹·컴퓨터 앱 다음).
 

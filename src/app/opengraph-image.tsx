@@ -9,10 +9,12 @@ export const alt = "Sonnely"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
-const fontDir = join(process.cwd(), "node_modules/pretendard/dist/public/static")
+// 글꼴은 저장소 assets/fonts 에 둬요 (Pretendard, SIL OFL). node_modules 에서 읽으면
+// Vercel 서버에 pnpm 바로가기(symlink)가 없어서 파일을 못 찾아요 (ENOENT → 500)
+const extraBoldPath = join(process.cwd(), "assets/fonts/Pretendard-ExtraBold.otf")
 
 export default async function OpengraphImage() {
-  const extraBold = await readFile(join(fontDir, "Pretendard-ExtraBold.otf"))
+  const extraBold = await readFile(extraBoldPath)
 
   return new ImageResponse(
     (

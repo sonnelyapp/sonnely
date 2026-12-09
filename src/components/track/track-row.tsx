@@ -19,7 +19,8 @@ export function ExplicitBadge({ className }: { className?: string }) {
         className
       )}
     >
-      E
+      <span aria-hidden="true">E</span>
+      <span className="sr-only">청소년 유해</span>
     </span>
   )
 }

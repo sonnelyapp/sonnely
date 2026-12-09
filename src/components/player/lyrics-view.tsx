@@ -109,8 +109,8 @@ function useActiveLineScroll(
     if (!el) return
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    // 지금 줄이 세로 가운데 오도록 (줄 높이의 절반을 빼서 줄 중심 기준)
-    const target = Math.max(0, el.offsetTop + el.offsetHeight / 2 - box.clientHeight * 0.5)
+    // Apple Music처럼 지금 줄은 위쪽~중앙, 아래로는 다음 가사가 이어지게
+    const target = Math.max(0, el.offsetTop - box.clientHeight * 0.34)
     if (reduce) {
       box.scrollTop = target
       return
@@ -135,9 +135,9 @@ function useActiveLineScroll(
 
 /** 기본(비활성) 크기. 지금 줄은 lineMotion scale로 키워요 */
 const LINE_SIZE = {
-  panel: "text-[1.4rem] leading-[1.25] md:text-[1.6rem]",
-  side: "text-[1.45rem] leading-[1.2] md:text-[1.7rem] lg:text-[2.05rem] lg:leading-[1.15]",
-  focus: "text-[1.65rem] leading-[1.2] md:text-[2.25rem] md:leading-[1.12] lg:text-[2.6rem]",
+  panel: "text-[1.35rem] leading-[1.3] md:text-[1.55rem]",
+  side: "text-[1.4rem] leading-[1.25] md:text-[1.65rem] lg:text-[1.95rem] lg:leading-[1.2]",
+  focus: "text-[1.55rem] leading-[1.25] md:text-[2.1rem] md:leading-[1.15] lg:text-[2.4rem]",
 }
 const BACKGROUND_SIZE = {
   panel: "text-sm leading-snug font-bold md:text-base",
@@ -168,42 +168,43 @@ function firstLyricTime(lines: Lyrics["lines"]): number | null {
 const INTRO_HIDE_SEC = 2.2
 
 /**
- * Apple Music 몰입 가사: 비활성은 작고 옅게, 지금 줄만 확 키움.
- * (같은 크기로 위아래만 흐리게 쌓으면 밤티처럼 보여요)
+ * Apple Music 가사 느낌: 지금 줄은 밝고 크고, 아래 줄은 작고 옅으며 멀수록 살짝 흐려요.
  */
 function lineMotion(role: LineRole, distance: number, big: boolean): CSSProperties {
   if (role === "plain") return {}
   if (role === "active") {
-    // 비활성보다 조금 크게. 과하면 화면을 잡아먹어요
-    const scale = big ? 1.28 : 1.16
+    const scale = big ? 1.38 : 1.22
     return {
       opacity: 1,
       transform: `translate3d(0, 0, 0) scale(${scale})`,
+      filter: "blur(0px)",
       zIndex: 2,
     }
   }
   const steps = Math.abs(distance)
   if (role === "past") {
-    if (steps >= 3) {
-      return { opacity: 0, transform: "translate3d(0, -0.4em, 0)", pointerEvents: "none", zIndex: 0 }
+    // 지나간 줄은 위로 거의 안 보이게
+    if (steps >= 2) {
+      return { opacity: 0, transform: "translate3d(0, -0.35em, 0)", filter: "blur(2px)", pointerEvents: "none", zIndex: 0 }
     }
-    // 위쪽 1~2줄은 작고 읽힐 정도만
-    const opacity = steps === 1 ? (big ? 0.32 : 0.36) : big ? 0.16 : 0.2
     return {
-      opacity,
-      transform: "translate3d(0, 0, 0) scale(1)",
+      opacity: big ? 0.22 : 0.26,
+      transform: "translate3d(0, -0.08em, 0) scale(1)",
+      filter: big ? "blur(0.6px)" : undefined,
       zIndex: 0,
-      pointerEvents: opacity < 0.12 ? ("none" as const) : undefined,
     }
   }
-  // 아래 2줄까지. 크기는 비활성 그대로, 투명도만
-  if (steps >= 3) {
-    return { opacity: 0, transform: "translate3d(0, 0.5em, 0)", pointerEvents: "none", zIndex: 0 }
+  // 아래로는 여러 줄이 이어지되, 멀수록 옅고 흐리게 (레퍼런스처럼)
+  if (steps >= 5) {
+    return { opacity: 0, transform: "translate3d(0, 0.6em, 0)", filter: "blur(3px)", pointerEvents: "none", zIndex: 0 }
   }
-  const opacity = steps === 1 ? (big ? 0.34 : 0.38) : big ? 0.18 : 0.22
+  const opacity =
+    steps === 1 ? (big ? 0.36 : 0.4) : steps === 2 ? (big ? 0.22 : 0.26) : Math.max(0.08, 0.16 - (steps - 3) * 0.04)
+  const blur = big ? Math.min(3.2, (steps - 1) * 0.85) : 0
   return {
     opacity,
     transform: "translate3d(0, 0, 0) scale(1)",
+    filter: big && blur > 0 ? `blur(${blur.toFixed(2)}px)` : undefined,
     zIndex: 0,
     pointerEvents: opacity < 0.12 ? ("none" as const) : undefined,
   }
@@ -262,17 +263,16 @@ export function LyricsView({
         onTouchMove={pauseAutoScroll}
         className={cn(
           "min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none]",
-          // 위아래 대칭으로 가장자리만 부드럽게 가려요
-          "[mask-image:linear-gradient(180deg,transparent 0%,#000_12%,#000_88%,transparent_100%)]"
+          // 아래쪽이 더 길게 가려져 다음 가사가 깊이 있는 것처럼
+          "[mask-image:linear-gradient(180deg,transparent 0%,#000_8%,#000_72%,transparent_100%)]"
         )}
       >
         <div
           className={cn(
             "flex flex-col items-start",
-            // scale로 커지는 지금 줄이 겹치지 않게 간격 확보
-            big ? "gap-7 md:gap-10" : "gap-4",
-            // 위아래 여백을 맞춰 지금 줄이 화면 한가운데에 올 수 있게
-            synced ? (big ? "py-[42vh]" : "py-[46%]") : "py-6"
+            big ? "gap-6 md:gap-9" : "gap-4",
+            // 지금 줄이 위쪽~중앙, 아래 여백이 더 길게
+            synced ? (big ? "pt-[28vh] pb-[55vh]" : "pt-[30%] pb-[65%]") : "py-6"
           )}
         >
           {preview && lyrics.synced && (

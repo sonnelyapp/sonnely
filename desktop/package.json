@@ -10,9 +10,50 @@
     "postinstall": "install-electron",
     "start": "electron .",
     "sign": "python -m castlabs_evs.vmp sign-pkg node_modules/electron/dist",
-    "verify": "python -m castlabs_evs.vmp verify-pkg node_modules/electron/dist"
+    "verify": "python -m castlabs_evs.vmp verify-pkg node_modules/electron/dist",
+    "dist": "electron-builder --win"
   },
   "devDependencies": {
-    "electron": "https://github.com/castlabs/electron-releases#v45.5.0+wvcus"
+    "electron": "https://github.com/castlabs/electron-releases#v45.5.0+wvcus",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "Sonnely",
+  "homepage": "https://sonnely.app",
+  "build": {
+    "appId": "app.sonnely.desktop",
+    "productName": "Sonnely",
+    "copyright": "Sonnely",
+    "electronVersion": "45.5.0",
+    "electronDist": "node_modules/electron/dist",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "offline.html",
+      "package.json"
+    ],
+    "afterSign": "build/vmp-sign.js",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Sonnely-Setup-${version}.${ext}",
+      "shortcutName": "Sonnely",
+      "uninstallDisplayName": "Sonnely"
+    }
   }
 }

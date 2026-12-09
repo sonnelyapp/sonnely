@@ -51,6 +51,14 @@ type PlayerContextValue = {
   cycleRepeat: () => void
   /** 재생 목록의 index 번째 곡으로 바로 넘어가요 (목록 순서는 그대로) */
   jumpTo: (index: number) => void
+  /** 지금 곡 바로 다음에 넣어요. 아무것도 안 틀고 있으면 바로 틀어요 */
+  playNext: (track: Track) => void
+  /** 재생 목록 맨 끝에 넣어요. 아무것도 안 틀고 있으면 바로 틀어요 */
+  playLater: (track: Track) => void
+  /** 재생 목록에서 index 번째 곡을 빼요. 지금 곡과 이미 지나간 곡은 그대로 둬요 */
+  removeFromQueue: (index: number) => void
+  /** 재생 목록에서 from 번째 곡을 to 자리로 옮겨요. 지금 곡 뒤에서만 옮길 수 있어요 */
+  moveInQueue: (from: number, to: number) => void
   /** 재생 막대 위에 잠깐 뜨는 한 줄 (재생할 수 없을 때, 보관함에 담았을 때 등) */
   notice: string | null
   notify: (message: string) => void
@@ -77,6 +85,7 @@ const NOTICES = {
   failed: "이 곡을 재생하지 못했어요.",
   unplayable: "이 곡은 한국 Apple Music에서 들을 수 없어요.",
   radioSignIn: "라디오는 Apple Music을 연결하면 들을 수 있어요.",
+  radioQueue: "라디오를 듣는 중에는 다음 곡을 정할 수 없어요.",
 } as const
 
 const DEFAULT_VOLUME = 0.8
@@ -304,6 +313,58 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     [music]
   )
 
+  const enqueue = useCallback(
+    (track: Track, where: "next" | "later") => {
+      const mk = ready()
+      if (!mk) return
+      if (!isPlayable(track)) {
+        setNotice(NOTICES.unplayable)
+        return
+      }
+      if (station) {
+        setNotice(NOTICES.radioQueue)
+        return
+      }
+      if (!mk.nowPlayingItem) {
+        play(track)
+        return
+      }
+      knownRef.current.set(track.playParams.id, track)
+      const options = { items: [toQueueItem(track)] }
+      const added = where === "next" ? mk.playNext(options) : mk.playLater(options)
+      added.then(
+        () => setNotice(where === "next" ? "지금 곡 다음에 나와요." : "재생 목록 맨 끝에 넣었어요."),
+        (error: unknown) => {
+          console.error(error)
+          setNotice(NOTICES.failed)
+        }
+      )
+    },
+    [ready, station, play]
+  )
+
+  const playNext = useCallback((track: Track) => enqueue(track, "next"), [enqueue])
+  const playLater = useCallback((track: Track) => enqueue(track, "later"), [enqueue])
+
+  const removeFromQueue = useCallback(
+    (index: number) => {
+      if (!music || index <= music.queue.position) return
+      music.queue.splice(index, 1)
+    },
+    [music]
+  )
+
+  const moveInQueue = useCallback(
+    (from: number, to: number) => {
+      if (!music) return
+      const at = music.queue.position
+      if (from === to || from <= at || to <= at) return
+      const moved = music.queue.splice(from, 1)
+      music.queue.splice(to, 0, moved)
+    },
+    [music]
+  )
+
   useEffect(() => {
     if (!notice) return
     const id = window.setTimeout(() => setNotice(null), 4000)
@@ -342,6 +403,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       toggleShuffle,
       cycleRepeat,
       jumpTo,
+      playNext,
+      playLater,
+      removeFromQueue,
+      moveInQueue,
       notice,
       notify: setNotice,
       dismissNotice,
@@ -366,6 +431,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       toggleShuffle,
       cycleRepeat,
       jumpTo,
+      playNext,
+      playLater,
+      removeFromQueue,
+      moveInQueue,
       notice,
       dismissNotice,
       play,

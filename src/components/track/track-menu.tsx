@@ -3,7 +3,18 @@
 import Link from "next/link"
 import { useRef, useState } from "react"
 import { Menu } from "@base-ui/react/menu"
-import { Check, ChevronRight, Disc3, Ellipsis, Heart, ListPlus, Plus, UserRound } from "lucide-react"
+import {
+  Check,
+  ChevronRight,
+  Disc3,
+  Ellipsis,
+  Heart,
+  ListEnd,
+  ListPlus,
+  ListStart,
+  Plus,
+  UserRound,
+} from "lucide-react"
 
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { AppleMusicMark } from "@/components/apple/apple-music-mark"
@@ -39,12 +50,12 @@ const itemClass = cn(
 type Playlist = { id: string; name: string }
 
 /**
- * 곡 줄 끝의 ⋯ 메뉴: 보관함에 추가, 좋아요, 플레이리스트에 담기, 앨범·아티스트로 가기.
+ * 곡 줄 끝의 ⋯ 메뉴: 다음에 재생·나중에 재생, 보관함에 추가, 좋아요, 플레이리스트에 담기, 앨범·아티스트로 가기.
  * 열 때마다 이 곡이 보관함에 있는지, 좋아요했는지, 담을 수 있는 내 플레이리스트를 새로 물어봐요.
  */
 export function TrackMenu({ track, className }: { track: Track; className?: string }) {
   const { status, music, authorized, connect, libraryChanged } = useAppleMusic()
-  const { notify } = usePlayer()
+  const { notify, playNext, playLater } = usePlayer()
   const [inLibrary, setInLibrary] = useState<boolean | null>(null)
   const [loved, setLovedState] = useState<boolean | null>(null)
   const [playlists, setPlaylists] = useState<Playlist[] | null>(null)
@@ -105,6 +116,16 @@ export function TrackMenu({ track, className }: { track: Track; className?: stri
         <Menu.Portal>
           <Menu.Positioner side="bottom" align="end" sideOffset={4} collisionPadding={8} className="z-50">
             <Menu.Popup className={popupClass}>
+              <Menu.Item className={itemClass} disabled={!isPlayable(track)} onClick={() => playNext(track)}>
+                <ListStart />
+                다음에 재생
+              </Menu.Item>
+              <Menu.Item className={itemClass} disabled={!isPlayable(track)} onClick={() => playLater(track)}>
+                <ListEnd />
+                나중에 재생
+              </Menu.Item>
+              <Menu.Separator className="mx-2 my-1 h-px bg-border" />
+
               {status === "ready" && !authorized && (
                 <Menu.Item className={itemClass} onClick={() => void connect()}>
                   <AppleMusicMark />

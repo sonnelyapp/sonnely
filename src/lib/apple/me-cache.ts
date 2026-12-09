@@ -27,6 +27,8 @@ type Inflight = {
   promise: Promise<void>
   listeners: Set<(data: unknown) => void>
   latest?: unknown
+  /** 연결 직후 예열처럼 첫 페이지만 받는 요청이에요 */
+  partial: boolean
 }
 
 /** 같은 key로 동시에 두 번 받지 않게 해요 (사이드바+보관함 탭) */
@@ -75,13 +77,20 @@ export function shareMeProgressiveLoad<T>(
   if (existing) {
     if (existing.latest !== undefined) onPush(existing.latest as T)
     existing.listeners.add(onPush as (data: unknown) => void)
-    return existing.promise.finally(() => {
+    const joined = existing.promise.finally(() => {
       existing.listeners.delete(onPush as (data: unknown) => void)
     })
+    // 첫 페이지만 받는 예열에 붙었으면, 끝난 뒤 나머지를 이어서 받아요. 안 그러면 25개에서 멈춰요
+    if (existing.partial && completeOnFinish) {
+      return joined
+        .catch(() => undefined)
+        .then(() => shareMeProgressiveLoad(key, version, run, onPush, options))
+    }
+    return joined
   }
 
   const listeners = new Set<(data: unknown) => void>([onPush as (data: unknown) => void])
-  const entry: Inflight = { promise: Promise.resolve(), listeners }
+  const entry: Inflight = { promise: Promise.resolve(), listeners, partial: !completeOnFinish }
   inflight.set(id, entry)
 
   entry.promise = run((data) => {

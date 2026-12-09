@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 
 import { prefetchLibraryWarm } from "@/lib/apple/library-prefetch"
 import { clearMeCache } from "@/lib/apple/me-cache"
@@ -37,6 +37,11 @@ type AppleMusicValue = {
   /** 보관함을 바꿀 때마다 1씩 올라요. 보관함 목록은 이 값이 바뀌면 다시 불러와요 */
   libraryVersion: number
   libraryChanged: () => void
+  /** 연결해 두었던 Apple Music이 끊겼는지 (토큰 만료·Apple에서 해제 등). 화면 위에 알림을 띄워요 */
+  connectionLost: boolean
+  dismissConnectionLost: () => void
+  /** 보관함·재생에서 401/403을 받으면 불러요. 정말 끊겼는지 한 번 더 확인하고 알림을 띄워요 */
+  reportAuthError: () => void
 }
 
 const AppleMusicContext = createContext<AppleMusicValue | null>(null)
@@ -68,11 +73,46 @@ async function revokeIfAuthBroken(music: MusicKitInstance): Promise<boolean> {
   return true
 }
 
+/**
+ * 이 기기에서 Apple Music을 연결해 둔 적이 있는지. 연결이 풀렸을 때 "끊겼어요"를 띄울지 정하려고 기억해요.
+ * 처음부터 연결 안 한 사람에게는 알림을 안 띄워요. 직접 연결 해제하면 지워요.
+ */
+const WAS_CONNECTED_KEY = "sonnely:apple-connected"
+
+function readWasConnected(): boolean {
+  try {
+    return window.localStorage.getItem(WAS_CONNECTED_KEY) === "1"
+  } catch {
+    return false
+  }
+}
+
+function writeWasConnected(on: boolean) {
+  try {
+    if (on) window.localStorage.setItem(WAS_CONNECTED_KEY, "1")
+    else window.localStorage.removeItem(WAS_CONNECTED_KEY)
+  } catch {
+    // 저장이 막힌 브라우저면 이번 방문 동안만 알아요
+  }
+}
+
 export function AppleMusicProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<AppleMusicStatus>("loading")
   const [music, setMusic] = useState<MusicKitInstance | null>(null)
   const [authorized, setAuthorized] = useState(false)
   const [libraryVersion, setLibraryVersion] = useState(0)
+  const [connectionLost, setConnectionLost] = useState(false)
+  /** 직접 연결 해제·다시 연결하는 중이면 끊김 알림을 안 띄워요 */
+  const leavingRef = useRef(false)
+  /** 끊김 확인(probe)이 이미 돌고 있으면 또 하지 않아요 */
+  const checkingRef = useRef(false)
+
+  /** 연결이 끊겼어요: 연결 상태를 내리고, 전에 연결해 둔 사람이면 알림을 띄워요 */
+  const lose = useCallback(() => {
+    setAuthorized(false)
+    if (!leavingRef.current && readWasConnected()) setConnectionLost(true)
+  }, [])
+  const dismissConnectionLost = useCallback(() => setConnectionLost(false), [])
   const libraryChanged = useCallback(() => {
     clearMeCache()
     setLibraryVersion((v) => v + 1)
@@ -88,10 +128,14 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
         setAuthorized(ok)
         setStatus("ready")
         if (ok) {
+          writeWasConnected(true)
           void revokeIfAuthBroken(instance).then((revoked) => {
             if (!alive || !revoked) return
-            setAuthorized(false)
+            lose()
           })
+        } else if (readWasConnected()) {
+          // 지난번엔 연결돼 있었는데 이번엔 풀려 있어요 (토큰 만료 등)
+          setConnectionLost(true)
         }
       })
       .catch((error: unknown) => {
@@ -106,14 +150,33 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
     return () => {
       alive = false
     }
-  }, [])
+  }, [lose])
 
   useEffect(() => {
     if (!music) return
-    const onChange = () => setAuthorized(music.isAuthorized)
+    const onChange = () => {
+      if (music.isAuthorized) {
+        setAuthorized(true)
+        setConnectionLost(false)
+      } else {
+        lose()
+      }
+    }
     music.addEventListener("authorizationStatusDidChange", onChange)
     return () => music.removeEventListener("authorizationStatusDidChange", onChange)
-  }, [music])
+  }, [music, lose])
+
+  const reportAuthError = useCallback(() => {
+    if (!music || !music.isAuthorized || checkingRef.current) return
+    checkingRef.current = true
+    void revokeIfAuthBroken(music)
+      .then((revoked) => {
+        if (revoked) lose()
+      })
+      .finally(() => {
+        checkingRef.current = false
+      })
+  }, [music, lose])
 
   // 연결되면 보관함 첫 페이지를 미리 받아 /library 진입을 빠르게 해요
   useEffect(() => {
@@ -142,20 +205,26 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
     }
     // probe는 뒤에서. 화면·보관함 예열을 막지 않아요
     setAuthorized(true)
+    setConnectionLost(false)
+    writeWasConnected(true)
     libraryChanged()
     void revokeIfAuthBroken(music).then((revoked) => {
-      if (revoked) setAuthorized(false)
+      if (revoked) lose()
     })
-  }, [music, libraryChanged])
+  }, [music, libraryChanged, lose])
 
   const reconnect = useCallback(async () => {
     if (!music) return
+    setConnectionLost(false)
+    leavingRef.current = true
     music.stop()
     clearRememberedMusicUserToken()
     try {
       await music.unauthorize()
     } catch {
       // 이미 끊긴 토큰이면 여기로 와요
+    } finally {
+      leavingRef.current = false
     }
     setAuthorized(false)
     await connect()
@@ -163,10 +232,18 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
 
   const disconnect = useCallback(async () => {
     if (!music) return
+    // 직접 해제한 거라 끊김 알림은 안 띄워요
+    writeWasConnected(false)
+    setConnectionLost(false)
+    leavingRef.current = true
     music.stop()
     clearRememberedMusicUserToken()
     clearMeCache()
-    await music.unauthorize()
+    try {
+      await music.unauthorize()
+    } finally {
+      leavingRef.current = false
+    }
     setAuthorized(false)
   }, [music])
 
@@ -180,8 +257,23 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
       disconnect,
       libraryVersion,
       libraryChanged,
+      connectionLost,
+      dismissConnectionLost,
+      reportAuthError,
     }),
-    [status, music, authorized, connect, reconnect, disconnect, libraryVersion, libraryChanged]
+    [
+      status,
+      music,
+      authorized,
+      connect,
+      reconnect,
+      disconnect,
+      libraryVersion,
+      libraryChanged,
+      connectionLost,
+      dismissConnectionLost,
+      reportAuthError,
+    ]
   )
 
   return <AppleMusicContext.Provider value={value}>{children}</AppleMusicContext.Provider>

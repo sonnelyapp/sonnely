@@ -12,6 +12,7 @@ import {
 
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { songToTrack, stationAsTrack } from "@/lib/apple/convert"
+import { isAppleAuthError } from "@/lib/apple/music-request"
 import {
   type MusicKitInstance,
   type MusicKitMediaItem,
@@ -131,7 +132,12 @@ async function setQueueWithRepeats(mk: MusicKitInstance, runs: PlayableTrack[][]
 }
 
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
-  const { status, music } = useAppleMusic()
+  const { status, music, reportAuthError } = useAppleMusic()
+  // 재생 오류 리스너 안에서 최신 함수를 부르려고 들고 있어요
+  const reportAuthErrorRef = useRef(reportAuthError)
+  useEffect(() => {
+    reportAuthErrorRef.current = reportAuthError
+  })
   const [queue, setQueue] = useState<Track[]>([])
   const [queueIndex, setQueueIndex] = useState(-1)
   const [current, setCurrent] = useState<Track | null>(null)
@@ -192,6 +198,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const onError = (event: unknown) => {
       console.error(event)
       setNotice(NOTICES.failed)
+      // 연결이 끊겨서 못 튼 거면 화면 위에 "연결이 끊겼어요"가 떠요
+      if (isAppleAuthError(event)) reportAuthErrorRef.current()
     }
     const listeners = [
       ["nowPlayingItemDidChange", syncItem],

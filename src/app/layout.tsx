@@ -3,11 +3,12 @@ import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css"
 import "./globals.css"
 
 import { AppleMusicProvider } from "@/components/apple/apple-music-provider"
+import { ConnectionLostNotice } from "@/components/apple/connection-lost-notice"
 import { BottomTabs } from "@/components/bottom-tabs"
 import { KeyboardShortcuts } from "@/components/player/keyboard-shortcuts"
-import { SleepTimer } from "@/components/player/sleep-timer"
 import { PlayerBar } from "@/components/player/player-bar"
 import { PlayerProvider } from "@/components/player/player-provider"
+import { SleepTimer } from "@/components/player/sleep-timer"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { SiteSidebar } from "@/components/sidebar/site-sidebar"
@@ -64,6 +65,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <PlayerBar />
             <KeyboardShortcuts />
             <SleepTimer />
+            <ConnectionLostNotice />
             <BottomTabs />
           </PlayerProvider>
         </AppleMusicProvider>

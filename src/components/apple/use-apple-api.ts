@@ -49,7 +49,7 @@ export function useAppleLoader<T>(
   key: string | null,
   load: (music: MusicKitInstance) => Promise<T>
 ): ApiState<T> {
-  const { status, music, authorized, libraryVersion } = useAppleMusic()
+  const { status, music, authorized, libraryVersion, reportAuthError } = useAppleMusic()
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<{ key: string; attempt: number; state: ApiState<T> } | null>(null)
   const loadRef = useRef(load)
@@ -78,6 +78,7 @@ export function useAppleLoader<T>(
         if (hadCache) return
         if (isAppleAuthError(error)) {
           setResult({ key, attempt, state: { status: "auth-expired" } })
+          reportAuthError()
           return
         }
         setResult({ key, attempt, state: { status: "error", retry } })
@@ -85,7 +86,7 @@ export function useAppleLoader<T>(
     return () => {
       alive = false
     }
-  }, [music, authorized, key, libraryVersion, attempt, retry])
+  }, [music, authorized, key, libraryVersion, attempt, retry, reportAuthError])
 
   if (status === "loading") return { status: "loading" }
   if (status !== "ready" || !authorized) return { status: "signed-out" }
@@ -104,7 +105,7 @@ export function useAppleProgressiveLoader<T>(
   key: string | null,
   load: (music: MusicKitInstance, push: (data: T) => void) => Promise<void>
 ): ApiState<T> {
-  const { status, music, authorized, libraryVersion } = useAppleMusic()
+  const { status, music, authorized, libraryVersion, reportAuthError } = useAppleMusic()
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<{ key: string; attempt: number; state: ApiState<T> } | null>(null)
   const loadRef = useRef(load)
@@ -132,6 +133,7 @@ export function useAppleProgressiveLoader<T>(
         if (!alive || sawData) return
         if (isAppleAuthError(error)) {
           setResult({ key, attempt, state: { status: "auth-expired" } })
+          reportAuthError()
           return
         }
         setResult({ key, attempt, state: { status: "error", retry } })
@@ -141,7 +143,7 @@ export function useAppleProgressiveLoader<T>(
     return () => {
       alive = false
     }
-  }, [music, authorized, key, libraryVersion, attempt, retry])
+  }, [music, authorized, key, libraryVersion, attempt, retry, reportAuthError])
 
   if (status === "loading") return { status: "loading" }
   if (status !== "ready" || !authorized) return { status: "signed-out" }

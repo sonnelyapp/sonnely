@@ -60,6 +60,7 @@ npm run build:win  # Windows 설치 파일: src-tauri/target/release/bundle/nsis
   - Windows: 창을 닫을 때 조용히 설치돼요. 다음에 켜면 새 버전이에요.
   - macOS: 앱 파일을 바로 바꿔 둬요. 다음에 켤 때 새 버전이에요.
   - 받으면 화면 위쪽에 한 줄 알림이 떠요 (`bridge.js`의 `__sonnelyNotice`).
+  - 새 버전으로 처음 켜면 "Sonnely가 업데이트됐어요 (0.3.x)." 알림이 한 번 떠요. 마지막으로 켠 버전은 앱 설정 폴더의 `last-version`에 적어 둬요 (Windows `%APPDATA%pp.sonnely.desktop`). 처음 설치했을 때는 안 떠요.
 - 업데이트 파일은 Tauri 서명 키로 서명해요.
   - 공개 키는 `tauri.conf.json`에 있어요.
   - 비밀 키는 사용자 컴퓨터 `~/.tauri/sonnely-updater.key`와 GitHub Secrets `TAURI_SIGNING_PRIVATE_KEY`에만 있어요.

@@ -132,6 +132,10 @@ fn main() {
                 .on_page_load(|window, payload| {
                     if payload.event() == PageLoadEvent::Finished {
                         let _ = window.show();
+                        // 업데이트된 뒤 처음 켰으면 플레이어 화면에 한 번 알려요 (시작 화면은 곧 넘어가서 빼요)
+                        if !is_bundled_url(payload.url()) {
+                            update::announce_updated(&window);
+                        }
                     }
                 });
 
@@ -152,6 +156,7 @@ fn main() {
             };
             let _ = window.set_background_color(Some(background));
 
+            update::remember_version(&handle);
             update::start(&handle);
             Ok(())
         })

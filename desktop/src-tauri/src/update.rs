@@ -4,6 +4,7 @@
 // - macOS: 앱 파일을 바로 바꿔 둬요. 다음에 켤 때 새 버전이 열려요.
 // - Windows: 창을 닫을 때 조용히 설치해요 (켜 있는 동안에는 파일을 바꿀 수 없어서). 다음에 켜면 새 버전이에요.
 // 받은 뒤에는 웹 화면에 작은 알림을 띄워요 (bridge.js 의 __sonnelyNotice).
+// 새 버전으로 처음 켜면 "업데이트됐어요" 알림을 한 번 띄워요 (remember_version, announce_updated).
 //
 // 업데이트 파일은 Tauri 서명 키로 서명돼요. 공개 키는 tauri.conf.json, 비밀 키는 GitHub Secrets 에만 있어요.
 // 화면에 보이는 웹(app.sonnely.app)은 배포하면 바로 바뀌어서, 이 업데이트는 desktop/ 을 고쳤을 때만 필요해요.
@@ -11,8 +12,42 @@
 use std::sync::Mutex;
 use std::time::Duration;
 
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, Runtime, WebviewWindow};
 use tauri_plugin_updater::{Update, UpdaterExt};
+
+/// 마지막으로 켠 버전을 적어 두는 파일 (앱 설정 폴더 안)
+const LAST_VERSION_FILE: &str = "last-version";
+
+/// 이번에 켜기 전에 다른 버전이었으면 새 버전 번호. 알림을 띄우면 비워요
+#[derive(Default)]
+struct JustUpdated(Mutex<Option<String>>);
+
+/// 켤 때마다 지금 버전을 적어 두고, 지난번과 다르면 알림을 띄울 준비를 해요.
+/// 처음 설치한 뒤에는 적힌 게 없어서 알리지 않아요
+pub fn remember_version(app: &AppHandle) {
+    let current = app.package_info().version.to_string();
+    let Ok(dir) = app.path().app_config_dir() else { return };
+    let file = dir.join(LAST_VERSION_FILE);
+    let previous = std::fs::read_to_string(&file).ok().map(|text| text.trim().to_string());
+    if previous.as_deref() != Some(current.as_str()) {
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = std::fs::write(&file, &current);
+    }
+    let updated = previous.filter(|previous| !previous.is_empty() && *previous != current).map(|_| current);
+    app.manage(JustUpdated(Mutex::new(updated)));
+}
+
+/// 업데이트된 뒤 처음 열린 플레이어 화면에 한 번만 알려요
+pub fn announce_updated<R: Runtime>(window: &WebviewWindow<R>) {
+    let Some(state) = window.app_handle().try_state::<JustUpdated>() else { return };
+    let Some(version) = state.0.lock().unwrap().take() else { return };
+    let text = format!("Sonnely가 업데이트됐어요 ({version}).");
+    // 화면이 다 그려진 뒤에 보이게 조금 기다려요
+    let _ = window.eval(format!(
+        "setTimeout(() => window.__sonnelyNotice && window.__sonnelyNotice({}), 1500)",
+        crate::js_string(&text)
+    ));
+}
 
 /// 켜자마자 확인하면 첫 화면을 그리는 데 방해돼서 조금 기다려요
 const CHECK_DELAY: Duration = Duration::from_secs(8);
@@ -46,7 +81,7 @@ async fn check(app: &AppHandle) -> tauri_plugin_updater::Result<()> {
     #[cfg(target_os = "macos")]
     {
         update.download_and_install(|_, _| {}, || {}).await?;
-        notice(app, &format!("새 버전 {version}을 받았어요. 다음에 켤 때 바뀌어요."));
+        notice(app, &format!("새 버전({version})을 받았어요. 다음에 켤 때 바뀌어요."));
     }
 
     #[cfg(not(target_os = "macos"))]
@@ -55,7 +90,7 @@ async fn check(app: &AppHandle) -> tauri_plugin_updater::Result<()> {
         if let Some(pending) = app.try_state::<Pending>() {
             *pending.0.lock().unwrap() = Some((update, bytes));
         }
-        notice(app, &format!("새 버전 {version}을 받았어요. 창을 닫으면 설치돼요."));
+        notice(app, &format!("새 버전({version})을 받았어요. 창을 닫으면 설치돼요."));
     }
 
     Ok(())

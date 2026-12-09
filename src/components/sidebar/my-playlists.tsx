@@ -27,7 +27,8 @@ export function MyPlaylists() {
   const state = useAppleProgressiveLoader<Collection[]>(LIBRARY_PLAYLISTS_KEY, (music, push) =>
     loadMePages<AmPlaylist, Collection[]>(music, push, {
       path: "/v1/me/library/playlists",
-      pageSize: 50,
+      firstPageSize: 25,
+      pageSize: 100,
       maxItems: 500,
       map: (items) => toCollections(items, "내 플레이리스트"),
       merge: appendById,

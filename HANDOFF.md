@@ -71,7 +71,7 @@ pnpm dev          # http://localhost:3000
   - 곡·플레이리스트에 `DELETE`를 보내면 Apple이 CORS 없이 막아요.
   - 사용자는 music.apple.com이나 아이폰 음악 앱에서 직접 지워야 해요.
   - **보관함·추천 등 `/v1/me` 읽기**는 공식 MusicKit `/v1/me`가 500일 때가 있어서, Cider처럼 `amp-api.music.apple.com` + 웹 플레이어 토큰(AMPWebPlay)으로 서버 프록시해요 (`/api/apple-music/me/...`). MusicKit configure(`/api/apple-music/token`)는 **공식 `.p8` 키**를 유지해요. CDN MusicKit에 AMPWebPlay를 넣으면 `isAuthorized`만 되고 `musicUserToken`이 비는 경우가 있어요.
-  - 보관함 목록은 **첫 페이지(50)를 바로 그리고** 나머지는 이어 붙어요. 메모리 캐시(`me-cache.ts`)로 탭을 나갔다 와도 즉시 보여 주고 뒤에서 갱신해요.
+  - 보관함 목록은 **첫 페이지(25)를 바로 그리고** 나머지는 100개씩 이어 붙어요. 메모리 캐시(`me-cache.ts`)·연결 직후 예열·같은 key 요청 합치기·90초 신선 캐시 생략으로 탭 이동이 가벼워요. 긴 곡 목록은 DOM도 80개씩 나눠 그려요.
   - amp가 `50001 Service failure: Cloud Library`를 주면 Apple 쪽 클라우드 보관함 장애예요. 그때는 연결·재생만 유지하고, 보관함 목록은 재시도 UI로 남겨요.
 - 보관함에 담은 직후 몇 초 동안은 `relate=library`가 "없음"으로 와요. `library.ts`의 `justAdded`가 이걸 메워요.
 - **좋아요를 누르면 그 곡이 보관함에도 들어가요.** 좋아요를 취소해도 보관함에서 빠지지 않아요.

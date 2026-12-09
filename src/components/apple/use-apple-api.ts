@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { fetchMeJson } from "@/lib/apple/me-client"
-import { readMeCache, writeMeCache } from "@/lib/apple/me-cache"
+import {
+  isMeCacheFresh,
+  readMeCache,
+  shareMeProgressiveLoad,
+  writeMeCache,
+} from "@/lib/apple/me-cache"
 import type { MusicKitInstance } from "@/lib/apple/musickit-client"
 import { isAppleAuthError, withAppleRetry } from "@/lib/apple/music-request"
 import type { AmList } from "@/lib/apple/types"
@@ -38,7 +43,7 @@ function warnLoadError(error: unknown) {
 
 /**
  * 내 보관함처럼 Apple ID 연결이 필요한 것을 브라우저에서 불러와요.
- * 같은 key·libraryVersion이면 기억해 둔 목록을 바로 보여 주고 뒤에서 다시 받아요.
+ * 같은 key·libraryVersion이면 기억해 둔 목록을 바로 보여 주고, 신선하면 다시 안 받아요.
  */
 export function useAppleLoader<T>(
   key: string | null,
@@ -58,6 +63,8 @@ export function useAppleLoader<T>(
     if (!music || !authorized || !key) return
     let alive = true
     const hadCache = readMeCache<T>(key, libraryVersion) !== undefined
+    const fresh = attempt === 0 && isMeCacheFresh(key, libraryVersion)
+    if (fresh) return
 
     loadRef
       .current(music)
@@ -68,7 +75,6 @@ export function useAppleLoader<T>(
       .catch((error: unknown) => {
         warnLoadError(error)
         if (!alive) return
-        // 캐시가 있으면 렌더가 그걸 보여 주고, 없을 때만 오류로 바꿔요
         if (hadCache) return
         if (isAppleAuthError(error)) {
           setResult({ key, attempt, state: { status: "auth-expired" } })
@@ -92,7 +98,7 @@ export function useAppleLoader<T>(
 
 /**
  * 첫 페이지가 오는 순간 그리고, 나머지는 뒤에서 이어 붙여요.
- * push마다 캐시도 갱신해요.
+ * 같은 key는 한 번만 네트워크로 받아요. 신선한 캐시면 다시 안 받아요.
  */
 export function useAppleProgressiveLoader<T>(
   key: string | null,
@@ -112,16 +118,16 @@ export function useAppleProgressiveLoader<T>(
     if (!music || !authorized || !key) return
     let alive = true
     let sawData = readMeCache<T>(key, libraryVersion) !== undefined
+    const fresh = attempt === 0 && isMeCacheFresh(key, libraryVersion)
+    if (fresh) return
 
-    const push = (data: T) => {
+    const onPush = (data: T) => {
       sawData = true
-      writeMeCache(key, libraryVersion, data)
       if (alive) setResult({ key, attempt, state: { status: "done", data } })
     }
 
-    loadRef
-      .current(music, push)
-      .catch((error: unknown) => {
+    shareMeProgressiveLoad(key, libraryVersion, (push) => loadRef.current(music, push), onPush).catch(
+      (error: unknown) => {
         warnLoadError(error)
         if (!alive || sawData) return
         if (isAppleAuthError(error)) {
@@ -129,7 +135,8 @@ export function useAppleProgressiveLoader<T>(
           return
         }
         setResult({ key, attempt, state: { status: "error", retry } })
-      })
+      }
+    )
 
     return () => {
       alive = false
@@ -148,6 +155,8 @@ export function useAppleProgressiveLoader<T>(
 export type MePageOptions<TItem, TOut> = {
   path: string
   query?: Record<string, string | number>
+  /** 첫 요청 크기. 작을수록 화면이 빨리 떠요 */
+  firstPageSize?: number
   pageSize?: number
   maxItems: number
   map: (items: TItem[]) => TOut
@@ -161,10 +170,14 @@ export async function loadMePages<TItem, TOut>(
   push: (data: TOut) => void,
   options: MePageOptions<TItem, TOut>
 ): Promise<void> {
-  const limit = options.pageSize ?? 50
+  const firstLimit = options.firstPageSize ?? options.pageSize ?? 25
+  const nextLimit = options.pageSize ?? 100
   let acc = options.empty
   let first = true
-  for (let offset = 0; offset < options.maxItems; offset += limit) {
+  let offset = 0
+  let limit = firstLimit
+
+  while (offset < options.maxItems) {
     const data = await appleGet<AmList<TItem>>(music, options.path, {
       ...options.query,
       limit,
@@ -174,7 +187,9 @@ export async function loadMePages<TItem, TOut>(
     acc = first ? page : options.merge(acc, page)
     first = false
     push(acc)
+    offset += data.data.length
     if (!data.next || data.data.length < limit) break
+    limit = nextLimit
   }
 }
 

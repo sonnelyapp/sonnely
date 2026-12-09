@@ -16,7 +16,7 @@
   - **컴퓨터 앱**: `desktop/`, Tauri 2. 웹 화면(sonnely.app)을 창으로 띄워요. Windows는 WebView2, macOS는 WKWebView.
     - 2026-12-09: 처음엔 "웹만" 하기로 했다가 같은 날 컴퓨터 앱(Windows·macOS)을 배포하기로 바꿨어요. 아이폰·안드로이드 앱은 안 해요.
     - 2026-12-09: castlabs Electron → Tauri로 바꾸고 Electron·castlabs 관련은 모두 지웠어요 (사용자 요청, PR #90).
-      Windows는 서명 없이 전곡 재생 확인. macOS 전곡 재생은 아직 확인 못 했어요. `desktop/README.md`를 보세요.
+      Windows·macOS 둘 다 서명 없이 전곡 재생 확인 (Mac은 사용자 친구 Mac에서). `desktop/README.md`를 보세요.
   - **음악**: Apple MusicKit JS v3(브라우저) + Apple Music API
 - 배포: 아직 안 했어요. **기능을 다 끝낸 뒤에만 배포해요.** 순서는 `docs/deploy.md`(Vercel)에 있어요.
 
@@ -170,7 +170,7 @@ pnpm dev          # http://localhost:3000
    - 서버는 Vercel(무료)에 올리고 `sonnely.app`을 연결해요. 컴퓨터 앱도 서버가 있어야 돼요 (.p8 키·보관함 중계가 서버에 있어서).
    - 설치 파일: GitHub Actions `컴퓨터 앱 빌드`(`.github/workflows/desktop.yml`)가 Windows exe(약 1.5MB)·Mac universal dmg를 만들어요. Secrets 필요 없어요.
      배포용 앱은 `https://sonnely.app`을 띄워요. 코드 서명 인증서가 없어서 Windows SmartScreen 경고, macOS "그래도 열기"가 필요해요.
-     **Mac에서 전곡 재생 확인이 남았어요.**
+     Mac 전곡 재생은 확인했어요 (2026-12-09). 남은 것: Mac 화면(신호등 버튼 위치, 창 끌기) 확인, 설치 파일 배포 경로(GitHub Releases 등), 코드 서명.
    - 유료 판매는 보류: Apple이 "Apple Music 이용에 돈을 받거나 간접적으로 돈 벌기"를 막아요 (포럼 답변). 사용자에게 설명했고, 돈은 나중에 아티스트 업로드 쪽에서 버는 안을 제안했어요.
 4. **Apple Music 다시 연결해서 확인**: Apple 로그인 페이지가 살아나면 사용자가 직접 연결하고, 전곡 재생·보관함·가사 싱크가 되는지 봐요.
    - 움직이는 커버도 로그인한 상태로 **보관함**과 **라디오**에서 튼 곡을 봐야 해요. 둘 다 로그인이 필요해서 AI 테스트 브라우저로는 못 봤어요 (앨범·차트·아티스트·플레이리스트·검색은 #76에서 확인).

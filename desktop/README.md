@@ -7,7 +7,8 @@
 - **Windows**: WebView2는 Edge와 같은 엔진이라 Apple Music 전곡(Widevine DRM)이 따로 서명 없이 재생돼요.
   2026-12-09 확인: Widevine·PlayReady 사용 가능, Widevine VMP 검사 `PLATFORM_SECURE_STORAGE_SOFTWARE_VERIFIED`,
   Apple ID 로그인 팝업, 로그인 후 전곡 재생 (30초를 넘겨 끝까지).
-- **macOS**: 전곡 재생(WKWebView의 FairPlay)은 **아직 확인 못 했어요**.
+- **macOS**: WKWebView에서도 전곡이 재생돼요. 2026-12-09 GitHub Actions에서 만든 universal dmg를 Mac에서 열어
+  로그인 후 30초를 넘겨 재생되는 걸 확인했어요. 임시 서명(ad-hoc)이라 처음 열 때 "그래도 열기"가 필요해요.
 
 예전에는 castlabs Electron으로 만들었어요 (설치 파일 120MB, 전곡 재생에 castlabs VMP 서명 필요). 2026-12-09에 Tauri로 바꾸면서 지웠어요.
 필요하면 git 기록에서 찾을 수 있어요 (PR #90 이전의 `desktop/`).
@@ -49,7 +50,6 @@ npm run build:win  # Windows 설치 파일: src-tauri/target/release/bundle/nsis
 
 ## 아직 남은 것
 
-- **macOS 전곡 재생 확인**: Mac에서 dmg를 열어 로그인 → 곡이 30초를 넘겨 재생되는지 봐야 해요.
-  30초 미리 듣기만 되면, macOS만 castlabs Electron을 다시 쓰는 방법이 있어요 (git 기록 참고).
+- **macOS 화면 확인**: 신호등 버튼과 사이드바 로고가 겹치지 않는지, 헤더를 잡고 창을 끌 수 있는지는 아직 못 봤어요.
 - **코드 서명**: Windows 인증서, Apple Developer ID 서명·공증이 없어서 처음 열 때 경고가 떠요.
 - **자동 업데이트**: 없어요 (Tauri updater 플러그인으로 붙일 수 있어요).

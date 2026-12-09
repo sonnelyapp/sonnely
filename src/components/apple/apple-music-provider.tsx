@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
 
+import { clearMeCache } from "@/lib/apple/me-cache"
 import {
   clearRememberedMusicUserToken,
   rememberMusicUserToken,
@@ -62,7 +63,10 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
   const [music, setMusic] = useState<MusicKitInstance | null>(null)
   const [authorized, setAuthorized] = useState(false)
   const [libraryVersion, setLibraryVersion] = useState(0)
-  const libraryChanged = useCallback(() => setLibraryVersion((v) => v + 1), [])
+  const libraryChanged = useCallback(() => {
+    clearMeCache()
+    setLibraryVersion((v) => v + 1)
+  }, [])
 
   useEffect(() => {
     let alive = true
@@ -143,6 +147,7 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
     if (!music) return
     music.stop()
     clearRememberedMusicUserToken()
+    clearMeCache()
     await music.unauthorize()
     setAuthorized(false)
   }, [music])

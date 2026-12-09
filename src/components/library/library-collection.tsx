@@ -70,7 +70,7 @@ export function LibraryPlaylist({ id }: { id: string }) {
       fetchAllPages<AmSong>(
         music,
         `/v1/me/library/playlists/${id}/tracks`,
-        { limit: 100, include: "catalog" },
+        { limit: 100 },
         MAX_PLAYLIST_TRACKS
       ).catch(() => [] as AmSong[]),
     ])

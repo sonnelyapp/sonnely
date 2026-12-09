@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 
 import { AppleMusicSetting } from "@/components/apple/apple-music-setting"
+import { ShortcutsSetting } from "@/components/player/keyboard-shortcuts"
 import { SettingsList } from "@/components/settings/settings-ui"
 import { ThemeSetting } from "@/components/theme/theme-setting"
 
@@ -14,6 +15,7 @@ export default function SettingsPage() {
         <ThemeSetting />
       </SettingsList>
       <AppleMusicSetting />
+      <ShortcutsSetting />
     </div>
   )
 }

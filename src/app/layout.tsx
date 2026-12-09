@@ -12,7 +12,8 @@ export const metadata: Metadata = {
   // 공유 미리보기(카카오톡, X 등)에 쓰는 이미지·주소의 기준
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Sonnely — Apple Music을 더 즐겁게",
+    // 탭 제목은 이름만 (사용자 요청, 2026-12-10). 화면마다 "앨범 이름 | Sonnely"처럼 붙어요
+    default: "Sonnely",
     template: "%s | Sonnely",
   },
   description: DESCRIPTION,

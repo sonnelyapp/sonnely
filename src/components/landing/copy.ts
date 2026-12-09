@@ -8,7 +8,8 @@ export type Lang = "en" | "ko"
 
 const en = {
   meta: {
-    title: "Sonnely — Enjoy Apple Music even more",
+    /** 탭 제목은 이름만 (사용자 요청) */
+    title: "Sonnely",
     description: "An Apple Music player where lyrics flow and album art fills the screen. For Windows and Mac.",
   },
   header: {
@@ -90,7 +91,7 @@ export type LandingCopy = typeof en
 
 const ko: LandingCopy = {
   meta: {
-    title: "Sonnely — Apple Music을 더 즐겁게",
+    title: "Sonnely",
     description: "가사가 흐르고 앨범 커버가 화면을 채우는 Apple Music 플레이어. Windows·Mac 앱으로 들어요.",
   },
   header: {

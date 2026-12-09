@@ -4,17 +4,15 @@ import { ImageResponse } from "next/og"
 
 import { LogoSvg } from "./logo-svg"
 
-export const alt = "Sonnely — Apple Music을 더 즐겁게"
+// 공유 미리보기 그림은 로고와 이름만 (사용자 요청, 2026-12-10)
+export const alt = "Sonnely"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
 const fontDir = join(process.cwd(), "node_modules/pretendard/dist/public/static")
 
 export default async function OpengraphImage() {
-  const [extraBold, medium] = await Promise.all([
-    readFile(join(fontDir, "Pretendard-ExtraBold.otf")),
-    readFile(join(fontDir, "Pretendard-Medium.otf")),
-  ])
+  const extraBold = await readFile(join(fontDir, "Pretendard-ExtraBold.otf"))
 
   return new ImageResponse(
     (
@@ -23,35 +21,21 @@ export default async function OpengraphImage() {
           width: "100%",
           height: "100%",
           display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          padding: 80,
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 28,
           background: "radial-gradient(circle at 85% 15%, #26262a 0%, #0b0b0c 55%)",
           color: "#f5f6f8",
           fontFamily: "Pretendard",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-          <LogoSvg size={84} />
-          <span style={{ fontSize: 56, fontWeight: 800, letterSpacing: -1 }}>Sonnely</span>
-        </div>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <div style={{ display: "flex", fontSize: 92, fontWeight: 800, letterSpacing: -3 }}>
-            <span style={{ color: "#8b8f99" }}>Apple Music을&nbsp;</span>더 즐겁게
-          </div>
-          <div style={{ fontSize: 36, fontWeight: 500, color: "#a4a8b3" }}>
-            차트, 검색, 내 보관함을 예쁜 재생 화면으로 들어요.
-          </div>
-        </div>
+        <LogoSvg size={150} />
+        <span style={{ fontSize: 132, fontWeight: 800, letterSpacing: -4 }}>Sonnely</span>
       </div>
     ),
     {
       ...size,
-      fonts: [
-        { name: "Pretendard", data: extraBold, style: "normal", weight: 800 },
-        { name: "Pretendard", data: medium, style: "normal", weight: 500 },
-      ],
+      fonts: [{ name: "Pretendard", data: extraBold, style: "normal", weight: 800 }],
     }
   )
 }

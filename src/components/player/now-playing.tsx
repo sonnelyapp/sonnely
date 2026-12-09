@@ -26,6 +26,7 @@ import { NOW_PLAYING_MENU_ATTR, NowPlayingMenu } from "./now-playing-menu"
 import { useNowPlayingMode } from "./now-playing-mode"
 import { LiveBadge } from "./live-badge"
 import { LyricsView } from "./lyrics-view"
+import { MotionArtwork } from "./motion-artwork"
 import { RepeatButton, ShuffleButton } from "./play-mode-buttons"
 import { usePlayer } from "./player-provider"
 import { SeekSlider, VolumeSlider } from "./sliders"
@@ -116,7 +117,9 @@ function ClassicLayout({ track, lyrics, onNavigate }: LayoutProps) {
             hue={track.coverHue}
             src={track.coverUrl}
             className="size-full rounded-xl shadow-2xl shadow-black/40"
-          />
+          >
+            <MotionArtwork albumId={track.albumId} />
+          </CoverArt>
         </div>
         <TrackInfo track={track} onNavigate={onNavigate} />
         <Controls />
@@ -259,7 +262,9 @@ function LyricsLayout({ track, lyrics: { lyrics, instrumental }, onNavigate }: L
             hue={track.coverHue}
             src={track.coverUrl}
             className="size-48 rounded-xl shadow-2xl shadow-black/40 md:size-64"
-          />
+          >
+            <MotionArtwork albumId={track.albumId} />
+          </CoverArt>
           <p className="text-sm text-muted-foreground">
             {lyrics === undefined
               ? "가사를 찾는 중이에요…"
@@ -297,7 +302,9 @@ function CoverBackdrop({ track }: { track: Track }) {
         plain
         // 오른쪽으로 살짝 튀는 세로 경계가 덜 보이게 커버만 아주 조금 왼쪽으로
         className="np-cover-fade absolute top-0 left-0 h-[70%] w-full rounded-none md:h-full md:w-[min(72vw,52rem)] md:-translate-x-[3%]"
-      />
+      >
+        <MotionArtwork albumId={track.albumId} />
+      </CoverArt>
       {/* 오른쪽 가사 쪽만 아주 부드럽게 어둡게. 가운데 띠(경계선처럼 보이는 것)는 쓰지 않아요 */}
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/0.15)_0%,transparent_35%,rgb(0_0_0/0.45)_100%)] md:bg-[linear-gradient(90deg,transparent_28%,rgb(0_0_0/0.25)_52%,rgb(0_0_0/0.62)_78%,rgb(0_0_0/0.78)_100%)]" />
     </div>

@@ -262,6 +262,50 @@ export function LyricsView({
             const distance = synced && active >= 0 ? i - active : 0
             const on = role === "active"
             const motion = lineMotion(role, distance, big)
+
+            // 빈 줄·간주는 큰 글자 대신 여백으로. 지금 구간이면 점 세 개로 숨 쉬는 느낌을 줘요
+            if (line.spacer) {
+              const gap = big ? "h-10 md:h-14" : "h-7"
+              return synced && line.time !== null ? (
+                <button
+                  key={i}
+                  type="button"
+                  data-line={i}
+                  data-role={role}
+                  data-spacer=""
+                  onClick={() => seek((line.time as number) + delay)}
+                  className={cn(
+                    "np-lyric-line flex w-full items-center justify-start origin-left",
+                    "motion-reduce:transition-none",
+                    gap
+                  )}
+                  style={motion}
+                  aria-label="간주"
+                  aria-current={on ? "true" : undefined}
+                >
+                  <span
+                    className={cn(
+                      "text-lg font-bold tracking-[0.35em] text-muted-foreground transition-opacity duration-500",
+                      on ? "opacity-70" : "opacity-25"
+                    )}
+                    aria-hidden
+                  >
+                    ···
+                  </span>
+                </button>
+              ) : (
+                <div
+                  key={i}
+                  data-line={i}
+                  data-role={role}
+                  data-spacer=""
+                  className={cn("np-lyric-line", gap)}
+                  style={motion}
+                  aria-hidden
+                />
+              )
+            }
+
             const cls = cn(
               "np-lyric-line block max-w-full origin-left text-left font-extrabold tracking-tight break-keep will-change-transform",
               "motion-reduce:transition-none motion-reduce:!translate-y-0 motion-reduce:!scale-100 motion-reduce:![filter:none]",

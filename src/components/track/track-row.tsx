@@ -36,9 +36,12 @@ export function TrackRow({
   number,
   showAlbum = true,
   highlight = false,
+  position,
 }: {
   track: Track
   queue: Track[]
+  /** queue 안에서 이 줄의 자리. 같은 곡이 두 번 들어갈 수 있는 목록(플레이리스트·보관함)에서 넣어요 */
+  position?: number
   rank?: number
   /** 앨범 트랙 번호. 있으면 커버 대신 번호를 보여줘요 */
   number?: number
@@ -47,8 +50,17 @@ export function TrackRow({
   /** 링크로 들어온 곡을 눈에 띄게 */
   highlight?: boolean
 }) {
-  const { current, isPlaying, play } = usePlayer()
-  const active = current?.id === track.id
+  const { current, isPlaying, play, queue: playing, queueIndex, shuffle } = usePlayer()
+  // 같은 곡이 목록에 두 번 있으면 지금 틀고 있는 자리만 강조해요.
+  // 재생 목록 자리가 이 목록과 안 맞으면(다른 목록에서 틀었거나, 섞기·다음에 재생으로 바뀌었으면) 예전처럼 곡으로만 봐요
+  const active =
+    current?.id === track.id &&
+    (position === undefined ||
+      queueIndex === position ||
+      shuffle ||
+      playing[queueIndex]?.id !== track.id ||
+      playing.length !== queue.length ||
+      !queue.some((t, i) => i !== position && t.id === track.id))
   const label = `${track.artistName} - ${track.title} ${active && isPlaying ? "일시정지" : "재생"}`
 
   return (
@@ -73,7 +85,7 @@ export function TrackRow({
       {number !== undefined ? (
         <button
           type="button"
-          onClick={() => play(track, queue)}
+          onClick={() => play(track, queue, position)}
           aria-label={label}
           className="relative grid size-8 shrink-0 place-items-center rounded-md text-sm text-muted-foreground tabular-nums"
         >
@@ -85,7 +97,7 @@ export function TrackRow({
       ) : (
         <button
           type="button"
-          onClick={() => play(track, queue)}
+          onClick={() => play(track, queue, position)}
           aria-label={label}
           className="shrink-0 rounded-md"
         >
@@ -99,7 +111,7 @@ export function TrackRow({
         <span className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => play(track, queue)}
+            onClick={() => play(track, queue, position)}
             className={cn("truncate text-left text-sm font-semibold", active && "text-primary")}
           >
             {track.title}

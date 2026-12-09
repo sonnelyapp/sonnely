@@ -30,7 +30,7 @@ export function PlaylistView({ playlist, curator }: { playlist: AmPlaylist; cura
       ) : (
         <ol className="flex flex-col">
           {tracks.map((t, i) => (
-            <TrackRow key={`${t.libraryId ?? t.id}-${i}`} track={t} queue={tracks} />
+            <TrackRow key={`${t.libraryId ?? t.id}-${i}`} track={t} queue={tracks} position={i} />
           ))}
         </ol>
       )}

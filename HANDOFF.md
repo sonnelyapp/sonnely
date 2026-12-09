@@ -89,6 +89,7 @@ pnpm dev          # http://localhost:3000
   - 영상은 HLS(m3u8)예요. **크롬은 `canPlayType`이 "maybe"인데 실제로는 오류 4로 못 틀어서** hls.js(MSE)를 먼저 쓰고, MSE가 없는 아이폰 사파리만 기본 재생기로 틀어요.
   - amp가 `50001 Service failure: Cloud Library`를 주면 Apple 쪽 클라우드 보관함 장애예요. 그때는 연결·재생만 유지하고, 보관함 목록은 재시도 UI로 남겨요.
 - **진열대 모드(#82)**는 `queue`/`queueIndex`를 그대로 보여 줘요. 넘기면 `pending`에 목표 자리를 두고 `jumpTo`를 불러서, MusicKit이 곡을 바꿀 때까지 커버가 되돌아가지 않게 해요 (5초 안에 안 바뀌면 풀어요). 놓을 때는 state가 아니라 `gesture.offset`을 읽어요 (빠른 끌기는 다시 그리기 전에 놓여요). 라디오를 듣는 중에는 지금 곡 하나만 보이고 넘길 수 없어요. 바닥 반사는 `-webkit-box-reflect`라서 Firefox에서는 안 보여요.
+  - 랙 줄이기: 커버 묶음(`ShelfStage`)은 `memo`라서 재생 시간이 흘러도 다시 그리지 않아요. 끄는 동안에는 React state 대신 `requestAnimationFrame`에서 커버 `style.transform`을 바로 바꿔요 (`layout(center)`). 옆 커버 어둡게는 `filter: brightness` 대신 검은 막의 투명도(`--dim`)이고, 반사는 가운데 근처 커버에만 줘요. 아래 제목은 가운데에 온 곡이 바뀔 때만 다시 그려요 (`onBrowse`). 이 바꾸기로 끄는 중 평균 프레임이 31.8ms → 22ms가 됐어요. 테스트 브라우저는 빈 화면에서 점 하나 움직여도 30프레임이라 더는 못 쟀어요.
 - **보관함 정렬(#81)**은 받아 온 목록(최대 500개)을 브라우저에서 정렬해요. 날짜순은 Apple이 주는 `attributes.dateAdded`를 써요. 공식 문서에는 보관함 앨범·플레이리스트에만 있고 노래에는 없어서, 목록에 날짜가 하나도 없으면 날짜순 선택지를 숨기고 제목순으로 보여 줘요. 로그인한 상태로 실제로 날짜가 오는지는 아직 못 봤어요.
 - **연결 끊김 알림(#80)**은 이 기기에서 연결해 둔 적이 있을 때만 떠요 (`localStorage`의 `sonnely:apple-connected`, 직접 연결 해제하면 지워요). 뜨는 때: 앱을 켰는데 연결이 풀려 있을 때, `authorizationStatusDidChange`로 풀렸을 때, 보관함 로더·재생에서 401/403이 났을 때(`reportAuthError`가 `probeLibraryAccess`로 한 번 더 확인해요). 직접 해제·다시 연결 중에는 `leavingRef`로 안 띄워요.
 - 보관함에 담은 직후 몇 초 동안은 `relate=library`가 "없음"으로 와요. `library.ts`의 `justAdded`가 이걸 메워요.

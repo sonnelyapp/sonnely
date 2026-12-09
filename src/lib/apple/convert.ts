@@ -57,6 +57,7 @@ export function songToTrack(song: AmSong): Track | null {
     discNumber: a.discNumber,
     playParams: a.playParams,
     previewUrl: a.previews?.[0]?.url,
+    dateAdded: a.dateAdded,
   }
 }
 
@@ -78,6 +79,7 @@ export function albumToCollection(album: AmAlbum): Collection | null {
     href: `/album/${album.id}`,
     releaseDate: a.releaseDate,
     explicit: a.contentRating === "explicit",
+    dateAdded: a.dateAdded,
   }
 }
 
@@ -92,6 +94,7 @@ export function playlistToCollection(playlist: AmPlaylist, fallbackCurator = "")
     coverUrl: artwork(a.artwork, 400).url,
     coverHue: hueFromId(playlist.id),
     href: `/playlist/${playlist.id}`,
+    dateAdded: a.dateAdded,
   }
 }
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { useEffect, useState } from "react"
+import { type ReactNode, useEffect, useState } from "react"
 
 import { ConnectPrompt } from "@/components/apple/connect-prompt"
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
@@ -14,6 +14,13 @@ import {
 } from "@/components/apple/use-apple-api"
 import { buttonVariants } from "@/components/ui/button"
 import { ArtistCard, CollectionCard } from "@/components/collection/collection-card"
+import {
+  collectionSortKeys,
+  type SortTab,
+  SortMenu,
+  trackSortKeys,
+  useLibrarySort,
+} from "@/components/library/library-sort"
 import { PlayAllButton } from "@/components/track/play-all-button"
 import { TrackRow } from "@/components/track/track-row"
 import { artistToSummary, songsToTracks, toCollections } from "@/lib/apple/convert"
@@ -134,7 +141,7 @@ function LibrarySongs() {
       empty: [],
     })
   )
-  return <TrackListState state={state} empty={emptyText("songs")} />
+  return <TrackListState state={state} empty={emptyText("songs")} sortTab="songs" />
 }
 
 function LibraryPlaylists() {
@@ -149,7 +156,7 @@ function LibraryPlaylists() {
       empty: [],
     })
   )
-  return <GridState state={state} empty={emptyText("playlists")} />
+  return <GridState state={state} empty={emptyText("playlists")} sortTab="playlists" />
 }
 
 function LibraryAlbums() {
@@ -179,7 +186,7 @@ function LibraryAlbums() {
       limit = PAGE_SIZE
     }
   })
-  return <GridState state={state} empty={emptyText("albums")} />
+  return <GridState state={state} empty={emptyText("albums")} sortTab="albums" />
 }
 
 /** 최근에 보관함에 담은 앨범·플레이리스트 (Apple은 한 번에 25개씩 줘요) */
@@ -228,15 +235,26 @@ function LibraryArtists() {
   )
 }
 
-function TrackListState({ state, empty }: { state: ApiState<Track[]>; empty: string }) {
+function TrackListState({ state, empty, sortTab }: { state: ApiState<Track[]>; empty: string; sortTab?: SortTab }) {
   if (state.status !== "done") return <Pending state={state} rows />
   const tracks = state.data
   if (tracks.length === 0) return <Empty>{empty}</Empty>
+  if (sortTab) return <SortedTrackList tracks={tracks} tab={sortTab} />
   return <ChunkedTrackList tracks={tracks} />
 }
 
+function SortedTrackList({ tracks, tab }: { tracks: Track[]; tab: SortTab }) {
+  const { sorted, sort, options, setSort } = useLibrarySort(tab, tracks, trackSortKeys)
+  return (
+    <ChunkedTrackList
+      tracks={sorted}
+      toolbar={<SortMenu value={sort} options={options} onChange={setSort} className="-mr-3 ml-auto" />}
+    />
+  )
+}
+
 /** 긴 목록은 앞부분만 먼저 그리고 프레임마다 이어 붙여요 */
-function ChunkedTrackList({ tracks }: { tracks: Track[] }) {
+function ChunkedTrackList({ tracks, toolbar }: { tracks: Track[]; toolbar?: ReactNode }) {
   const [cap, setCap] = useState(TRACK_RENDER_CHUNK)
 
   useEffect(() => {
@@ -250,7 +268,10 @@ function ChunkedTrackList({ tracks }: { tracks: Track[] }) {
   const visible = tracks.slice(0, Math.min(cap, tracks.length))
   return (
     <section className="flex flex-col gap-3">
-      <PlayAllButton tracks={tracks} className="self-start" />
+      <div className="flex items-center gap-2">
+        <PlayAllButton tracks={tracks} />
+        {toolbar}
+      </div>
       <ul className="flex flex-col">
         {visible.map((t, i) => (
           <TrackRow key={`${t.libraryId ?? t.id}-${i}`} track={t} queue={tracks} position={i} />
@@ -260,12 +281,27 @@ function ChunkedTrackList({ tracks }: { tracks: Track[] }) {
   )
 }
 
-function GridState({ state, empty }: { state: ApiState<Collection[]>; empty: string }) {
+function GridState({ state, empty, sortTab }: { state: ApiState<Collection[]>; empty: string; sortTab?: SortTab }) {
   if (state.status !== "done") return <Pending state={state} />
   if (state.data.length === 0) return <Empty>{empty}</Empty>
+  if (sortTab) return <SortedGrid items={state.data} tab={sortTab} />
+  return <CollectionGrid items={state.data} />
+}
+
+function SortedGrid({ items, tab }: { items: Collection[]; tab: SortTab }) {
+  const { sorted, sort, options, setSort } = useLibrarySort(tab, items, collectionSortKeys)
+  return (
+    <section className="flex flex-col gap-3">
+      <SortMenu value={sort} options={options} onChange={setSort} className="-mr-3 self-end" />
+      <CollectionGrid items={sorted} />
+    </section>
+  )
+}
+
+function CollectionGrid({ items }: { items: Collection[] }) {
   return (
     <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-      {state.data.map((item) => (
+      {items.map((item) => (
         <CollectionCard key={item.id} item={item} />
       ))}
     </div>

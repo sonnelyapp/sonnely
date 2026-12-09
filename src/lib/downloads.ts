@@ -13,7 +13,7 @@ export const DESKTOP_DOWNLOADS: Record<
   windows: {
     name: "Windows",
     href: `${RELEASES}/Sonnely-Windows-Setup.exe`,
-    size: "1.4MB",
+    size: "2.2MB",
     detail: "Windows 10·11",
     firstRun: "처음 실행할 때 파란 경고 창이 뜨면 \"추가 정보\" → \"실행\"을 눌러 주세요.",
   },

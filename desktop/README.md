@@ -49,8 +49,24 @@ npm run build:win  # Windows 설치 파일: src-tauri/target/release/bundle/nsis
 **Windows에서 MinGW(gnu) Rust를 쓴다면**: 프로젝트 경로에 한글이 있으면 링커·`windres`가 파일을 못 열어요.
 영문 경로로 복사해서 빌드하거나, Visual Studio Build Tools(MSVC) Rust를 써요. GitHub Actions는 MSVC라 괜찮아요.
 
+## 업데이트
+
+- 화면(웹)은 `app.sonnely.app`에 배포하면 바로 바뀌어요. 앱을 다시 설치할 필요가 없어요.
+- `desktop/`을 고쳤을 때만 새 버전을 내요. 순서:
+  1. `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`의 버전을 올려요 (예: 0.3.2).
+  2. 머지한 뒤 같은 버전의 `v` 태그를 올려요 (`git tag v0.3.2 && git push origin v0.3.2`).
+  3. GitHub Actions가 설치 파일과 `latest.json`을 공개 저장소 `siregon72/sonnely-releases`에 올려요.
+- 설치된 앱(0.3.1부터)은 켜고 8초 뒤 `latest.json`을 확인하고 새 버전을 뒤에서 받아요 (`src-tauri/src/update.rs`).
+  - Windows: 창을 닫을 때 조용히 설치돼요. 다음에 켜면 새 버전이에요.
+  - macOS: 앱 파일을 바로 바꿔 둬요. 다음에 켤 때 새 버전이에요.
+  - 받으면 화면 위쪽에 한 줄 알림이 떠요 (`bridge.js`의 `__sonnelyNotice`).
+- 업데이트 파일은 Tauri 서명 키로 서명해요.
+  - 공개 키는 `tauri.conf.json`에 있어요.
+  - 비밀 키는 사용자 컴퓨터 `~/.tauri/sonnely-updater.key`와 GitHub Secrets `TAURI_SIGNING_PRIVATE_KEY`에만 있어요.
+  - **비밀 키를 잃어버리면 설치된 앱이 더는 업데이트를 받지 못해요.** 사용자가 직접 새로 설치해야 해서 꼭 따로 보관해요.
+- 0.3.0 이하에는 자동 업데이트가 없어서, 그 버전 사용자는 한 번 직접 새로 받아야 해요.
+
 ## 아직 남은 것
 
 - **macOS 화면 확인**: 신호등 버튼과 사이드바 로고가 겹치지 않는지, 헤더를 잡고 창을 끌 수 있는지는 아직 못 봤어요.
 - **코드 서명**: Windows 인증서, Apple Developer ID 서명·공증이 없어서 처음 열 때 경고가 떠요.
-- **자동 업데이트**: 없어요 (Tauri updater 플러그인으로 붙일 수 있어요).

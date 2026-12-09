@@ -146,6 +146,51 @@
     })
   }
 
+  // ── 앱 알림 (업데이트를 받았을 때, update.rs) ───────────────────
+
+  const NOTICE_CSS = `
+    :host {
+      all: initial;
+      position: fixed;
+      top: 52px;
+      left: 50%;
+      z-index: 2147483647;
+      transform: translate(-50%, -8px);
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+    }
+    :host([data-show]) { opacity: 1; transform: translate(-50%, 0); }
+    div {
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: rgba(20, 20, 20, 0.92);
+      color: #fff;
+      font: 500 13px/1.4 "Pretendard Variable", "Segoe UI", system-ui, sans-serif;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+      white-space: nowrap;
+    }
+  `
+
+  /** 화면 위쪽 가운데에 잠깐 뜨는 한 줄 알림 */
+  window.__sonnelyNotice = (text) => {
+    if (!document.body) return
+    const host = document.createElement("sonnely-notice")
+    const shadow = host.attachShadow({ mode: "closed" })
+    const style = document.createElement("style")
+    style.textContent = NOTICE_CSS
+    const box = document.createElement("div")
+    box.setAttribute("role", "status")
+    box.textContent = text
+    shadow.append(style, box)
+    document.body.append(host)
+    requestAnimationFrame(() => host.setAttribute("data-show", ""))
+    setTimeout(() => {
+      host.removeAttribute("data-show")
+      setTimeout(() => host.remove(), 400)
+    }, 6000)
+  }
+
   // ── 시작 ─────────────────────────────────────────────────────────
 
   // 이 스크립트는 <html> 이 생기기도 전에 돌아요. 그래서 표시는 문서가 생긴 뒤에 붙여요

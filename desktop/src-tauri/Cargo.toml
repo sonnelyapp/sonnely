@@ -1,6 +1,6 @@
 [package]
 name = "sonnely"
-version = "0.3.0"
+version = "0.3.1"
 description = "Sonnely 컴퓨터 앱"
 license = "AGPL-3.0-only"
 edition = "2021"
@@ -12,6 +12,9 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
+tauri-plugin-updater = "2"
+# tauri.conf.json 의 plugins 설정을 읽는 데 필요해요
+serde_json = "1"
 
 # 설치 파일을 작게 만들어요
 [profile.release]

@@ -251,6 +251,11 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
   letter-spacing: -0.02em;
   text-shadow: 0 1px 24px color-mix(in oklch, var(--foreground) 18%, transparent);
 }
+/* 가사 모드: 지금 한 줄만 더 또렷하게 */
+.np-lyric-spotlight {
+  letter-spacing: -0.03em;
+  text-shadow: 0 2px 36px color-mix(in oklch, var(--foreground) 28%, transparent);
+}
 .np-lyric-next {
   transition-delay: 0.04s;
 }

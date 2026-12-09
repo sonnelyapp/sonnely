@@ -259,7 +259,7 @@ function LyricsLayout({ track, lyrics: { lyrics, instrumental }, onNavigate }: L
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {lyrics ? (
-        <LyricsView lyrics={lyrics} variant="focus" className="flex-1 px-6 md:px-16 lg:px-24" />
+        <LyricsView lyrics={lyrics} variant="focus" className="mx-auto w-full max-w-3xl flex-1 px-6 md:px-10" />
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 text-center">
           <CoverArt

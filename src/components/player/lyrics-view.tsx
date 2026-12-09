@@ -169,12 +169,12 @@ const INTRO_HIDE_SEC = 2.2
 
 /**
  * Apple Music 가사 느낌: 지금 줄은 밝고 크고, 아래 줄은 작고 옅으며 멀수록 살짝 흐려요.
- * big=몰입/가사 모드, 아니면 기본 모드 패널(조금 약한 깊이).
+ * focus(가사 모드)는 한 줄씩 더 강하게 강조해요.
  */
-function lineMotion(role: LineRole, distance: number, big: boolean): CSSProperties {
+function lineMotion(role: LineRole, distance: number, big: boolean, focus = false): CSSProperties {
   if (role === "plain") return {}
   if (role === "active") {
-    const scale = big ? 1.38 : 1.3
+    const scale = focus ? 1.5 : big ? 1.38 : 1.3
     return {
       opacity: 1,
       transform: `translate3d(0, 0, 0) scale(${scale})`,
@@ -183,8 +183,9 @@ function lineMotion(role: LineRole, distance: number, big: boolean): CSSProperti
     }
   }
   const steps = Math.abs(distance)
-  // 위·아래 잔상 줄 수를 같게 (1~4줄, 5줄부터 숨김)
-  if (steps >= 5) {
+  // 가사 모드는 잔상 2줄, 그 외는 4줄까지
+  const hideAfter = focus ? 3 : 5
+  if (steps >= hideAfter) {
     return {
       opacity: 0,
       transform: role === "past" ? "translate3d(0, -0.5em, 0)" : "translate3d(0, 0.6em, 0)",
@@ -193,9 +194,22 @@ function lineMotion(role: LineRole, distance: number, big: boolean): CSSProperti
       zIndex: 0,
     }
   }
-  const opacity =
-    steps === 1 ? (big ? 0.36 : 0.38) : steps === 2 ? (big ? 0.22 : 0.24) : Math.max(0.08, 0.16 - (steps - 3) * 0.04)
-  const blur = Math.min(big ? 3.2 : 1.8, (steps - 1) * (big ? 0.85 : 0.5))
+  const opacity = focus
+    ? steps === 1
+      ? 0.28
+      : 0.12
+    : steps === 1
+      ? big
+        ? 0.36
+        : 0.38
+      : steps === 2
+        ? big
+          ? 0.22
+          : 0.24
+        : Math.max(0.08, 0.16 - (steps - 3) * 0.04)
+  const blur = focus
+    ? Math.min(2.8, steps * 0.9)
+    : Math.min(big ? 3.2 : 1.8, (steps - 1) * (big ? 0.85 : 0.5))
   return {
     opacity,
     transform: "translate3d(0, 0, 0) scale(1)",
@@ -249,6 +263,7 @@ export function LyricsView({
   }
 
   const big = variant !== "panel"
+  const focus = variant === "focus"
 
   return (
     <div className={cn("relative flex min-h-0 flex-col", className)}>
@@ -264,9 +279,11 @@ export function LyricsView({
       >
         <div
           className={cn(
-            "flex flex-col items-start",
+            "flex flex-col",
+            // 가사 모드는 가로 가운데, 나머지는 왼쪽
+            focus ? "items-center" : "items-start",
             big ? "gap-6 md:gap-9" : "gap-5 md:gap-7",
-            // vh로 위아래를 맞춰 지금 줄이 세로 가운데에 오게 (%는 가로 기준이라 어긋나요)
+            // vh로 위아래를 맞춰 지금 줄이 세로 가운데에 오게
             synced ? (big ? "py-[42vh]" : "py-[36vh]") : "py-6"
           )}
         >
@@ -280,6 +297,7 @@ export function LyricsView({
               data-line="-1"
               className={cn(
                 "np-lyric-line flex items-center",
+                focus && "justify-center",
                 big ? "min-h-[2.5rem] text-2xl md:text-4xl" : "min-h-8 text-lg"
               )}
               aria-label="반주 중"
@@ -293,7 +311,7 @@ export function LyricsView({
               // 첫 가사 전에는 전부 아래에서 기다리는 거리로 계산해요
               const distance = !synced ? 0 : active >= 0 ? i - active : i + 1
               const on = role === "active"
-              const motion = lineMotion(role, distance, big || introNear)
+              const motion = lineMotion(role, distance, big || introNear, focus)
 
               // 빈 줄·간주는 큰 글자 대신 여백으로. 지금 구간이면 점 세 개로 숨 쉬는 느낌을 줘요
               if (line.spacer) {
@@ -307,7 +325,8 @@ export function LyricsView({
                     data-spacer=""
                     onClick={() => seek((line.time as number) + delay)}
                     className={cn(
-                      "np-lyric-line flex w-full items-center justify-start origin-left",
+                      "np-lyric-line flex w-full items-center",
+                      focus ? "origin-center justify-center" : "origin-left justify-start",
                       "motion-reduce:transition-none",
                       gap
                     )}
@@ -339,12 +358,13 @@ export function LyricsView({
               }
 
               const cls = cn(
-                // origin-left: 지금 줄이 왼쪽 기준으로 커져 Apple Music처럼 보이게
-                "np-lyric-line block max-w-full origin-left text-left tracking-tight break-keep will-change-transform",
+                "np-lyric-line block max-w-[min(100%,36rem)] tracking-tight break-keep will-change-transform",
+                focus ? "origin-center text-center" : "origin-left text-left max-w-full",
                 "motion-reduce:transition-none motion-reduce:!translate-y-0 motion-reduce:!scale-100",
                 on ? "font-extrabold" : "font-bold",
                 line.background ? BACKGROUND_SIZE[variant] : LINE_SIZE[variant],
                 on && "np-lyric-active",
+                on && focus && "np-lyric-spotlight",
                 role === "upcoming" && Math.abs(distance) === 1 && "np-lyric-next",
                 !synced && "opacity-90"
               )
@@ -381,7 +401,8 @@ export function LyricsView({
             className={cn(
               "text-xs font-semibold text-muted-foreground/70",
               synced && "mt-6",
-              introWaiting && "opacity-40"
+              introWaiting && "opacity-40",
+              focus && "text-center"
             )}
           >
             가사 제공: LRCLIB

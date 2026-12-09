@@ -147,11 +147,24 @@ const BACKGROUND_SIZE = {
 type LineRole = "past" | "active" | "upcoming" | "plain"
 
 function lineRole(synced: boolean, index: number, active: number): LineRole {
-  if (!synced || active < 0) return "plain"
+  if (!synced) return "plain"
+  // 첫 가사 전(반주)에도 plain(통째 볼드)로 두지 않고, 다가올 줄처럼 흐리게 둬요
+  if (active < 0) return "upcoming"
   if (index === active) return "active"
   if (index < active) return "past"
   return "upcoming"
 }
+
+/** 글자가 있는 첫 가사 시각. 반주 인트로 길이를 재요 */
+function firstLyricTime(lines: Lyrics["lines"]): number | null {
+  for (const line of lines) {
+    if (line.time !== null && !line.spacer && line.text) return line.time
+  }
+  return null
+}
+
+/** 반주가 이보다 길면 가사를 숨기고 점만 보여 줘요 */
+const INTRO_HIDE_SEC = 2.2
 
 /** 줄마다 거리·역할에 맞는 투명도·이동·크기·흐림 */
 function lineMotion(role: LineRole, distance: number, big: boolean): CSSProperties {
@@ -218,6 +231,11 @@ export function LyricsView({
   const lines = lyrics.lines
   const synced = lyrics.synced && !preview
   const active = synced ? activeLineIndex(lines, position) : -1
+  const startAt = useMemo(() => firstLyricTime(lines), [lines])
+  // 첫 가사 전 긴 반주: 통째로 밝게 두지 않고 숨겼다가, 시작 직전에만 흐리게 보여 줘요
+  const untilFirst = startAt !== null ? startAt - position : 0
+  const introWaiting = synced && active < 0 && untilFirst > INTRO_HIDE_SEC
+  const introNear = synced && active < 0 && untilFirst <= INTRO_HIDE_SEC
   const words = useMemo(
     () => (active >= 0 ? timeWords(lines, active, songLength) : []),
     [lines, active, songLength]
@@ -257,93 +275,113 @@ export function LyricsView({
               미리듣기 중이라 가사가 노래에 맞춰 넘어가지 않아요.
             </p>
           )}
-          {lines.map((line, i) => {
-            const role = lineRole(synced, i, active)
-            const distance = synced && active >= 0 ? i - active : 0
-            const on = role === "active"
-            const motion = lineMotion(role, distance, big)
+          {introWaiting && (
+            <div
+              data-line="-1"
+              className={cn(
+                "np-lyric-line flex items-center",
+                big ? "min-h-[2.5rem] text-2xl md:text-4xl" : "min-h-8 text-lg"
+              )}
+              aria-label="반주 중"
+            >
+              <span className="animate-pulse font-bold tracking-[0.4em] text-muted-foreground/70">···</span>
+            </div>
+          )}
+          {!introWaiting &&
+            lines.map((line, i) => {
+              const role = lineRole(synced, i, active)
+              // 첫 가사 전에는 전부 아래에서 기다리는 거리로 계산해요
+              const distance = !synced ? 0 : active >= 0 ? i - active : i + 1
+              const on = role === "active"
+              const motion = lineMotion(role, distance, big || introNear)
 
-            // 빈 줄·간주는 큰 글자 대신 여백으로. 지금 구간이면 점 세 개로 숨 쉬는 느낌을 줘요
-            if (line.spacer) {
-              const gap = big ? "h-10 md:h-14" : "h-7"
+              // 빈 줄·간주는 큰 글자 대신 여백으로. 지금 구간이면 점 세 개로 숨 쉬는 느낌을 줘요
+              if (line.spacer) {
+                const gap = big ? "h-10 md:h-14" : "h-7"
+                return synced && line.time !== null ? (
+                  <button
+                    key={i}
+                    type="button"
+                    data-line={i}
+                    data-role={role}
+                    data-spacer=""
+                    onClick={() => seek((line.time as number) + delay)}
+                    className={cn(
+                      "np-lyric-line flex w-full items-center justify-start origin-left",
+                      "motion-reduce:transition-none",
+                      gap
+                    )}
+                    style={motion}
+                    aria-label="간주"
+                    aria-current={on ? "true" : undefined}
+                  >
+                    <span
+                      className={cn(
+                        "text-lg font-bold tracking-[0.35em] text-muted-foreground transition-opacity duration-500",
+                        on ? "opacity-70" : "opacity-25"
+                      )}
+                      aria-hidden
+                    >
+                      ···
+                    </span>
+                  </button>
+                ) : (
+                  <div
+                    key={i}
+                    data-line={i}
+                    data-role={role}
+                    data-spacer=""
+                    className={cn("np-lyric-line", gap)}
+                    style={motion}
+                    aria-hidden
+                  />
+                )
+              }
+
+              const cls = cn(
+                "np-lyric-line block max-w-full origin-left text-left font-extrabold tracking-tight break-keep will-change-transform",
+                "motion-reduce:transition-none motion-reduce:!translate-y-0 motion-reduce:!scale-100 motion-reduce:![filter:none]",
+                line.background ? BACKGROUND_SIZE[variant] : LINE_SIZE[variant],
+                on && big && "np-lyric-active",
+                role === "upcoming" && Math.abs(distance) === 1 && "np-lyric-next",
+                !synced && "opacity-90"
+              )
+              const content = on
+                ? words.map((w, j) => (
+                    <span key={j}>
+                      {j > 0 && " "}
+                      <span data-w className="np-word">
+                        {w.text}
+                      </span>
+                    </span>
+                  ))
+                : line.text
               return synced && line.time !== null ? (
                 <button
                   key={i}
                   type="button"
                   data-line={i}
                   data-role={role}
-                  data-spacer=""
                   onClick={() => seek((line.time as number) + delay)}
-                  className={cn(
-                    "np-lyric-line flex w-full items-center justify-start origin-left",
-                    "motion-reduce:transition-none",
-                    gap
-                  )}
+                  className={cls}
                   style={motion}
-                  aria-label="간주"
                   aria-current={on ? "true" : undefined}
                 >
-                  <span
-                    className={cn(
-                      "text-lg font-bold tracking-[0.35em] text-muted-foreground transition-opacity duration-500",
-                      on ? "opacity-70" : "opacity-25"
-                    )}
-                    aria-hidden
-                  >
-                    ···
-                  </span>
+                  {content}
                 </button>
               ) : (
-                <div
-                  key={i}
-                  data-line={i}
-                  data-role={role}
-                  data-spacer=""
-                  className={cn("np-lyric-line", gap)}
-                  style={motion}
-                  aria-hidden
-                />
+                <p key={i} data-line={i} data-role={role} className={cls} style={motion}>
+                  {content}
+                </p>
               )
-            }
-
-            const cls = cn(
-              "np-lyric-line block max-w-full origin-left text-left font-extrabold tracking-tight break-keep will-change-transform",
-              "motion-reduce:transition-none motion-reduce:!translate-y-0 motion-reduce:!scale-100 motion-reduce:![filter:none]",
-              line.background ? BACKGROUND_SIZE[variant] : LINE_SIZE[variant],
-              on && big && "np-lyric-active",
-              role === "upcoming" && Math.abs(distance) === 1 && "np-lyric-next",
-              !synced && "opacity-90"
-            )
-            const content = on
-              ? words.map((w, j) => (
-                  <span key={j}>
-                    {j > 0 && " "}
-                    <span data-w className="np-word">
-                      {w.text}
-                    </span>
-                  </span>
-                ))
-              : line.text
-            return synced && line.time !== null ? (
-              <button
-                key={i}
-                type="button"
-                data-line={i}
-                data-role={role}
-                onClick={() => seek((line.time as number) + delay)}
-                className={cls}
-                style={motion}
-                aria-current={on ? "true" : undefined}
-              >
-                {content}
-              </button>
-            ) : (
-              <p key={i} data-line={i} data-role={role} className={cls} style={motion}>
-                {content}
-              </p>
-            )
-          })}
-          <p className={cn("text-xs font-semibold text-muted-foreground/70", synced && "mt-6")}>
+            })}
+          <p
+            className={cn(
+              "text-xs font-semibold text-muted-foreground/70",
+              synced && "mt-6",
+              introWaiting && "opacity-40"
+            )}
+          >
             가사 제공: LRCLIB
           </p>
         </div>

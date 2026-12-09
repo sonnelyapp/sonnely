@@ -16,7 +16,7 @@ import {
 } from "@/lib/apple/musickit-client"
 import { probeLibraryAccess } from "@/lib/apple/music-request"
 
-export type AppleMusicStatus =
+type AppleMusicStatus =
   /** MusicKit 준비 중 */
   | "loading"
   /** 서버에 Apple Music 키가 없어요 (Apple Developer 가입 전) */
@@ -68,7 +68,7 @@ async function revokeIfAuthBroken(music: MusicKitInstance): Promise<boolean> {
   const access = await probeLibraryAccess(music)
   if (access !== "auth") return false
   clearRememberedMusicUserToken()
-  clearMeCache()
+  clearMeCache({ forgetDevice: true })
   await music.unauthorize()
   return true
 }
@@ -238,7 +238,7 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
     leavingRef.current = true
     music.stop()
     clearRememberedMusicUserToken()
-    clearMeCache()
+    clearMeCache({ forgetDevice: true })
     try {
       await music.unauthorize()
     } finally {

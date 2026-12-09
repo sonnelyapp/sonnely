@@ -62,6 +62,7 @@ pnpm dev          # http://localhost:3000
 | `src/lib/stored-setting.ts` | 기기에 저장하는 설정(테마·재생 화면 모드·반복/셔플·가사 싱크)을 만드는 공용 도구 |
 | `src/components/player/sliders.tsx` | 재생 위치·음량 슬라이더 (재생 막대와 재생 화면이 같이 씀) |
 | `src/components/track/track-menu.tsx` | 곡 줄 끝 ⋯ 메뉴 (Base UI Menu) |
+| `src/components/intent-link.tsx` | 마우스를 올리거나 손가락을 댈 때 앨범·플레이리스트·아티스트 화면을 데이터까지 미리 받아 두는 링크. 카드와 곡 줄의 링크가 써요 |
 | `src/components/sidebar/*` | 컴퓨터 화면 왼쪽 메뉴 (Apple Music 클래식 배치) |
 | `src/components/bottom-tabs*.tsx` | 휴대폰 아래 탭: 홈·신곡·라디오·검색·보관함 |
 | `desktop/` | Electron 앱 (`SONNELY_URL`로 띄울 주소, 기본 localhost:3000) |
@@ -81,6 +82,8 @@ pnpm dev          # http://localhost:3000
   - 사용자는 music.apple.com이나 아이폰 음악 앱에서 직접 지워야 해요.
   - **보관함·추천 등 `/v1/me` 읽기**는 공식 MusicKit `/v1/me`가 500일 때가 있어서, Cider처럼 `amp-api.music.apple.com` + 웹 플레이어 토큰(AMPWebPlay)으로 서버 프록시해요 (`/api/apple-music/me/...`). MusicKit configure(`/api/apple-music/token`)는 **공식 `.p8` 키**를 유지해요. CDN MusicKit에 AMPWebPlay를 넣으면 `isAuthorized`만 되고 `musicUserToken`이 비는 경우가 있어요.
   - 보관함 목록은 **첫 페이지(25)를 바로 그리고** 나머지는 100개씩 이어 붙어요. 메모리 캐시(`me-cache.ts`)·연결 직후 예열·같은 key 요청 합치기·90초 신선 캐시 생략으로 탭 이동이 가벼워요. 긴 곡 목록은 DOM도 80개씩 나눠 그려요.
+  - 다 받은 보관함 목록은 **기기(localStorage `sonnely:me-cache:*`)에도 저장**해서, 새로 고쳐도 바로 보여 주고 뒤에서 새로 받아요. 새로 받는 동안에는 저장해 둔 목록을 그대로 두었다가 다 받으면 한 번에 바꿔요 (25개로 줄었다 늘어나는 깜빡임 방지). 기기 저장분은 연결을 끊거나 인증이 깨졌을 때만 지워요 (`clearMeCache({ forgetDevice: true })`).
+  - Next 16 `partialPrefetching`에서 보통 `Link`는 화면 뼈대만 미리 받아요. 앨범·플레이리스트·아티스트는 처음 열 때 0.7~1.2초 걸려서, `IntentLink`가 마우스를 올릴 때 `router.prefetch(href, { kind: "full" })`로 데이터까지 받아요. 보이는 카드마다 하지 않는 건 서버 부담 때문이에요. 미리 받기는 **배포(빌드) 모드에서만** 돼요. 개발 서버는 처음 여는 화면을 그때 컴파일해서 원래 느려요.
   - 예열은 첫 페이지만 받고 끝나요(`completeOnFinish: false`). 예열 중에 보관함을 열면 그 요청에 합류하는데, 예전에는 거기서 끝나 **25개에서 멈췄어요.** 이제 합류한 요청이 예열뿐이면 끝난 뒤 이어서 전부 받아요 (#69, `Inflight.partial`).
   - **움직이는 커버(`editorialVideo`)도 공식 키로는 안 와요** (Midnights·차트 앨범 40개 모두 빈 값). 그래서 같은 웹 플레이어 토큰으로 서버에서 `amp-api …/v1/catalog/kr/albums/{id}?extend=editorialVideo`를 물어보고, 영상 주소만 내려 줘요 (로그인 정보는 안 보내요, 서버 메모리에 하루 캐시).
   - 2026-12-09 차트·인기 가수 앨범 113개 중 36개에 있었고, 모두 정사각형(`motionDetailSquare`)과 세로(`motionDetailTall`) 영상이 같이 있었어요. 우리는 정사각형만 써요.

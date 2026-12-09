@@ -167,7 +167,7 @@ pnpm dev          # http://localhost:3000
 2. ~~홈 추천·최근 재생에 라디오 스테이션 보이기~~: #50에서 끝냈어요. 보관함 > 최근 추가된 항목은 아직 스테이션을 걸러내요.
 3. **배포 + 컴퓨터 앱 (2026-12-09 다시 하기로 함)**: 사용자가 `sonnely.app` 도메인을 Cloudflare에서 샀어요.
    - 서버는 Vercel(무료)에 올리고 `sonnely.app`을 연결해요. 컴퓨터 앱도 서버가 있어야 돼요 (.p8 키·보관함 중계가 서버에 있어서).
-   - 설치 파일로 깐 앱(`app.isPackaged`)은 `https://sonnely.app`을 띄워요. 다음은 Windows 설치 파일(electron-builder) + 묶은 뒤 VMP 다시 서명. Mac은 Mac 컴퓨터(또는 GitHub Actions)가 있어야 해서 나중에.
+   - 설치 파일로 깐 앱(`app.isPackaged`)은 `https://sonnely.app`을 띄워요. Windows 설치 파일은 `desktop`에서 `npm run dist` (electron-builder NSIS, `afterSign`에서 VMP 서명). 묶은 앱에서 VMP Lab `PLATFORM_SOFTWARE_VERIFIED` 확인 (2026-12-09). 코드 서명 인증서는 없어서 SmartScreen 경고가 떠요. Mac은 Mac 컴퓨터(또는 GitHub Actions)가 있어야 해서 나중에.
    - 유료 판매는 보류: Apple이 "Apple Music 이용에 돈을 받거나 간접적으로 돈 벌기"를 막아요 (포럼 답변). 사용자에게 설명했고, 돈은 나중에 아티스트 업로드 쪽에서 버는 안을 제안했어요.
 4. **Apple Music 다시 연결해서 확인**: Apple 로그인 페이지가 살아나면 사용자가 직접 연결하고, 전곡 재생·보관함·가사 싱크가 되는지 봐요.
    - 움직이는 커버도 로그인한 상태로 **보관함**과 **라디오**에서 튼 곡을 봐야 해요. 둘 다 로그인이 필요해서 AI 테스트 브라우저로는 못 봤어요 (앨범·차트·아티스트·플레이리스트·검색은 #76에서 확인).

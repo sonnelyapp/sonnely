@@ -51,6 +51,22 @@ Apple은 VMP 서명(Widevine 검증 서명)이 있는 앱에만 전곡 라이선
 샌드박스 환경을 물려줘서 서명이 정상이어도 `PLATFORM_TAMPERED`가 나와요. 내 PowerShell·Windows 터미널에서
 `npm start`로 켜면 괜찮아요. (`--no-sandbox`를 붙이면 그 안에서도 되지만 시험할 때만 써요.)
 
+## 설치 파일 만들기 (Windows)
+
+```powershell
+cd desktop
+npm run dist
+```
+
+`dist/Sonnely-Setup-<버전>.exe`가 나와요 (약 120MB). 설치한 앱은 `https://sonnely.app`을 띄워요.
+
+- `build/vmp-sign.js`가 electron-builder의 `afterSign` 단계에서 `Sonnely.exe`에 VMP 서명을 하고 확인까지 해요.
+  아이콘·버전 정보를 exe에 넣은 **뒤에** 서명해야 해서 `afterPack`이 아니라 `afterSign`이에요. EVS 로그인이 만료됐으면 여기서 멈춰요 (`py -m castlabs_evs.account reauth`).
+- Windows 코드 서명 인증서가 없어서 설치할 때 "Windows의 PC 보호" 경고가 떠요 ("추가 정보 → 실행"으로 넘어가요).
+  인증서를 붙이면 코드 서명 → VMP 서명 순서가 그대로 유지돼요 (afterSign은 코드 서명 다음).
+- 아이콘은 `build/icon.ico`·`icon.png`. 웹 로고(`src/app/icon.svg`)를 16~256px로 그린 거예요.
+- macOS는 아직 없어요. 서명·공증에 Mac이 필요해요.
+
 ## 들어 있는 것
 
 | 파일 | 하는 일 |

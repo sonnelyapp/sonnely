@@ -180,27 +180,31 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
   );
 }
 
-/* 몰입 모드의 선명한 커버: 컴퓨터는 오른쪽, 휴대폰은 아래쪽 끝이 바탕으로 스며들어요 */
+/* 몰입 모드 커버: 끝이 길게 사라져 경계선처럼 안 보이게 */
 .np-cover-fade {
-  mask-image: linear-gradient(180deg, #000 55%, transparent);
+  mask-image: linear-gradient(180deg, #000 40%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent 100%);
 }
 @media (width >= 48rem) {
   .np-cover-fade {
-    mask-image: linear-gradient(90deg, #000 45%, transparent 92%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 38%, transparent 96%);
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 38%, transparent 96%);
   }
 }
 
-/* 몰입 모드의 곡 카드: 커버 색이 비치는 밝은 유리라 글자는 어둡게 */
+/* 몰입 모드 곡 카드: 커버 위 밝은 유리 */
 .np-card {
-  --foreground: oklch(0.2 0 0);
-  --muted-foreground: oklch(0.2 0 0 / 62%);
+  --foreground: oklch(0.18 0 0);
+  --muted-foreground: oklch(0.18 0 0 / 58%);
   --muted: oklch(0 0 0 / 8%);
   color: var(--foreground);
-  background: color-mix(in oklch, color-mix(in oklch, var(--np-c1) 35%, white) 72%, transparent);
-  border: 1px solid oklch(1 0 0 / 40%);
-  box-shadow: 0 12px 40px oklch(0 0 0 / 25%);
-  backdrop-filter: blur(24px) saturate(1.4);
-  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  background: color-mix(in oklch, color-mix(in oklch, var(--np-c1) 28%, white) 78%, transparent);
+  border: 1px solid oklch(1 0 0 / 45%);
+  box-shadow:
+    0 10px 36px oklch(0 0 0 / 22%),
+    inset 0 1px 0 oklch(1 0 0 / 35%);
+  backdrop-filter: blur(28px) saturate(1.55);
+  -webkit-backdrop-filter: blur(28px) saturate(1.55);
 }
 
 /* 바이닐 모드: 판(돌아가는 부분)과 빛 반사(제자리)를 나눠서 진짜 LP처럼 보여요 */

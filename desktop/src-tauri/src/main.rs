@@ -1,0 +1,166 @@
+// Sonnely 컴퓨터 앱 (Tauri, Windows·macOS)
+//
+// 웹 Sonnely 화면을 창 하나에 띄워요. 운영체제에 든 웹 엔진을 써요 (Windows는 WebView2, macOS는 WKWebView).
+// Windows의 WebView2는 Edge와 같은 엔진이라 Apple Music 전곡(Widevine DRM)이 따로 서명 없이 재생돼요.
+// Apple 개인 키는 앱에 넣지 않아요. 토큰은 서버(/api/apple-music/token)가 만들어요.
+
+// 배포용 빌드는 Windows에서 검은 콘솔 창을 띄우지 않아요
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use tauri::utils::config::BackgroundThrottlingPolicy;
+use tauri::webview::{Color, NewWindowResponse, PageLoadEvent};
+use tauri::{AppHandle, Manager, Theme, Url, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_opener::OpenerExt;
+
+/// 띄울 주소. 배포용은 실제 사이트, `npm run dev`(개발용 빌드)는 `pnpm dev`로 켠 웹. SONNELY_URL로 바꿀 수 있어요
+const DEFAULT_URL: &str = if cfg!(debug_assertions) { "http://localhost:3000" } else { "https://sonnely.app" };
+
+/// Apple ID 로그인 창은 앱 안 팝업으로 열어야 MusicKit이 결과를 받아요
+const AUTH_DOMAINS: [&str; 2] = ["apple.com", "icloud.com"];
+
+/// 웹 화면과 앱 사이의 다리 (창 버튼, 창 끌기, data-desktop 표시)
+const BRIDGE_JS: &str = include_str!("bridge.js");
+
+/// 창 바탕색 (웹 화면 바탕색과 같아요). 페이지가 뜨기 전 흰 화면이 번쩍이지 않게 해요
+const BACKGROUND_LIGHT: Color = Color(0xfa, 0xfb, 0xfc, 0xff);
+const BACKGROUND_DARK: Color = Color(0x0b, 0x0b, 0x0b, 0xff);
+
+fn app_url() -> Url {
+    std::env::var("SONNELY_URL")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or_else(|| DEFAULT_URL.parse().expect("DEFAULT_URL"))
+}
+
+/// 웹이 쓰는 운영체제 이름 (<html data-desktop> 값. Node의 process.platform 이름을 따라요)
+fn platform() -> &'static str {
+    match std::env::consts::OS {
+        "windows" => "win32",
+        "macos" => "darwin",
+        other => other,
+    }
+}
+
+fn is_auth_url(url: &Url) -> bool {
+    url.scheme() == "https"
+        && url
+            .host_str()
+            .is_some_and(|host| AUTH_DOMAINS.iter().any(|domain| host == *domain || host.ends_with(&format!(".{domain}"))))
+}
+
+/// 앱에 든 시작 화면 (macOS tauri://localhost, Windows http://tauri.localhost)
+fn is_bundled_url(url: &Url) -> bool {
+    url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost") || url.scheme() == "about"
+}
+
+fn open_external(app: &AppHandle, url: &Url) {
+    if matches!(url.scheme(), "http" | "https") {
+        let _ = app.opener().open_url(url.as_str(), None::<&str>);
+    }
+}
+
+fn main() {
+    tauri::Builder::default()
+        // 두 번 켜면 새 창 대신 원래 창을 앞으로 가져와요 (가장 먼저 등록해야 해요)
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }))
+        .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            let target = app_url();
+            let origin = target.origin();
+            let handle = app.handle().clone();
+
+            // 시작 화면(dist/index.html)이 서버에 닿는지 보고 나서 웹으로 넘어가요. 못 닿으면 안내를 보여 줘요
+            let config = format!(
+                "window.__SONNELY__ = {{ url: {}, platform: {} }};\n",
+                js_string(target.as_str()),
+                js_string(platform()),
+            );
+
+            let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                .title("Sonnely")
+                .inner_size(1280.0, 820.0)
+                .min_inner_size(940.0, 600.0)
+                .visible(false)
+                // 창을 내려도 음악·진행 시간이 멈추지 않게 해요
+                .background_throttling(BackgroundThrottlingPolicy::Disabled)
+                .initialization_script(format!("{config}{BRIDGE_JS}"))
+                // 새 창: Apple ID 로그인만 앱 안 팝업, 우리 사이트는 이 창에서, 나머지는 기본 브라우저로
+                .on_new_window({
+                    let handle = handle.clone();
+                    let origin = origin.clone();
+                    move |url, _features| {
+                        if is_auth_url(&url) {
+                            return NewWindowResponse::Allow;
+                        }
+                        if url.origin() == origin {
+                            if let Some(window) = handle.get_webview_window("main") {
+                                let _ = window.navigate(url);
+                            }
+                        } else {
+                            open_external(&handle, &url);
+                        }
+                        NewWindowResponse::Deny
+                    }
+                })
+                // 다른 사이트로 넘어가는 링크는 앱 안이 아니라 브라우저에서 열어요
+                .on_navigation({
+                    let handle = handle.clone();
+                    move |url| {
+                        if url.origin() == origin || is_bundled_url(url) {
+                            return true;
+                        }
+                        open_external(&handle, url);
+                        false
+                    }
+                })
+                // 첫 화면이 그려지면 창을 보여 줘요
+                .on_page_load(|window, payload| {
+                    if payload.event() == PageLoadEvent::Finished {
+                        let _ = window.show();
+                    }
+                });
+
+            // 제목 표시줄을 숨기고 웹 헤더를 그 자리에 써요
+            #[cfg(target_os = "macos")]
+            let builder = builder
+                .title_bar_style(tauri::TitleBarStyle::Overlay)
+                .hidden_title(true)
+                .traffic_light_position(tauri::LogicalPosition::new(18.0, 24.0));
+            // Windows는 창 버튼을 bridge.js가 웹 위에 그려요
+            #[cfg(not(target_os = "macos"))]
+            let builder = builder.decorations(false);
+
+            let window = builder.build()?;
+            let background = match window.theme().unwrap_or(Theme::Light) {
+                Theme::Dark => BACKGROUND_DARK,
+                _ => BACKGROUND_LIGHT,
+            };
+            let _ = window.set_background_color(Some(background));
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("Sonnely를 켜지 못했어요");
+}
+
+/// 문자열을 JS 문자열 값으로 (따옴표·역슬래시 이스케이프)
+fn js_string(value: &str) -> String {
+    let mut out = String::with_capacity(value.len() + 2);
+    out.push('"');
+    for ch in value.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '<' => out.push_str("\\u003c"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}

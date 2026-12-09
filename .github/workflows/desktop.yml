@@ -1,0 +1,69 @@
+# 컴퓨터 앱(Tauri) 설치 파일을 GitHub 서버에서 만들어요. Windows(.exe)와 macOS(.dmg)를 함께 만들어요.
+#
+# 만든 파일은 실행 결과의 Artifacts(sonnely-windows, sonnely-mac)에서 받아요.
+# 따로 넣을 Secrets는 없어요 (Apple Music 전곡 재생에 서명이 필요 없어요).
+# 코드 서명 인증서가 아직 없어서 Windows는 SmartScreen 경고, macOS는 임시 서명(ad-hoc)이라 처음 열 때 "그래도 열기"가 필요해요.
+
+name: 컴퓨터 앱 빌드
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: sonnely-windows
+            rust-targets: ""
+            args: --bundles nsis
+            files: desktop/src-tauri/target/release/bundle/nsis/*.exe
+          # Apple Silicon·Intel Mac 둘 다 되는 universal 앱이에요
+          - os: macos-latest
+            artifact: sonnely-mac
+            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+            args: --bundles dmg --target universal-apple-darwin
+            files: desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-targets }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri -> target
+
+      - run: npm ci
+
+      - name: 설치 파일 만들기
+        run: npx tauri build ${{ matrix.args }}
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error

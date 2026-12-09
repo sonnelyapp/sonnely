@@ -1,89 +1,55 @@
 # Sonnely 컴퓨터 앱
 
-웹 Sonnely 화면을 창 하나로 띄우는 Windows·macOS 앱이에요.
-Apple Music 곡은 DRM(Widevine)으로 보호돼서, 일반 Electron 대신
-[castlabs Electron (ECS)](https://github.com/castlabs/electron-releases)을 써요.
+웹 Sonnely 화면을 창 하나로 띄우는 Windows·macOS 앱이에요. [Tauri](https://tauri.app) 2로 만들어요.
 
-## 켜 보기 (개발)
+운영체제에 든 웹 엔진을 써요: Windows는 WebView2(Edge), macOS는 WKWebView(Safari). 그래서 설치 파일이 몇 MB예요.
 
-1. 웹을 먼저 켜요. 프로젝트 맨 위 폴더(desktop 바깥)에서:
+- **Windows**: WebView2는 Edge와 같은 엔진이라 Apple Music 전곡(Widevine DRM)이 따로 서명 없이 재생돼요.
+  2026-12-09 확인: Widevine·PlayReady 사용 가능, Widevine VMP 검사 `PLATFORM_SECURE_STORAGE_SOFTWARE_VERIFIED`,
+  Apple ID 로그인 팝업, 로그인 후 전곡 재생 (30초를 넘겨 끝까지).
+- **macOS**: WKWebView에서도 전곡이 재생돼요. 2026-12-09 GitHub Actions에서 만든 universal dmg를 Mac에서 열어
+  로그인 후 30초를 넘겨 재생되는 걸 확인했어요. 임시 서명(ad-hoc)이라 처음 열 때 "그래도 열기"가 필요해요.
 
-   ```powershell
-   pnpm dev
-   ```
+예전에는 castlabs Electron으로 만들었어요 (설치 파일 120MB, 전곡 재생에 castlabs VMP 서명 필요). 2026-12-09에 Tauri로 바꾸면서 지웠어요.
+필요하면 git 기록에서 찾을 수 있어요 (PR #90 이전의 `desktop/`).
 
-2. 다른 터미널에서 앱을 켜요. 처음 한 번만 `npm install`이 필요해요 (Electron 내려받기, 약 100MB):
-
-   ```powershell
-   cd desktop
-   npm install
-   npm start
-   ```
-
-다른 주소를 띄우려면 `SONNELY_URL`을 넣어요. 예: `$env:SONNELY_URL="https://내-주소"; npm start`
-
-## 전곡 재생: VMP 서명
-
-Apple은 VMP 서명(Widevine 검증 서명)이 있는 앱에만 전곡 라이선스를 줘요.
-서명이 없으면 재생 목록까지는 들어가지만 라이선스가 `{"errorCode":-42585,"status":-1021}`로
-거절되고 MusicKit은 `MEDIA_LICENSE` 오류를 내요.
-
-1. 처음 한 번, castlabs EVS 도구를 깔고 무료 계정을 만들어요 (메일로 온 인증 코드까지 넣어요):
-
-   ```powershell
-   py -m pip install --user --upgrade castlabs-evs
-   py -m castlabs_evs.account signup
-   ```
-
-2. 개발용 Electron에 서명해요. `npm install`로 Electron을 다시 받으면 서명이 사라지니 그때마다 해요:
-
-   ```powershell
-   npm run sign
-   npm run verify
-   ```
-
-   로그인 토큰은 한 달쯤 지나면 만료돼요. 그러면 `py -m castlabs_evs.account reauth`로 다시 받아요.
-
-**확인 방법**: 앱 안에서 [castlabs VMP Lab](https://castlabs.github.io/wv-vmp-lab/)의 "Load Content"를 누르면
-라이선스 서버가 본 상태가 나와요. `PLATFORM_SOFTWARE_VERIFIED`면 정상, `PLATFORM_TAMPERED`면 서명이 깨졌거나 없어요.
-
-**주의: 직접 띄워야 해요.** Claude 데스크톱 앱처럼 MSIX로 설치된 앱 안에서 Electron을 띄우면, Windows가 그 앱의
-샌드박스 환경을 물려줘서 서명이 정상이어도 `PLATFORM_TAMPERED`가 나와요. 내 PowerShell·Windows 터미널에서
-`npm start`로 켜면 괜찮아요. (`--no-sandbox`를 붙이면 그 안에서도 되지만 시험할 때만 써요.)
-
-## 설치 파일 만들기 (Windows)
-
-```powershell
-cd desktop
-npm run dist
-```
-
-`dist/Sonnely-Setup-<버전>.exe`가 나와요 (약 120MB). 설치한 앱은 `https://sonnely.app`을 띄워요.
-
-- `build/vmp-sign.js`가 electron-builder의 `afterSign` 단계에서 `Sonnely.exe`에 VMP 서명을 하고 확인까지 해요.
-  아이콘·버전 정보를 exe에 넣은 **뒤에** 서명해야 해서 `afterPack`이 아니라 `afterSign`이에요. EVS 로그인이 만료됐으면 여기서 멈춰요 (`py -m castlabs_evs.account reauth`).
-- Windows 코드 서명 인증서가 없어서 설치할 때 "Windows의 PC 보호" 경고가 떠요 ("추가 정보 → 실행"으로 넘어가요).
-  인증서를 붙이면 코드 서명 → VMP 서명 순서가 그대로 유지돼요 (afterSign은 코드 서명 다음).
-- 아이콘은 `build/icon.ico`·`icon.png`. 웹 로고(`src/app/icon.svg`)를 16~256px로 그린 거예요.
-- macOS는 아직 없어요. 서명·공증에 Mac이 필요해요.
-
-## 들어 있는 것
+## 구조
 
 | 파일 | 하는 일 |
 | --- | --- |
-| `main.js` | 창 만들기, Widevine 준비, Apple ID 로그인 팝업 허용, 바깥 링크는 브라우저로 |
-| `preload.js` | `<html data-desktop>` 표시, 화면 모드에 맞춰 창 버튼 색 바꾸기 |
-| `offline.html` | 서버에 못 닿았을 때 안내 화면 |
+| `src-tauri/src/main.rs` | 창 만들기, Apple ID 로그인 팝업 허용, 바깥 링크는 브라우저로, 두 번 켜면 원래 창 |
+| `src-tauri/src/bridge.js` | 웹 화면에 먼저 넣는 스크립트: `<html data-desktop>`, Windows 창 버튼, macOS 창 끌기 |
+| `dist/index.html` | 켜면 먼저 뜨는 화면. 서버에 닿으면 웹으로 넘어가고, 못 닿으면 안내와 "다시 시도" |
+| `src-tauri/capabilities/` | 웹이 부를 수 있는 앱 기능. 창 버튼·창 끌기만 열어 뒀어요 |
+| `src-tauri/icons/` | 앱 아이콘. Windows는 꽉 찬 로고, macOS(`icon.icns`)는 규격대로 여백을 둔 로고(`icon-mac.png`) |
 
 웹 쪽은 `src/app/globals.css`의 `html[data-desktop]` 부분이 창 모양을 맞춰요.
 
-- `data-drag`: 이 영역을 잡고 창을 옮겨요 (헤더, 사이드바 로고 줄, 재생 화면 위쪽)
-- `desktop-caption-inset`: Windows 창 버튼 자리만큼 오른쪽을 비워요
+- `data-drag`: 이 영역을 잡고 창을 옮겨요. Windows는 WebView2가 `app-region: drag`를 그대로 처리하고, macOS는 `bridge.js`가 처리해요
+- `desktop-caption-inset`: Windows 창 버튼 자리(46px × 3)만큼 헤더 오른쪽을 비워요. 버튼 크기를 바꾸면 여기도 같이 바꿔요
 - `desktop-traffic-inset`: macOS 신호등 버튼 아래로 내려요
 - `data-titlebar="dark"`: 늘 어두운 화면(재생 화면)에서 창 버튼을 밝게 해요
 
+## 켜 보기·설치 파일 만들기
+
+[Rust](https://rustup.rs)와 Node가 있어야 해요.
+
+```powershell
+cd desktop
+npm install
+npm run dev        # 개발용: pnpm dev 로 켠 http://localhost:3000 을 띄워요
+npm run build:win  # Windows 설치 파일: src-tauri/target/release/bundle/nsis/Sonnely_<버전>_x64-setup.exe
+```
+
+- 띄울 주소는 `SONNELY_URL` 환경 변수로 바꿀 수 있어요. 배포용 빌드는 `https://sonnely.app`이에요.
+- macOS dmg는 Mac에서 `npm run build:mac`, 또는 GitHub Actions(`.github/workflows/desktop.yml`)가 만들어요.
+  **Actions → 컴퓨터 앱 빌드 → Run workflow**, 결과는 Artifacts `sonnely-windows`·`sonnely-mac`. Mac은 Apple Silicon·Intel 겸용이에요.
+
+**Windows에서 MinGW(gnu) Rust를 쓴다면**: 프로젝트 경로에 한글이 있으면 링커·`windres`가 파일을 못 열어요.
+영문 경로로 복사해서 빌드하거나, Visual Studio Build Tools(MSVC) Rust를 써요. GitHub Actions는 MSVC라 괜찮아요.
+
 ## 아직 남은 것
 
-- **설치 파일(.exe, .dmg)**: 웹을 배포해서 실제 주소가 생기면 만들어요. electron-builder의 `afterSign`에서
-  VMP 서명을 해요 (Windows는 코드 서명 **뒤**, macOS는 코드 서명 **앞**).
-- **macOS**: 코드는 macOS도 고려했지만 Mac에서 직접 켜 보지는 않았어요.
+- **macOS 화면 확인**: 신호등 버튼과 사이드바 로고가 겹치지 않는지, 헤더를 잡고 창을 끌 수 있는지는 아직 못 봤어요.
+- **코드 서명**: Windows 인증서, Apple Developer ID 서명·공증이 없어서 처음 열 때 경고가 떠요.
+- **자동 업데이트**: 없어요 (Tauri updater 플러그인으로 붙일 수 있어요).

@@ -13,8 +13,10 @@
   - GitHub 저장소는 `siregon72/sonnely`예요 (예전 이름 `loop-web`, 2026-12-09에 바꿈). 로컬 폴더 `loop-music`은 예전 이름 그대로예요.
 - 구성
   - **웹**: Next.js 16.5 (App Router, `cacheComponents`), React 19, Tailwind 4, Base UI(shadcn), pnpm
-  - **컴퓨터 앱**: `desktop/`, castlabs Electron(Widevine DRM). 웹 화면을 창으로 띄워요.
-    - **2026-12-09 사용자 결정: 앱은 만들지 않고 반응형 웹만 해요.** 설치 파일·아이폰/안드로이드 앱·앱 전용 기능은 하지 않아요. `desktop/` 폴더는 지우지 않고 그대로 둬요.
+  - **컴퓨터 앱**: `desktop/`, Tauri 2. 웹 화면(sonnely.app)을 창으로 띄워요. Windows는 WebView2, macOS는 WKWebView.
+    - 2026-12-09: 처음엔 "웹만" 하기로 했다가 같은 날 컴퓨터 앱(Windows·macOS)을 배포하기로 바꿨어요. 아이폰·안드로이드 앱은 안 해요.
+    - 2026-12-09: castlabs Electron → Tauri로 바꾸고 Electron·castlabs 관련은 모두 지웠어요 (사용자 요청, PR #90).
+      Windows·macOS 둘 다 서명 없이 전곡 재생 확인 (Mac은 사용자 친구 Mac에서). `desktop/README.md`를 보세요.
   - **음악**: Apple MusicKit JS v3(브라우저) + Apple Music API
 - 배포: 아직 안 했어요. **기능을 다 끝낸 뒤에만 배포해요.** 순서는 `docs/deploy.md`(Vercel)에 있어요.
 
@@ -28,9 +30,8 @@ pnpm dev          # http://localhost:3000
 - Apple 키는 `.env.local`에 있어요: `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`. 예시는 `.env.example`에 있어요.
   - **키 값은 절대 채팅·코드·커밋에 넣지 마세요.**
   - 키를 다시 넣을 때는 사용자가 `scripts/set-apple-key.ps1`을 직접 실행해요.
-- 컴퓨터 앱: `desktop/README.md`를 보세요 (`cd desktop`, `npm install`, `npm start`). desktop만 pnpm이 아니라 **npm**이에요.
-  - AI 도구로 Electron을 켤 때는 `--no-sandbox`를 붙여야 해요. 안 붙이면 Widevine VMP가 TAMPERED로 떠서 재생이 안 돼요.
-  - Electron 바이너리는 castlabs EVS로 VMP 서명돼 있어요: `npm run sign` / `npm run verify`.
+- 컴퓨터 앱: `desktop/README.md`를 보세요 (`cd desktop`, `npm install`, `npm run dev`). desktop만 pnpm이 아니라 **npm**이고, Rust가 필요해요.
+  - 이 Windows PC는 MinGW(gnu) Rust예요. 프로젝트 경로에 한글이 있어서 영문 경로로 복사해 빌드해야 해요 (README 참고).
 - 검사: `npx tsc --noEmit -p .` 와 `pnpm lint`. 테스트 코드는 없어요. **prettier는 안 써요** (전체 포맷 돌리지 마세요).
   - 코드 모양: 세미콜론 없음, 큰따옴표, 한 줄 120자 정도. 주석은 한국어로 왜 그렇게 했는지 써요.
 
@@ -66,7 +67,7 @@ pnpm dev          # http://localhost:3000
 | `src/components/intent-link.tsx` | 마우스를 올리거나 손가락을 댈 때 앨범·플레이리스트·아티스트 화면을 데이터까지 미리 받아 두는 링크. 카드와 곡 줄의 링크가 써요 |
 | `src/components/sidebar/*` | 컴퓨터 화면 왼쪽 메뉴 (Apple Music 클래식 배치) |
 | `src/components/bottom-tabs*.tsx` | 휴대폰 아래 탭: 홈·신곡·라디오·검색·보관함 |
-| `desktop/` | Electron 앱 (`SONNELY_URL`로 띄울 주소, 기본 localhost:3000) |
+| `desktop/` | Tauri 앱 (`src-tauri/src/main.rs` 창·링크, `bridge.js` 창 버튼·끌기, `dist/index.html` 시작·오프라인 화면, `SONNELY_URL`로 띄울 주소) |
 | `docs/` | `setup-apple-music.md`(키 만들기), `deploy.md`(배포) |
 
 ## 4. 꼭 알아야 할 함정
@@ -167,7 +168,9 @@ pnpm dev          # http://localhost:3000
 2. ~~홈 추천·최근 재생에 라디오 스테이션 보이기~~: #50에서 끝냈어요. 보관함 > 최근 추가된 항목은 아직 스테이션을 걸러내요.
 3. **배포 + 컴퓨터 앱 (2026-12-09 다시 하기로 함)**: 사용자가 `sonnely.app` 도메인을 Cloudflare에서 샀어요.
    - 서버는 Vercel(무료)에 올리고 `sonnely.app`을 연결해요. 컴퓨터 앱도 서버가 있어야 돼요 (.p8 키·보관함 중계가 서버에 있어서).
-   - 설치 파일로 깐 앱(`app.isPackaged`)은 `https://sonnely.app`을 띄워요. Windows 설치 파일은 `desktop`에서 `npm run dist` (electron-builder NSIS, `afterSign`에서 VMP 서명). 묶은 앱에서 VMP Lab `PLATFORM_SOFTWARE_VERIFIED` 확인 (2026-12-09). 코드 서명 인증서는 없어서 SmartScreen 경고가 떠요. Mac은 Mac 컴퓨터(또는 GitHub Actions)가 있어야 해서 나중에.
+   - 설치 파일: GitHub Actions `컴퓨터 앱 빌드`(`.github/workflows/desktop.yml`)가 Windows exe(약 1.5MB)·Mac universal dmg를 만들어요. Secrets 필요 없어요.
+     배포용 앱은 `https://sonnely.app`을 띄워요. 코드 서명 인증서가 없어서 Windows SmartScreen 경고, macOS "그래도 열기"가 필요해요.
+     Mac 전곡 재생은 확인했어요 (2026-12-09). 남은 것: Mac 화면(신호등 버튼 위치, 창 끌기) 확인, 설치 파일 배포 경로(GitHub Releases 등), 코드 서명.
    - 유료 판매는 보류: Apple이 "Apple Music 이용에 돈을 받거나 간접적으로 돈 벌기"를 막아요 (포럼 답변). 사용자에게 설명했고, 돈은 나중에 아티스트 업로드 쪽에서 버는 안을 제안했어요.
 4. **Apple Music 다시 연결해서 확인**: Apple 로그인 페이지가 살아나면 사용자가 직접 연결하고, 전곡 재생·보관함·가사 싱크가 되는지 봐요.
    - 움직이는 커버도 로그인한 상태로 **보관함**과 **라디오**에서 튼 곡을 봐야 해요. 둘 다 로그인이 필요해서 AI 테스트 브라우저로는 못 봤어요 (앨범·차트·아티스트·플레이리스트·검색은 #76에서 확인).

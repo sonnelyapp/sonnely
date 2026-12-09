@@ -1,6 +1,5 @@
-import Link from "next/link"
-
 import { CoverArt } from "@/components/cover-art"
+import { IntentLink } from "@/components/intent-link"
 import { releaseYear } from "@/lib/format"
 import type { ArtistSummary, Collection } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -17,7 +16,7 @@ export function CollectionCard({
 }) {
   const sub = showYear ? (releaseYear(item.releaseDate) ?? item.subtitle) : item.subtitle
   return (
-    <Link href={item.href} className={cn("group flex min-w-0 flex-col gap-2", className)}>
+    <IntentLink href={item.href} className={cn("group flex min-w-0 flex-col gap-2", className)}>
       <CoverArt
         hue={item.coverHue}
         src={item.coverUrl}
@@ -27,13 +26,13 @@ export function CollectionCard({
         <span className="block truncate text-sm font-semibold group-hover:underline">{item.title}</span>
         {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
       </span>
-    </Link>
+    </IntentLink>
   )
 }
 
 export function ArtistCard({ artist, className }: { artist: ArtistSummary; className?: string }) {
   return (
-    <Link
+    <IntentLink
       href={`/artist/${artist.id}`}
       className={cn("group flex min-w-0 flex-col items-center gap-2 text-center", className)}
     >
@@ -57,7 +56,7 @@ export function ArtistCard({ artist, className }: { artist: ArtistSummary; class
         <span className="block truncate text-sm font-semibold group-hover:underline">{artist.name}</span>
         {artist.genre && <span className="block truncate text-xs text-muted-foreground">{artist.genre}</span>}
       </span>
-    </Link>
+    </IntentLink>
   )
 }
 
@@ -114,13 +113,13 @@ export function FeaturedCard({
   className?: string
 }) {
   return (
-    <Link href={item.href} className={cn(featuredCardClass, className)}>
+    <IntentLink href={item.href} className={cn(featuredCardClass, className)}>
       <FeaturedCardBody
         coverHue={item.coverHue}
         coverUrl={item.coverUrl}
         caption={caption ?? item.subtitle}
         title={item.title}
       />
-    </Link>
+    </IntentLink>
   )
 }

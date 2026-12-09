@@ -1,8 +1,7 @@
 "use client"
 
-import Link from "next/link"
-
 import { CoverArt } from "@/components/cover-art"
+import { IntentLink } from "@/components/intent-link"
 import { usePlayer } from "@/components/player/player-provider"
 import { albumHref, artistHref, formatDuration } from "@/lib/format"
 import { isPlayable, type Track } from "@/lib/types"
@@ -118,21 +117,21 @@ export function TrackRow({
           </button>
           {track.explicit && <ExplicitBadge />}
         </span>
-        <Link
+        <IntentLink
           href={artistHref(track)}
           className="block truncate text-xs text-muted-foreground hover:text-foreground hover:underline"
         >
           {track.artistName}
-        </Link>
+        </IntentLink>
       </span>
 
       {showAlbum && track.albumName && (
-        <Link
+        <IntentLink
           href={albumHref(track)}
           className="hidden w-[30%] shrink-0 truncate text-xs text-muted-foreground hover:text-foreground hover:underline lg:block"
         >
           {track.albumName}
-        </Link>
+        </IntentLink>
       )}
 
       <span className="w-12 shrink-0 text-right text-xs text-muted-foreground tabular-nums">

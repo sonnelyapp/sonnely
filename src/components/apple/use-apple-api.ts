@@ -23,7 +23,6 @@ export type ApiState<T> =
   | { status: "error"; retry: () => void }
   | { status: "done"; data: T }
 
-export { withAppleRetry } from "@/lib/apple/music-request"
 
 /** /v1/me 는 amp 프록시, 그 외(카탈로그 등)는 MusicKit 공식 API */
 async function appleGet<T>(
@@ -118,17 +117,25 @@ export function useAppleProgressiveLoader<T>(
   useEffect(() => {
     if (!music || !authorized || !key) return
     let alive = true
-    let sawData = readMeCache<T>(key, libraryVersion) !== undefined
+    // 이미 보여 줄 목록(지난번에 다 받은 것)이 있으면, 새로 받는 동안은 그대로 두고 다 받은 뒤 한 번에 바꿔요.
+    // 안 그러면 500곡이 25곡으로 줄었다가 다시 늘어나요
+    const hadList = readMeCache<T>(key, libraryVersion) !== undefined
+    let sawData = hadList
+    let latest: { data: T } | null = null
     const fresh = attempt === 0 && isMeCacheFresh(key, libraryVersion)
     if (fresh) return
 
     const onPush = (data: T) => {
       sawData = true
-      if (alive) setResult({ key, attempt, state: { status: "done", data } })
+      latest = { data }
+      if (alive && !hadList) setResult({ key, attempt, state: { status: "done", data } })
     }
 
-    shareMeProgressiveLoad(key, libraryVersion, (push) => loadRef.current(music, push), onPush).catch(
-      (error: unknown) => {
+    shareMeProgressiveLoad(key, libraryVersion, (push) => loadRef.current(music, push), onPush)
+      .then(() => {
+        if (alive && hadList && latest) setResult({ key, attempt, state: { status: "done", data: latest.data } })
+      })
+      .catch((error: unknown) => {
         warnLoadError(error)
         if (!alive || sawData) return
         if (isAppleAuthError(error)) {
@@ -137,8 +144,7 @@ export function useAppleProgressiveLoader<T>(
           return
         }
         setResult({ key, attempt, state: { status: "error", retry } })
-      }
-    )
+      })
 
     return () => {
       alive = false
@@ -154,7 +160,7 @@ export function useAppleProgressiveLoader<T>(
   return { status: "loading" }
 }
 
-export type MePageOptions<TItem, TOut> = {
+type MePageOptions<TItem, TOut> = {
   path: string
   query?: Record<string, string | number>
   /** 첫 요청 크기. 작을수록 화면이 빨리 떠요 */

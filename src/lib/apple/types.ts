@@ -92,6 +92,8 @@ export type AmPlaylist = {
     playParams?: AmPlayParams
     /** 내 보관함 플레이리스트: 내가 만들어서 곡을 넣을 수 있는지 */
     canEdit?: boolean
+    /** 내 보관함 플레이리스트: 보관함에서 지울 수 있는지 ("즐겨찾는 노래"는 못 지워요) */
+    canDelete?: boolean
   }
   relationships?: { tracks?: Rel<AmSong> }
 }

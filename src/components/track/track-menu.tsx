@@ -28,6 +28,7 @@ import {
   getEditablePlaylists,
   isLoved,
   isTrackInLibrary,
+  removeTrackFromLibrary,
   setLoved,
 } from "@/lib/apple/library"
 import { albumHref, artistHref } from "@/lib/format"
@@ -36,14 +37,14 @@ import { cn } from "@/lib/utils"
 
 const FAILED = "Apple Music에 반영하지 못했어요. 잠시 후 다시 해 주세요."
 
-const popupClass = cn(
+export const menuPopupClass = cn(
   "min-w-56 rounded-xl bg-popover p-1 text-popover-foreground shadow-xl ring-1 ring-foreground/10 outline-none",
   "max-h-[min(var(--available-height),22rem)] overflow-y-auto",
   "origin-(--transform-origin) transition-[scale,opacity] duration-150",
   "data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:opacity-0"
 )
 
-const itemClass = cn(
+export const menuItemClass = cn(
   "flex h-9 w-full cursor-default items-center gap-2.5 rounded-lg px-2.5 text-sm outline-none select-none",
   "data-[highlighted]:bg-muted data-[popup-open]:bg-muted data-[disabled]:opacity-50",
   "[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
@@ -118,19 +119,19 @@ export function TrackMenu({ track, className }: { track: Track; className?: stri
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Positioner side="bottom" align="end" sideOffset={4} collisionPadding={8} className="z-50">
-            <Menu.Popup className={popupClass}>
-              <Menu.Item className={itemClass} disabled={!isPlayable(track)} onClick={() => playNext(track)}>
+            <Menu.Popup className={menuPopupClass}>
+              <Menu.Item className={menuItemClass} disabled={!isPlayable(track)} onClick={() => playNext(track)}>
                 <ListStart />
                 다음에 재생
               </Menu.Item>
-              <Menu.Item className={itemClass} disabled={!isPlayable(track)} onClick={() => playLater(track)}>
+              <Menu.Item className={menuItemClass} disabled={!isPlayable(track)} onClick={() => playLater(track)}>
                 <ListEnd />
                 나중에 재생
               </Menu.Item>
               <Menu.Separator className="mx-2 my-1 h-px bg-border" />
 
               {status === "ready" && !authorized && (
-                <Menu.Item className={itemClass} onClick={() => void connect()}>
+                <Menu.Item className={menuItemClass} onClick={() => void connect()}>
                   <AppleMusicMark />
                   Apple Music 연결하고 담기
                 </Menu.Item>
@@ -140,12 +141,12 @@ export function TrackMenu({ track, className }: { track: Track; className?: stri
                 <>
                   {inLibrary ? (
                     <>
-                      <Menu.Item className={itemClass} disabled>
+                      <Menu.Item className={menuItemClass} disabled>
                         <Check />
                         보관함에 있음
                       </Menu.Item>
                       <Menu.Item
-                        className={itemClass}
+                        className={menuItemClass}
                         onClick={() => {
                           afterClose.current = "remove"
                         }}
@@ -156,7 +157,7 @@ export function TrackMenu({ track, className }: { track: Track; className?: stri
                     </>
                   ) : (
                     <Menu.Item
-                      className={itemClass}
+                      className={menuItemClass}
                       disabled={!canSave || inLibrary === null}
                       onClick={() =>
                         music && void run(() => addTrackToLibrary(music, track), "보관함에 추가했어요.")
@@ -168,7 +169,7 @@ export function TrackMenu({ track, className }: { track: Track; className?: stri
                   )}
 
                   <Menu.Item
-                    className={itemClass}
+                    className={menuItemClass}
                     disabled={!canSave || loved === null}
                     onClick={toggleLove}
                   >
@@ -177,16 +178,16 @@ export function TrackMenu({ track, className }: { track: Track; className?: stri
                   </Menu.Item>
 
                   <Menu.SubmenuRoot>
-                    <Menu.SubmenuTrigger className={itemClass} disabled={!canSave}>
+                    <Menu.SubmenuTrigger className={menuItemClass} disabled={!canSave}>
                       <ListPlus />
                       플레이리스트에 추가
                       <ChevronRight className="ml-auto" />
                     </Menu.SubmenuTrigger>
                     <Menu.Portal>
                       <Menu.Positioner side="right" align="start" sideOffset={-4} collisionPadding={8} className="z-50">
-                        <Menu.Popup className={popupClass}>
+                        <Menu.Popup className={menuPopupClass}>
                           <Menu.Item
-                            className={itemClass}
+                            className={menuItemClass}
                             onClick={() => {
                               afterClose.current = "create"
                             }}
@@ -203,7 +204,7 @@ export function TrackMenu({ track, className }: { track: Track; className?: stri
                                 {playlists.map((playlist) => (
                                   <Menu.Item
                                     key={playlist.id}
-                                    className={itemClass}
+                                    className={menuItemClass}
                                     onClick={() =>
                                       music &&
                                       void run(
@@ -228,12 +229,12 @@ export function TrackMenu({ track, className }: { track: Track; className?: stri
               {(ready || status === "ready") && <Menu.Separator className="mx-2 my-1 h-px bg-border" />}
 
               {track.albumId && (
-                <Menu.LinkItem className={itemClass} render={<Link href={albumHref(track)} />}>
+                <Menu.LinkItem className={menuItemClass} render={<Link href={albumHref(track)} />}>
                   <Disc3 />
                   앨범으로 이동
                 </Menu.LinkItem>
               )}
-              <Menu.LinkItem className={itemClass} render={<Link href={artistHref(track)} />}>
+              <Menu.LinkItem className={menuItemClass} render={<Link href={artistHref(track)} />}>
                 <UserRound />
                 아티스트로 이동
               </Menu.LinkItem>
@@ -243,7 +244,14 @@ export function TrackMenu({ track, className }: { track: Track; className?: stri
       </Menu.Root>
 
       {creating && <NewPlaylistDialog tracks={[track]} onClose={() => setCreating(false)} />}
-      {removing && <RemoveFromLibraryDialog track={track} onClose={() => setRemoving(false)} />}
+      {removing && (
+        <RemoveFromLibraryDialog
+          name={track.title}
+          detail={track.artistName}
+          remove={(mk) => removeTrackFromLibrary(mk, track)}
+          onClose={() => setRemoving(false)}
+        />
+      )}
     </>
   )
 }

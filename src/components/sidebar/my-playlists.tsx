@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import { loadMePages, useAppleProgressiveLoader } from "@/components/apple/use-apple-api"
 import { CoverArt } from "@/components/cover-art"
 import { toCollections } from "@/lib/apple/convert"
+import { wasRemovedFromLibraryId } from "@/lib/apple/library"
 import { LIBRARY_PLAYLISTS_KEY } from "@/lib/apple/me-cache"
 import type { AmPlaylist } from "@/lib/apple/types"
 import type { Collection } from "@/lib/types"
@@ -66,7 +67,7 @@ export function MyPlaylists() {
           {state.data.length === 0 && (
             <li className="px-2.5 text-xs text-muted-foreground">아직 플레이리스트가 없어요.</li>
           )}
-          {state.data.map((p) => {
+          {state.data.filter((p) => !wasRemovedFromLibraryId(p.id)).map((p) => {
             const active = pathname === p.href
             return (
               <li key={p.id}>

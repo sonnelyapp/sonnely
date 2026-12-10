@@ -1,0 +1,52 @@
+#!/bin/sh
+# Sonnely for Linux
+#
+# Linux 앱은 Tauri 가 아니에요. Tauri 의 Linux 화면(WebKitGTK)은 Apple Music 보호 음원(Widevine)을 못 풀어서
+# 전곡이 안 나와요. 그래서 컴퓨터에 있는 크롬 계열 브라우저를 주소창 없는 앱 창(--app)으로 띄워요.
+# 2026-12-10 WSL Ubuntu 26.04 + Google Chrome 159 에서 전곡 재생을 확인했어요.
+#
+# - 플레이어(app.sonnely.app)는 앱에서만 열려서, Windows·Mac 앱처럼 ?from=desktop 을 붙여 열어요 (src/proxy.ts)
+# - 브라우저 프로필을 따로 써요: 평소 브라우저와 섞이지 않고, Apple Music 로그인도 여기에 따로 남아요
+# - SONNELY_URL 로 띄울 주소를 바꿀 수 있어요 (개발할 때)
+
+URL="${SONNELY_URL:-https://app.sonnely.app}"
+
+# 위에 있을수록 먼저 써요. Google Chrome 은 Widevine 이 들어 있어서 가장 확실해요
+for candidate in google-chrome-stable google-chrome microsoft-edge-stable microsoft-edge brave-browser \
+  vivaldi-stable chromium chromium-browser; do
+  if command -v "$candidate" >/dev/null 2>&1; then
+    BROWSER="$(command -v "$candidate")"
+    break
+  fi
+done
+
+if [ -z "$BROWSER" ]; then
+  MESSAGE="Sonnely needs Google Chrome (or another Chromium-based browser) to play Apple Music.
+Sonnely를 쓰려면 Google Chrome(또는 크롬 계열 브라우저)이 필요해요."
+  if command -v zenity >/dev/null 2>&1; then
+    zenity --error --title="Sonnely" --text="$MESSAGE" 2>/dev/null
+  elif command -v kdialog >/dev/null 2>&1; then
+    kdialog --title "Sonnely" --error "$MESSAGE" 2>/dev/null
+  elif command -v notify-send >/dev/null 2>&1; then
+    notify-send "Sonnely" "$MESSAGE"
+  fi
+  echo "$MESSAGE" >&2
+  command -v xdg-open >/dev/null 2>&1 && xdg-open "https://www.google.com/chrome/" >/dev/null 2>&1
+  exit 1
+fi
+
+# snap 으로 깐 브라우저는 숨김 폴더(~/.config)에 못 써서 snap 이 정한 폴더를 써요
+case "$BROWSER" in
+  /snap/*) PROFILE="$HOME/snap/$(basename "$BROWSER")/common/sonnely" ;;
+  *) PROFILE="${XDG_CONFIG_HOME:-$HOME/.config}/sonnely/browser" ;;
+esac
+mkdir -p "$PROFILE"
+
+exec "$BROWSER" \
+  --user-data-dir="$PROFILE" \
+  --app="$URL/?from=desktop" \
+  --class=Sonnely \
+  --name=sonnely \
+  --no-first-run \
+  --no-default-browser-check \
+  "$@"

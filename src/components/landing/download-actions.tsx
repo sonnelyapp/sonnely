@@ -18,7 +18,7 @@ const secondary = cn(bigButton, "border bg-background hover:bg-muted")
 export function HeroActions({ lang }: { lang: Lang }) {
   const t = LANDING_COPY[lang].download
   const device = useDevice()
-  const os: DesktopOs | null = device === "windows" || device === "mac" ? device : null
+  const os: DesktopOs | null = device === "windows" || device === "mac" || device === "linux" ? device : null
 
   if (device === null) {
     // 기기를 알기 전에는 같은 높이의 빈 자리를 둬서 화면이 흔들리지 않게 해요
@@ -58,12 +58,12 @@ export function HeroActions({ lang }: { lang: Lang }) {
   )
 }
 
-const OS_ICON = { windows: Monitor, mac: Laptop } as const
+const OS_ICON = { windows: Monitor, mac: Laptop, linux: SquareTerminal } as const
 
 const card = "flex flex-col gap-4 rounded-3xl border bg-card p-6"
 const picked = "border-foreground/60 ring-1 ring-foreground/60"
 
-/** 아래 다운로드 칸: Windows · Mac · Linux(준비 중) · 휴대폰(준비 중). 쓰는 기기 칸을 테두리로 표시해요 */
+/** 아래 다운로드 칸: Windows · Mac · Linux · 휴대폰(준비 중). 쓰는 기기 칸을 테두리로 표시해요 */
 export function DownloadCards({ lang }: { lang: Lang }) {
   const t = LANDING_COPY[lang].download
   const device = useDevice()
@@ -84,13 +84,12 @@ export function DownloadCards({ lang }: { lang: Lang }) {
           </div>
         )
       })}
-      <ComingSoonCard icon={SquareTerminal} copy={t.linux} picked={device === "linux"} />
       <ComingSoonCard icon={Smartphone} copy={t.phone} picked={device === "mobile"} />
     </div>
   )
 }
 
-/** 아직 앱이 없는 기기 칸 (Linux, 휴대폰): 누를 수 없는 "준비 중" 표시 */
+/** 아직 앱이 없는 기기 칸 (휴대폰): 누를 수 없는 "준비 중" 표시 */
 function ComingSoonCard({
   icon: Icon,
   copy,

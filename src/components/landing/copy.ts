@@ -39,8 +39,9 @@ const en = {
     getFor: (os: string) => `Download for ${os}`,
     /** 다른 컴퓨터용 작은 버튼 */
     otherFor: (os: string) => `For ${os}`,
-    mobileNote: "Desktop apps (Windows and Mac) only for now · The phone app is coming soon",
-    linuxNote: "The Linux app is coming soon · Windows and Mac are ready now",
+    mobileNote: "Desktop apps (Windows, Mac and Linux) only for now · The phone app is coming soon",
+    /** Linux 첫 화면 버튼 아래: 크롬이 있어야 해요 (Linux 앱은 크롬 앱 창이에요) */
+    linuxNote: "Free · Ubuntu and Debian (.deb) · Requires Google Chrome and Apple Music",
     note: (size: string | null) => `Free · ${size ? `${size} · ` : ""}Requires Apple Music`,
     os: {
       windows: {
@@ -52,13 +53,12 @@ const en = {
         firstRun:
           "If macOS says it can't verify the app, go to System Settings → Privacy & Security and click \"Open Anyway\".",
       },
+      linux: {
+        detail: "Ubuntu, Debian and more (.deb)",
+        firstRun:
+          "Needs Google Chrome (or another Chromium browser) for Apple Music playback. Install with: sudo apt install ./Sonnely-Linux.deb",
+      },
     } satisfies Record<DesktopOs, { detail: string; firstRun: string }>,
-    linux: {
-      title: "Linux",
-      sub: "Ubuntu, Fedora and more",
-      badge: "Coming soon",
-      text: "We're building the Linux app. For now, please listen with the Windows or Mac app.",
-    },
     phone: {
       title: "Phone",
       sub: "iPhone · Android",
@@ -78,8 +78,8 @@ const en = {
       a: "No. You sign in through Apple's own window, and the connection stays only on your computer.",
     },
     {
-      q: "Can I listen on Linux, my phone or in a browser?",
-      a: "For now, only with the Windows and Mac apps. The Linux and phone apps are coming soon.",
+      q: "Can I listen on my phone or in a browser?",
+      a: "For now, only with the Windows, Mac and Linux apps. The phone app is coming soon.",
     },
     {
       q: "I see a warning when I install it",
@@ -125,8 +125,8 @@ const ko: LandingCopy = {
     sub: "설치 파일이 몇 MB밖에 안 돼요. 받아서 열고 Apple Music을 연결하면 끝이에요.",
     getFor: (os) => `${os}용 받기`,
     otherFor: (os) => `${os}용`,
-    mobileNote: "지금은 컴퓨터(Windows·Mac) 앱만 있어요 · 휴대폰 앱은 준비 중이에요",
-    linuxNote: "Linux 앱은 준비 중이에요 · Windows·Mac 앱은 지금 받을 수 있어요",
+    mobileNote: "지금은 컴퓨터(Windows·Mac·Linux) 앱만 있어요 · 휴대폰 앱은 준비 중이에요",
+    linuxNote: "무료 · Ubuntu·Debian(.deb) · Google Chrome과 Apple Music 구독이 필요해요",
     note: (size) => `무료 · ${size ? `${size} · ` : ""}Apple Music 구독이 필요해요`,
     os: {
       windows: {
@@ -138,13 +138,13 @@ const ko: LandingCopy = {
         firstRun:
           "처음 열 때 \"확인할 수 없다\"는 창이 뜨면 시스템 설정 → 개인정보 보호 및 보안 → \"그래도 열기\"를 눌러 주세요.",
       },
+      linux: {
+        detail: "Ubuntu·Debian 등 (.deb)",
+        firstRun:
+          "Apple Music 재생에 Google Chrome(또는 크롬 계열 브라우저)이 필요해요. 설치: sudo apt install ./Sonnely-Linux.deb",
+      },
     },
-    linux: {
-      title: "Linux",
-      sub: "Ubuntu, Fedora 등",
-      badge: "준비 중이에요",
-      text: "Linux 앱은 만들고 있어요. 지금은 Windows·Mac 앱으로 들어 주세요.",
-    },
+
     phone: {
       title: "휴대폰",
       sub: "iPhone · Android",
@@ -164,8 +164,8 @@ const ko: LandingCopy = {
       a: "아니요. 로그인은 Apple 창에서 하고, 연결 정보는 내 컴퓨터에만 남아요.",
     },
     {
-      q: "Linux나 휴대폰, 브라우저에서도 들을 수 있나요?",
-      a: "지금은 Windows·Mac 컴퓨터 앱으로만 들을 수 있어요. Linux와 휴대폰 앱은 준비 중이에요.",
+      q: "휴대폰이나 브라우저에서도 들을 수 있나요?",
+      a: "지금은 Windows·Mac·Linux 컴퓨터 앱으로만 들을 수 있어요. 휴대폰 앱은 준비 중이에요.",
     },
     {
       q: "설치할 때 경고 창이 떠요",

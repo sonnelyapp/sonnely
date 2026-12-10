@@ -4,7 +4,10 @@
 
 Please **do not** open a public GitHub issue for security problems.
 
-Email **help@sonnely.app** with:
+Preferred: use GitHub’s private vulnerability reporting on this repo  
+(Security → Report a vulnerability), or email **help@sonnely.app**.
+
+Include:
 
 - What is affected (web player, desktop app, API route, dependency, …)
 - Steps to reproduce, or a proof of concept

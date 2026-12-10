@@ -19,6 +19,33 @@ export function isEditableMePath(path: string): boolean {
   return EDITABLE.test(path)
 }
 
+/** 곡 목록을 통째로 바꿀 수 있는 건 보관함 플레이리스트 하나의 tracks 뿐이에요 */
+const TRACKS = /^\/v1\/me\/library\/playlists\/[\w.-]+\/tracks$/
+
+export function isPlaylistTracksMePath(path: string): boolean {
+  return TRACKS.test(path)
+}
+
+const TRACK_TYPES = new Set(["library-songs", "library-music-videos", "songs", "music-videos"])
+const TRACK_ID = /^[\w.-]{1,64}$/
+/** 한 번에 보낼 수 있는 곡 수. 우리 화면은 1,000곡까지 불러와요 */
+const MAX_PLAYLIST_TRACKS = 10_000
+
+/** PUT 으로 보낼 곡 목록 몸통만 골라 새로 만들어요. 이상하면 null. 빈 목록(전부 빼기)도 돼요 */
+export function playlistTracksBody(raw: unknown): { data: { id: string; type: string }[] } | null {
+  if (!raw || typeof raw !== "object") return null
+  const data = (raw as { data?: unknown }).data
+  if (!Array.isArray(data) || data.length > MAX_PLAYLIST_TRACKS) return null
+  const items: { id: string; type: string }[] = []
+  for (const item of data) {
+    if (!item || typeof item !== "object") return null
+    const { id, type } = item as { id?: unknown; type?: unknown }
+    if (typeof id !== "string" || typeof type !== "string" || !TRACK_ID.test(id) || !TRACK_TYPES.has(type)) return null
+    items.push({ id, type })
+  }
+  return { data: items }
+}
+
 /** PATCH 로 보낼 수 있는 몸통만 골라 새로 만들어요. 이상하면 null */
 export function playlistEditBody(raw: unknown): { attributes: { name: string; description: string } } | null {
   if (!raw || typeof raw !== "object") return null
@@ -48,7 +75,7 @@ export async function fetchAmpMe(
   path: string,
   musicUserToken: string,
   searchParams: URLSearchParams,
-  method: "GET" | "DELETE" | "PATCH" = "GET",
+  method: "GET" | "DELETE" | "PATCH" | "PUT" = "GET",
   body?: unknown
 ): Promise<Response> {
   const token = await getWebPlayerDeveloperToken()

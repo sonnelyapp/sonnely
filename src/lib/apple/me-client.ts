@@ -1,7 +1,7 @@
 import type { MusicKitInstance } from "./musickit-client"
 
 /** MusicKit MKError와 비슷한 이름으로, useAppleLoader가 auth/server를 가리게 해요 */
-class MeApiError extends Error {
+export class MeApiError extends Error {
   readonly status: number
   readonly isMKError = true
 
@@ -78,12 +78,17 @@ export async function deleteMe(music: MusicKitInstance, path: string): Promise<v
   if (!res.ok && res.status !== 404) throw new MeApiError(res.status)
 }
 
-/** 우리 amp 프록시로 보관함 항목 하나를 고쳐요 (지금은 플레이리스트 이름·설명만) */
-export async function patchMe(music: MusicKitInstance, path: string, body: unknown): Promise<void> {
+/** 우리 amp 프록시로 보관함 항목 하나를 고쳐요 (플레이리스트 이름·설명은 PATCH, 곡 목록은 PUT) */
+export async function writeMe(
+  music: MusicKitInstance,
+  method: "PATCH" | "PUT",
+  path: string,
+  body: unknown
+): Promise<void> {
   const normalized = path.replace(/^\/?v1\/me\/?/, "")
   const userToken = await resolveMusicUserToken(music)
   const res = await fetch(`/api/apple-music/me/${normalized}`, {
-    method: "PATCH",
+    method,
     headers: { "Music-User-Token": userToken, "Content-Type": "application/json" },
     body: JSON.stringify(body),
     cache: "no-store",

@@ -10,6 +10,7 @@ import {
   Ellipsis,
   Heart,
   ListEnd,
+  ListMinus,
   ListPlus,
   ListStart,
   Plus,
@@ -56,7 +57,16 @@ type Playlist = { id: string; name: string }
  * 곡 줄 끝의 ⋯ 메뉴: 다음에 재생·나중에 재생, 보관함에 추가·삭제, 좋아요, 플레이리스트에 담기, 앨범·아티스트로 가기.
  * 열 때마다 이 곡이 보관함에 있는지, 좋아요했는지, 담을 수 있는 내 플레이리스트를 새로 물어봐요.
  */
-export function TrackMenu({ track, className }: { track: Track; className?: string }) {
+export function TrackMenu({
+  track,
+  className,
+  onRemoveFromPlaylist,
+}: {
+  track: Track
+  className?: string
+  /** 내 플레이리스트 화면에서만: "이 플레이리스트에서 빼기" */
+  onRemoveFromPlaylist?: () => void
+}) {
   const { status, music, authorized, connect, libraryChanged } = useAppleMusic()
   const { notify, playNext, playLater } = usePlayer()
   const [inLibrary, setInLibrary] = useState<boolean | null>(null)
@@ -128,6 +138,11 @@ export function TrackMenu({ track, className }: { track: Track; className?: stri
                 <ListEnd />
                 나중에 재생
               </Menu.Item>
+              {onRemoveFromPlaylist && (
+                <Menu.Item className={menuItemClass} onClick={onRemoveFromPlaylist}>
+                  <ListMinus />이 플레이리스트에서 빼기
+                </Menu.Item>
+              )}
               <Menu.Separator className="mx-2 my-1 h-px bg-border" />
 
               {status === "ready" && !authorized && (

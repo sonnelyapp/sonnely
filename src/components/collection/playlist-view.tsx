@@ -1,5 +1,5 @@
 import { CollectionHeader } from "@/components/collection/collection-header"
-import { TrackRow } from "@/components/track/track-row"
+import { PlaylistTracks } from "@/components/collection/playlist-tracks"
 import { artworkUrl, hueFromId, plainText, songsToTracks } from "@/lib/apple/convert"
 import type { AmPlaylist } from "@/lib/apple/types"
 import { formatTotalDuration } from "@/lib/format"
@@ -32,11 +32,11 @@ export function PlaylistView({ playlist, curator }: { playlist: AmPlaylist; cura
       {tracks.length === 0 ? (
         <p className="py-12 text-center text-sm text-muted-foreground">아직 곡이 없어요.</p>
       ) : (
-        <ol className="flex flex-col">
-          {tracks.map((t, i) => (
-            <TrackRow key={`${t.libraryId ?? t.id}-${i}`} track={t} queue={tracks} position={i} />
-          ))}
-        </ol>
+        <PlaylistTracks
+          tracks={tracks}
+          playlistId={playlist.id}
+          editable={playlist.type === "library-playlists" && a.canEdit === true}
+        />
       )}
     </>
   )

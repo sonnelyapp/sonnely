@@ -12,7 +12,7 @@ import {
   playlistTracksBody,
 } from "@/lib/apple/amp-fetch"
 import { clientIp, rateLimitResponse, takeToken } from "@/lib/apple/rate-limit"
-import { forbiddenOriginResponse, isAllowedAppRequest } from "@/lib/apple/request-origin"
+import { denyAppleApiAccess } from "@/lib/apple/request-origin"
 
 type Context = { params: Promise<{ path: string[] }> }
 
@@ -49,7 +49,8 @@ export async function PUT(request: Request, context: Context) {
 
 async function proxy(request: Request, context: Context, method: "GET" | "DELETE" | "PATCH" | "PUT") {
   await connection()
-  if (!isAllowedAppRequest(request)) return forbiddenOriginResponse()
+  const denied = denyAppleApiAccess(request)
+  if (denied) return denied
   if (!takeToken(`me:${clientIp(request)}`, ME_LIMIT)) return rateLimitResponse()
 
   const musicUserToken = request.headers.get("Music-User-Token")?.trim()

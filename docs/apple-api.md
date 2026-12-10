@@ -27,7 +27,8 @@ Sonnely는 **공식 MusicKit**과, 필요 시에만 **웹 플레이어용 amp-ap
 ### 운영·보안 규칙
 
 - `Music-User-Token`을 DB·파일·일반 로그에 넣지 마세요.
-- `/me` 프록시는 path allowlist + Origin 검사 + rate limit만 열어 두세요.
+- `/api/apple-music/*` 는 Origin 허용 목록(플레이어·로컬·미리보기) + 운영에서는 `sonnely-desktop` 쿠키 + rate limit + `/me` path allowlist.
+- 소개 도메인(`sonnely.app`) Origin으로는 API를 부르지 못하게 막아 두었어요.
 - 새 amp 경로를 추가하기 전에 이슈로 합의하세요. 면적이 넓어질수록 Apple 약관·계정 리스크가 커집니다.
 
 ## 리스크 (숨기지 않음)

@@ -21,7 +21,7 @@ export function proxy(request: NextRequest) {
   if (host === LANDING_HOST || host === `www.${LANDING_HOST}`) {
     if (pathname === "/") return NextResponse.rewrite(new URL("/welcome", request.url))
     if (pathname === "/ko") return NextResponse.rewrite(new URL("/welcome/ko", request.url))
-    if (LANDING_PATHS.includes(pathname)) return NextResponse.next()
+    if (LANDING_PATHS.includes(pathname) || pathname.startsWith("/.well-known/")) return NextResponse.next()
     return NextResponse.redirect(new URL("/", request.url))
   }
 

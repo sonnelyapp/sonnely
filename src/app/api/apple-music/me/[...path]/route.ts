@@ -5,7 +5,9 @@ import {
   fetchAmpMe,
   isDeletableMePath,
   isEditableMePath,
+  isPlaylistTracksMePath,
   playlistEditBody,
+  playlistTracksBody,
 } from "@/lib/apple/amp-fetch"
 
 type Context = { params: Promise<{ path: string[] }> }
@@ -32,7 +34,12 @@ export async function PATCH(request: Request, context: Context) {
   return proxy(request, context, "PATCH")
 }
 
-async function proxy(request: Request, context: Context, method: "GET" | "DELETE" | "PATCH") {
+/** 내 플레이리스트 곡 목록을 통째로 바꾸기 (곡 빼기·순서 바꾸기). 웹 플레이어처럼 amp-api 로 보내요 */
+export async function PUT(request: Request, context: Context) {
+  return proxy(request, context, "PUT")
+}
+
+async function proxy(request: Request, context: Context, method: "GET" | "DELETE" | "PATCH" | "PUT") {
   await connection()
   const musicUserToken = request.headers.get("Music-User-Token")?.trim()
   if (!musicUserToken) {
@@ -53,6 +60,11 @@ async function proxy(request: Request, context: Context, method: "GET" | "DELETE
     if (!isEditableMePath(path)) return Response.json({ error: "고칠 수 없는 경로예요" }, { status: 400 })
     patch = playlistEditBody(await request.json().catch(() => null))
     if (!patch) return Response.json({ error: "이름·설명이 잘못됐어요" }, { status: 400 })
+  }
+  if (method === "PUT") {
+    if (!isPlaylistTracksMePath(path)) return Response.json({ error: "바꿀 수 없는 경로예요" }, { status: 400 })
+    patch = playlistTracksBody(await request.json().catch(() => null))
+    if (!patch) return Response.json({ error: "곡 목록이 잘못됐어요" }, { status: 400 })
   }
 
   try {

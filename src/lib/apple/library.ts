@@ -5,7 +5,8 @@
  */
 
 import type { Track } from "@/lib/types"
-import { deleteMe, fetchMeJson, patchMe } from "./me-client"
+import { songToTrack } from "./convert"
+import { deleteMe, fetchMeJson, MeApiError, writeMe } from "./me-client"
 import type { MusicKitInstance } from "./musickit-client"
 import { STOREFRONT } from "./storefront"
 import type { AmList, AmPlaylist, AmSong } from "./types"
@@ -160,8 +161,70 @@ export function addToPlaylist(music: MusicKitInstance, playlistId: string, track
 
 /** 내 플레이리스트(p.xxx)의 이름·설명을 바꿔요. 공식 API 에는 없어서 amp 프록시로 보내요 */
 export function editPlaylist(music: MusicKitInstance, libraryId: string, name: string, description: string) {
-  return patchMe(music, `/v1/me/library/playlists/${encodeURIComponent(libraryId)}`, {
+  return writeMe(music, "PATCH", `/v1/me/library/playlists/${encodeURIComponent(libraryId)}`, {
     attributes: { name, description },
+  })
+}
+
+/** 화면에서 본 곡 목록과 Apple 쪽 목록이 달라서(다른 기기에서 바꿨거나 1,000곡이 넘어서) 고치지 않았어요 */
+export class PlaylistChangedError extends Error {
+  constructor() {
+    super("플레이리스트가 다른 곳에서 바뀌었어요")
+  }
+}
+
+/** 플레이리스트 곡 목록 전체를 원래 종류(곡·뮤직비디오)까지 그대로 받아요. 곡이 없으면 Apple 이 404를 줘요 */
+async function fetchPlaylistItems(music: MusicKitInstance, playlistId: string): Promise<AmSong[]> {
+  const items: AmSong[] = []
+  for (let offset = 0; offset < 10_000; offset += 100) {
+    let page: AmList<AmSong>
+    try {
+      page = await fetchMeJson<AmList<AmSong>>(
+        music,
+        `/v1/me/library/playlists/${encodeURIComponent(playlistId)}/tracks`,
+        { limit: 100, offset }
+      )
+    } catch (error) {
+      if (error instanceof MeApiError && error.status === 404 && offset === 0) return []
+      throw error
+    }
+    items.push(...page.data)
+    if (!page.next || page.data.length < 100) break
+  }
+  return items
+}
+
+/**
+ * 내 플레이리스트의 곡을 빼거나 순서를 바꿔요. 공식 API 에는 없어서 amp 프록시로 목록을 통째로 PUT 해요.
+ * - shownIds: 화면에 보이던 곡들의 보관함 아이디 (지금 Apple 쪽 목록과 같아야 고쳐요)
+ * - order: 새 순서. shownIds 의 자리 번호를 새 순서대로 (뺀 곡은 넣지 않아요)
+ * 화면에 안 보이는 항목(뮤직비디오 등)은 원래 자리 근처에 그대로 둬요.
+ * 통째로 바꾸는 거라, 보이던 목록과 Apple 쪽 목록이 다르면 곡을 잃지 않게 PlaylistChangedError 를 던져요.
+ */
+export async function editPlaylistTracks(
+  music: MusicKitInstance,
+  playlistId: string,
+  shownIds: readonly string[],
+  order: readonly number[]
+): Promise<void> {
+  const items = await fetchPlaylistItems(music, playlistId)
+  const shown = items.filter((item) => songToTrack(item) !== null)
+  if (shown.length !== shownIds.length || shown.some((item, i) => item.id !== shownIds[i])) {
+    throw new PlaylistChangedError()
+  }
+  if (order.some((i) => !Number.isInteger(i) || i < 0 || i >= shown.length) || new Set(order).size !== order.length) {
+    throw new Error("잘못된 순서예요")
+  }
+
+  // 보이던 곡 자리에 새 순서대로 채우고, 남는 자리(뺀 곡 수만큼)는 버려요
+  const next: AmSong[] = []
+  let k = 0
+  for (const item of items) {
+    if (songToTrack(item) === null) next.push(item)
+    else if (k < order.length) next.push(shown[order[k++]])
+  }
+  await writeMe(music, "PUT", `/v1/me/library/playlists/${encodeURIComponent(playlistId)}/tracks`, {
+    data: next.map((item) => ({ id: item.id, type: item.type })),
   })
 }
 

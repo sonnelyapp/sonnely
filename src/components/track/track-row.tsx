@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactNode } from "react"
+
 import { CoverArt } from "@/components/cover-art"
 import { IntentLink } from "@/components/intent-link"
 import { usePlayer } from "@/components/player/player-provider"
@@ -36,6 +38,9 @@ export function TrackRow({
   showAlbum = true,
   highlight = false,
   position,
+  handle,
+  dragging = false,
+  onRemoveFromPlaylist,
 }: {
   track: Track
   queue: Track[]
@@ -48,6 +53,12 @@ export function TrackRow({
   showAlbum?: boolean
   /** 링크로 들어온 곡을 눈에 띄게 */
   highlight?: boolean
+  /** 내 플레이리스트에서 순서를 바꾸는 손잡이 (줄 맨 앞) */
+  handle?: ReactNode
+  /** 끌어서 옮기는 중인 줄 */
+  dragging?: boolean
+  /** 내 플레이리스트에서만: ⋯ 메뉴의 "이 플레이리스트에서 빼기" */
+  onRemoveFromPlaylist?: () => void
 }) {
   const { current, isPlaying, loading, play, queue: playing, queueIndex, shuffle } = usePlayer()
   // 같은 곡이 목록에 두 번 있으면 지금 틀고 있는 자리만 강조해요.
@@ -67,9 +78,11 @@ export function TrackRow({
       className={cn(
         "group/track flex w-full items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted/60",
         (active || highlight) && "bg-muted/60",
-        !isPlayable(track) && "opacity-50"
+        !isPlayable(track) && "opacity-50",
+        dragging && "relative z-10 bg-muted shadow-lg ring-1 ring-border"
       )}
     >
+      {handle}
       {rank !== undefined && (
         <span
           className={cn(
@@ -140,6 +153,7 @@ export function TrackRow({
 
       <TrackMenu
         track={track}
+        onRemoveFromPlaylist={onRemoveFromPlaylist}
         className="-ml-1 md:opacity-0 md:group-hover/track:opacity-100 md:focus-visible:opacity-100 md:data-[popup-open]:opacity-100"
       />
     </li>

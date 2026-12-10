@@ -41,12 +41,12 @@ pnpm dev          # http://localhost:3000
   - 키를 다시 넣을 때는 사용자가 `scripts/set-apple-key.ps1`을 직접 실행해요.
 - 컴퓨터 앱: `desktop/README.md`를 보세요 (`cd desktop`, `npm install`, `npm run dev`). desktop만 pnpm이 아니라 **npm**이고, Rust가 필요해요.
   - 이 Windows PC는 MinGW(gnu) Rust예요. 프로젝트 경로에 한글이 있어서 영문 경로로 복사해 빌드해야 해요 (README 참고).
-  - **창을 닫으면 끄지 않고 트레이로 숨어요** (0.4.0부터). 음악은 계속 나와요. 트레이 아이콘: Windows 는 왼쪽 클릭으로 창 열기, 오른쪽 클릭으로 메뉴(열기·재생/일시정지·이전·다음·끄기). macOS 는 메뉴 막대 아이콘을 누르면 메뉴, Dock 아이콘을 누르면 창이 다시 떠요.
+  - **창 닫기:** 0.4.2부터 기본은 창을 닫으면(Alt+F4 포함) 앱이 완전히 꺼져요 (Spotify 방식, 사용자 요청). 설정 > 컴퓨터 앱 "창을 닫을 때 트레이로 숨기기"를 켜면 숨기만 하고 음악이 계속 나와요 (`prefs.rs`, 앱 설정 폴더의 `close-to-tray` 파일, 명령 `get_close_to_tray`·`set_close_to_tray`, 웹 `settings/close-to-tray.tsx`). 0.4.0~0.4.1은 늘 숨겼어요. 트레이 아이콘은 늘 있어요: Windows 는 왼쪽 클릭으로 창 열기, 오른쪽 클릭으로 메뉴(열기·재생/일시정지·이전·다음·끄기). macOS 는 메뉴 막대 아이콘을 누르면 메뉴, Dock 아이콘을 누르면 창이 다시 떠요.
     - 재생 메뉴는 웹에 `sonnely:media` 이벤트(`toggle`·`next`·`previous`)를 보내고 `player-provider.tsx`가 받아요.
   - 앱은 페이지마다 `window.__SONNELY__ = { url, platform, version }`을 넣어요. 설정 맨 아래 "Sonnely Windows 앱 · 버전 0.4.1"이 이걸 읽어요 (`settings/app-version.tsx`). `version`은 0.4.1부터라, 그 전 앱이면 "버전 0.4.0 이하"로 보여요.
   - 같은 줄의 **"업데이트 확인"** 버튼은 앱 명령 `check_update`(새 버전 번호 또는 null)·`install_update`(받아서 설치하고 다시 켜기)를 불러요 (`update.rs`). 원격 페이지가 부르려면 `build.rs`의 `AppManifest` 명령 목록과 `capabilities/remote.json`의 `allow-check-update`·`allow-install-update`가 있어야 해요. 0.4.0 이하 앱·Linux 앱(크롬 창)은 버튼이 안 보여요.
   - 시험할 때 "업데이트"를 누르면 진짜 설치 프로그램이 돌아서 이 PC에 설치된 Sonnely 를 바꿔요. 확인만 하려면 시험용 복사본의 버전을 낮춰 "업데이트 확인"까지만 눌러 보세요.
-    - Windows 업데이트 설치는 창 닫기가 아니라 트레이 메뉴 "Sonnely 끄기" 때 돼요.
+    - Windows 업데이트 설치는 앱이 완전히 꺼질 때 돼요 (트레이 메뉴 "Sonnely 끄기", 또는 트레이 숨기기가 꺼진 채로 창 닫기).
     - 이 PC에는 설치된 Sonnely 가 켜져 있을 수 있어요. 시험 빌드는 같은 아이디면 single-instance 로 그 앱에 넘어가고 꺼져요. 시험용 복사본에서만 `identifier`를 바꿔 빌드하세요.
 - 검사: `npx tsc --noEmit -p .` 와 `pnpm lint`. 테스트 코드는 없어요. **prettier는 안 써요** (전체 포맷 돌리지 마세요).
   - 코드 모양: 세미콜론 없음, 큰따옴표, 한 줄 120자 정도. 주석은 한국어로 왜 그렇게 했는지 써요.
@@ -93,7 +93,7 @@ pnpm dev          # http://localhost:3000
 | `src/components/sidebar/*` | 컴퓨터 화면 왼쪽 메뉴 (Apple Music 클래식 배치) |
 | `src/components/bottom-tabs*.tsx` | 휴대폰 아래 탭: 홈·신곡·라디오·검색·보관함 |
 | `desktop/linux/` | Linux 앱: 크롬 계열 브라우저를 앱 창(`--app`)으로 띄우는 스크립트·바로가기와 `.deb` 만들기. Tauri Linux 화면(WebKitGTK)은 Widevine 이 없어서예요 (`desktop/README.md`의 "Linux") |
-| `desktop/` | Tauri 앱 (`src-tauri/src/main.rs` 창·링크, `tray.rs` 트레이 아이콘·메뉴, `update.rs` 자동 업데이트, `bridge.js` 창 버튼·끌기·알림, `dist/index.html` 시작·오프라인 화면, `SONNELY_URL`로 띄울 주소) |
+| `desktop/` | Tauri 앱 (`src-tauri/src/main.rs` 창·링크, `tray.rs` 트레이 아이콘·메뉴, `prefs.rs` 창 닫기 설정, `update.rs` 자동 업데이트, `bridge.js` 창 버튼·끌기·알림, `dist/index.html` 시작·오프라인 화면, `SONNELY_URL`로 띄울 주소) |
 | `docs/` | `setup-apple-music.md`(키 만들기), `deploy.md`(배포) |
 
 ## 4. 꼭 알아야 할 함정

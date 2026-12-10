@@ -78,6 +78,19 @@ export async function deleteMe(music: MusicKitInstance, path: string): Promise<v
   if (!res.ok && res.status !== 404) throw new MeApiError(res.status)
 }
 
+/** 우리 amp 프록시로 보관함 항목 하나를 고쳐요 (지금은 플레이리스트 이름·설명만) */
+export async function patchMe(music: MusicKitInstance, path: string, body: unknown): Promise<void> {
+  const normalized = path.replace(/^\/?v1\/me\/?/, "")
+  const userToken = await resolveMusicUserToken(music)
+  const res = await fetch(`/api/apple-music/me/${normalized}`, {
+    method: "PATCH",
+    headers: { "Music-User-Token": userToken, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  })
+  if (!res.ok) throw new MeApiError(res.status)
+}
+
 /** /v1/me/... 경로를 우리 amp 프록시로 불러와요 */
 export async function fetchMeJson<T>(
   music: MusicKitInstance,

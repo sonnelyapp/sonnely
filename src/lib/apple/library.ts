@@ -5,7 +5,7 @@
  */
 
 import type { Track } from "@/lib/types"
-import { deleteMe, fetchMeJson } from "./me-client"
+import { deleteMe, fetchMeJson, patchMe } from "./me-client"
 import type { MusicKitInstance } from "./musickit-client"
 import { STOREFRONT } from "./storefront"
 import type { AmList, AmPlaylist, AmSong } from "./types"
@@ -155,6 +155,13 @@ export async function getEditablePlaylists(music: MusicKitInstance) {
 export function addToPlaylist(music: MusicKitInstance, playlistId: string, tracks: Track[]) {
   return send(music, `/v1/me/library/playlists/${encodeURIComponent(playlistId)}/tracks`, "POST", {
     data: tracks.map(songRef),
+  })
+}
+
+/** 내 플레이리스트(p.xxx)의 이름·설명을 바꿔요. 공식 API 에는 없어서 amp 프록시로 보내요 */
+export function editPlaylist(music: MusicKitInstance, libraryId: string, name: string, description: string) {
+  return patchMe(music, `/v1/me/library/playlists/${encodeURIComponent(libraryId)}`, {
+    attributes: { name, description },
   })
 }
 

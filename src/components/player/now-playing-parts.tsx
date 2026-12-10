@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { Fragment, useState } from "react"
 import Link from "next/link"
 import { Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react"
 
@@ -9,6 +9,7 @@ import { albumHref, artistHref, formatDuration, formatReleaseDate } from "@/lib/
 import type { Lyrics } from "@/lib/lyrics/format"
 import type { Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { autoplaySetting } from "./autoplay"
 import { LiveBadge } from "./live-badge"
 import { LyricsView } from "./lyrics-view"
 import { RepeatButton, ShuffleButton } from "./play-mode-buttons"
@@ -197,7 +198,8 @@ export function SidePanel({
 }
 
 export function QueueList({ limit }: { limit?: number }) {
-  const { queue, queueIndex, repeat, station, jumpTo, removeFromQueue, moveInQueue } = usePlayer()
+  const { queue, queueIndex, autoplayed, repeat, station, jumpTo, removeFromQueue, moveInQueue } = usePlayer()
+  const autoplay = autoplaySetting.useValue()
   const [dragFrom, setDragFrom] = useState<number | null>(null)
   const [dropAt, setDropAt] = useState<number | null>(null)
   // 재생 목록에서 몇 번째 자리인지도 같이 들고 다녀요 (같은 곡이 두 번 있을 수 있어요)
@@ -210,6 +212,8 @@ export function QueueList({ limit }: { limit?: number }) {
         ? [...withIndex.slice(queueIndex + 1), ...withIndex.slice(0, queueIndex)]
         : withIndex.slice(queueIndex + 1)
   const upcoming = limit ? following.slice(0, limit) : following
+  // 자동 재생으로 붙은 곡이 시작하는 자리에 "자동 재생" 줄을 넣어요
+  const autoplayStart = upcoming.findIndex(({ track }) => autoplayed.has(track.id))
 
   if (repeat === "one" && !station) {
     return <p className="py-2 text-sm text-muted-foreground">지금 곡을 계속 반복하고 있어요.</p>
@@ -221,6 +225,10 @@ export function QueueList({ limit }: { limit?: number }) {
         {station.isLive ? "생방송이라 다음 곡을 미리 볼 수 없어요." : "다음 곡은 라디오가 이어서 골라 줘요."}
       </p>
     )
+  }
+
+  if (upcoming.length === 0 && autoplay && queueIndex >= 0) {
+    return <p className="py-2 text-sm text-muted-foreground">이 곡이 끝나면 비슷한 곡을 이어서 틀어요.</p>
   }
 
   if (upcoming.length === 0) {
@@ -240,63 +248,69 @@ export function QueueList({ limit }: { limit?: number }) {
 
   return (
     <ol className="-mx-2 flex flex-col">
-      {upcoming.map(({ track: t, at }) => {
+      {upcoming.map(({ track: t, at }, i) => {
         // 지금 곡 뒤에 있는 곡만 빼거나 옮길 수 있어요 (전체 반복으로 다시 보이는 앞쪽 곡은 그대로)
         const editable = !limit && at > queueIndex
         const dropping = dragFrom !== null && dropAt === at && dragFrom !== at
         return (
-          <li
-            key={at}
-            draggable={editable}
-            onDragStart={(e) => {
-              e.dataTransfer.effectAllowed = "move"
-              setDragFrom(at)
-            }}
-            onDragOver={(e) => {
-              if (dragFrom === null || !editable) return
-              e.preventDefault()
-              setDropAt(at)
-            }}
-            onDrop={(e) => {
-              e.preventDefault()
-              if (dragFrom !== null) moveInQueue(dragFrom, at)
-              endDrag()
-            }}
-            onDragEnd={endDrag}
-            className={cn(
-              "group relative flex items-center rounded-lg hover:bg-foreground/8",
-              editable && "cursor-grab active:cursor-grabbing",
-              dragFrom === at && "opacity-40",
-              // 놓을 자리를 선으로 보여줘요. 아래로 옮기면 그 곡 뒤, 위로 옮기면 그 곡 앞에 들어가요
-              dropping &&
-                "after:absolute after:inset-x-2 after:h-0.5 after:rounded-full after:bg-foreground",
-              dropping && (dragFrom < at ? "after:-bottom-px" : "after:-top-px")
+          <Fragment key={at}>
+            {i === autoplayStart && (
+              <li className={cn("px-2 pb-1 text-xs font-bold text-muted-foreground", i > 0 && "pt-4")}>
+                자동 재생 · 비슷한 곡
+              </li>
             )}
-          >
-            <button
-              type="button"
-              onClick={() => jumpTo(at)}
-              className="flex min-w-0 flex-1 items-center gap-3 p-2 text-left"
+            <li
+              draggable={editable}
+              onDragStart={(e) => {
+                e.dataTransfer.effectAllowed = "move"
+                setDragFrom(at)
+              }}
+              onDragOver={(e) => {
+                if (dragFrom === null || !editable) return
+                e.preventDefault()
+                setDropAt(at)
+              }}
+              onDrop={(e) => {
+                e.preventDefault()
+                if (dragFrom !== null) moveInQueue(dragFrom, at)
+                endDrag()
+              }}
+              onDragEnd={endDrag}
+              className={cn(
+                "group relative flex items-center rounded-lg hover:bg-foreground/8",
+                editable && "cursor-grab active:cursor-grabbing",
+                dragFrom === at && "opacity-40",
+                // 놓을 자리를 선으로 보여줘요. 아래로 옮기면 그 곡 뒤, 위로 옮기면 그 곡 앞에 들어가요
+                dropping &&
+                  "after:absolute after:inset-x-2 after:h-0.5 after:rounded-full after:bg-foreground",
+                dropping && (dragFrom < at ? "after:-bottom-px" : "after:-top-px")
+              )}
             >
-              <CoverArt hue={t.coverHue} src={t.coverUrl} className="size-11" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold">{t.title}</span>
-                <span className="block truncate text-xs text-muted-foreground">{t.artistName}</span>
-              </span>
-              <span className="text-xs text-muted-foreground tabular-nums">{formatDuration(t.durationSec)}</span>
-            </button>
-            {editable && (
               <button
                 type="button"
-                onClick={() => removeFromQueue(at)}
-                aria-label={`${t.title} 목록에서 빼기`}
-                title="목록에서 빼기"
-                className="mr-1 grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                onClick={() => jumpTo(at)}
+                className="flex min-w-0 flex-1 items-center gap-3 p-2 text-left"
               >
-                <X className="size-4" />
+                <CoverArt hue={t.coverHue} src={t.coverUrl} className="size-11" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{t.title}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{t.artistName}</span>
+                </span>
+                <span className="text-xs text-muted-foreground tabular-nums">{formatDuration(t.durationSec)}</span>
               </button>
-            )}
-          </li>
+              {editable && (
+                <button
+                  type="button"
+                  onClick={() => removeFromQueue(at)}
+                  aria-label={`${t.title} 목록에서 빼기`}
+                  title="목록에서 빼기"
+                  className="mr-1 grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                >
+                  <X className="size-4" />
+                </button>
+              )}
+            </li>
+          </Fragment>
         )
       })}
     </ol>

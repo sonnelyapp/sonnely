@@ -13,6 +13,7 @@ import {
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { songToTrack, stationAsTrack } from "@/lib/apple/convert"
 import { isAppleAuthError } from "@/lib/apple/music-request"
+import { findSimilarTracks } from "@/lib/apple/similar-tracks"
 import {
   type MusicKitInstance,
   type MusicKitMediaItem,
@@ -23,6 +24,7 @@ import {
   toQueueItem,
 } from "@/lib/apple/musickit-client"
 import { isPlayable, type PlayableTrack, type Station, type Track } from "@/lib/types"
+import { autoplaySetting } from "./autoplay"
 import {
   DEFAULT_PLAY_MODES,
   loadPlayModes,
@@ -41,6 +43,8 @@ type PlayerContextValue = {
   queue: Track[]
   /** 재생 목록에서 지금 곡의 자리. 같은 곡이 두 번 있어도 헷갈리지 않게 아이디 대신 써요 */
   queueIndex: number
+  /** 자동 재생으로 이어 붙인 곡의 아이디. 다음 곡 목록에서 "자동 재생" 줄을 보여 주려고 써요 */
+  autoplayed: ReadonlySet<string>
   isPlaying: boolean
   position: number
   /** 지금 곡 길이 (초). 미리듣기는 30초예요 */
@@ -152,6 +156,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const stationRef = useRef<Station | null>(null)
   /** 지금 재생 목록의 곡들 (MusicKit 아이디 → 화면용 곡). 커버·앨범 정보를 그대로 쓰려고 들고 있어요 */
   const knownRef = useRef(new Map<string, Track>())
+  const autoplay = autoplaySetting.useValue()
+  const [autoplayed, setAutoplayed] = useState<ReadonlySet<string>>(() => new Set())
+  /** 같은 목록·같은 마지막 곡으로 비슷한 곡을 두 번 찾지 않게 기억해요 */
+  const autoplayKeyRef = useRef<string | null>(null)
 
   /** MusicKit이 보관함/카탈로그 아이디 중 아무거나 줘도 같은 곡을 찾게 기억해요 */
   const rememberTrack = (map: Map<string, Track>, t: PlayableTrack) => {
@@ -272,6 +280,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       const known = new Map<string, Track>()
       for (const t of queue) rememberTrack(known, t)
       knownRef.current = known
+      setAutoplayed(new Set())
       setQueue(queue)
       setQueueIndex(index)
       setCurrent(track)
@@ -307,6 +316,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       }
       stationRef.current = target
       knownRef.current = new Map()
+      setAutoplayed(new Set())
       setStation(target)
       setQueue([])
       setQueueIndex(-1)
@@ -447,6 +457,29 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     [music]
   )
 
+  // 자동 재생: 마지막 곡을 틀기 시작하면 비슷한 곡을 찾아 끝에 붙여요. 미리 붙여 둬야 곡이 끊기지 않고 넘어가요.
+  // 라디오·반복 중에는 하지 않아요 (전체 반복은 처음으로 돌아가고, 한 곡 반복은 그 곡만 틀어요)
+  useEffect(() => {
+    if (!music || !autoplay || station || modes.repeat !== "off") return
+    if (queueIndex < 0 || queueIndex !== queue.length - 1) return
+    const seed = queue[queueIndex]
+    const key = `${queue.length}:${seed.id}`
+    if (autoplayKeyRef.current === key) return
+    autoplayKeyRef.current = key
+    const known = knownRef.current
+    const length = music.queue.length
+    const exclude = new Set(queue.flatMap((t) => (t.playParams?.catalogId ? [t.id, t.playParams.catalogId] : [t.id])))
+    findSimilarTracks(music, seed, exclude)
+      .then(async (tracks) => {
+        // 찾는 동안 다른 목록을 틀었거나 직접 곡을 넣었으면 붙이지 않아요
+        if (tracks.length === 0 || knownRef.current !== known || music.queue.length !== length) return
+        for (const t of tracks) rememberTrack(known, t)
+        setAutoplayed((prev) => new Set([...prev, ...tracks.map((t) => t.id)]))
+        await music.playLater({ items: tracks.map(toQueueItem) })
+      })
+      .catch((error: unknown) => console.error(error))
+  }, [music, autoplay, station, modes.repeat, queue, queueIndex])
+
   useEffect(() => {
     if (!notice) return
     const id = window.setTimeout(() => setNotice(null), 4000)
@@ -476,6 +509,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       current,
       queue,
       queueIndex,
+      autoplayed,
       isPlaying,
       position,
       duration: length,
@@ -505,6 +539,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       current,
       queue,
       queueIndex,
+      autoplayed,
       isPlaying,
       position,
       length,

@@ -107,6 +107,7 @@ export type AmArtist = {
   }
   views?: {
     "top-songs"?: { data: AmSong[] }
+    "similar-artists"?: { data: AmArtist[] }
     "full-albums"?: { data: AmAlbum[] }
     singles?: { data: AmAlbum[] }
     "latest-release"?: { data: AmAlbum[] }

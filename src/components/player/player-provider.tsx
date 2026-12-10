@@ -13,6 +13,7 @@ import {
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { songToTrack, stationAsTrack } from "@/lib/apple/convert"
 import { keepPlaybackConnectionsWarm } from "@/lib/apple/keep-warm"
+import { prepareTrack, takePrepared } from "@/lib/apple/prepare"
 import { isAppleAuthError } from "@/lib/apple/music-request"
 import { findSimilarTracks } from "@/lib/apple/similar-tracks"
 import {
@@ -77,6 +78,8 @@ type PlayerContextValue = {
   /** 곡을 queue 순서대로 재생해요. 이미 재생 중인 곡이면 일시정지/재생을 전환해요 */
   /** position: 목록에서 누른 줄 번호. 같은 곡이 두 번 있을 때 누른 자리부터 틀려고 받아요 */
   play: (track: Track, queue?: Track[], position?: number) => void
+  /** 곡 위에 마우스를 올렸을 때: 누르면 바로 나오게 미리 준비해요 (lib/apple/prepare.ts) */
+  prepare: (track: Track) => void
   /** 라디오를 틀고 있으면 그 스테이션. 곡을 틀면 비워요 */
   station: Station | null
   /** 라디오 스테이션을 틀어요. 이미 그 스테이션이면 일시정지/재생을 전환해요 */
@@ -124,6 +127,11 @@ function splitRepeats(queue: PlayableTrack[]): PlayableTrack[][] {
     seen.add(t.playParams.id)
   }
   return runs
+}
+
+/** 재생 목록을 MusicKit에 넘길 모양으로 바꿔요. 누른 곡을 미리 준비해 뒀으면 그걸 넣어 바로 틀어요 */
+function withPrepared(queue: PlayableTrack[], index: number) {
+  return queue.map((t, i) => (i === index && takePrepared(t)) || toQueueItem(t))
 }
 
 /** 첫 묶음은 setQueue로, 나머지는 playLater로 이어 붙이고, 누른 자리가 뒤쪽 묶음이면 거기로 옮겨 틀어요 */
@@ -344,7 +352,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       // 같은 곡이 여러 번이면 MusicKit이 하나를 빼서, 묶음으로 나눠 넣어요
       const loaded = repeated
         ? setQueueWithRepeats(mk, splitRepeats(queue), index)
-        : mk.setQueue({ items: queue.map(toQueueItem), startWith: track.playParams.id, startPlaying: true })
+        : mk.setQueue({ items: withPrepared(queue, index), startWith: track.playParams.id, startPlaying: true })
       loaded.catch((error: unknown) => {
         console.error(error)
         stopLoading()
@@ -352,6 +360,16 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       })
     },
     [current, ready]
+  )
+
+  const prepare = useCallback(
+    (track: Track) => {
+      if (!music || !isPlayable(track)) return
+      // 이미 틀고 있는 곡은 준비할 필요가 없어요
+      if (current?.id === track.id) return
+      prepareTrack(music, track)
+    },
+    [music, current]
   )
 
   const playStation = useCallback(
@@ -598,6 +616,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       notify: setNotice,
       dismissNotice,
       play,
+      prepare,
       station,
       playStation,
       toggle,
@@ -627,6 +646,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       notice,
       dismissNotice,
       play,
+      prepare,
       station,
       playStation,
       toggle,

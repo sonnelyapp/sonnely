@@ -156,6 +156,8 @@ pnpm dev          # http://localhost:3000
   - **더 알아낸 것 (2026-12-10, CDP로 요청마다 잼):** 곡 하나를 틀 때 MusicKit은 `/v1/me/account`(첫 재생만) → `webPlayback`(재생 정보, 서버 약 0.9초) → `widevineCert`(첫 재생만, 약 0.7초) → `acquireWebPlaybackLicense`(약 0.75초) → 음악 파일 순서로 요청해요. Apple 서버 시간만 합쳐 1.5~2.5초가 바닥이에요.
   - 이 집 인터넷에서는 `play.itunes.apple.com`·`aod-ssl.itunes.apple.com`과 **새 연결(TLS)을 맺는 데 2~5초**가 걸리거나 실패해요 (Windows curl·WSL openssl 둘 다. 다른 Apple 서버는 0.2초). 게다가 **10초쯤 조용하면 연결이 말없이 끊겨서**, 그다음 요청은 "Failed to fetch"로 실패해요.
   - 그래서 `lib/apple/keep-warm.ts`가 5초마다 작은 요청(widevineCert GET, 쿠키 없이)을 보내 연결을 살려 둬요. 음악 파일 서버(aod-ssl) HEAD 는 차이가 없고 403 이 콘솔에 쌓여서 뺐어요. Apple Music 연결돼 있고 창이 보이거나 재생 중일 때만, 10분 넘게 가만히 있으면 멈춰요. 쿠키 없이(`credentials: "omit"`) 보내야 MusicKit 요청과 같은 연결을 써요. 루트 HEAD는 play 서버 연결을 살리지 못했어요.
+  - **VPN:** 2026-12-10 느렸던 진짜 원인은 ProtonVPN(일본 출구)이었어요. play.itunes 연결이 2~5초·실패 → WARP(한국 출구)로 바꾸니 0.07~0.25초, 누르고 소리까지 4~10초 → 2.3~2.7초. 사용자가 느리다고 하면 VPN부터 확인하세요 (`Find-NetRoute`로 Apple IP가 어느 어댑터로 나가는지).
+  - **마우스 올리면 미리 준비:** `lib/apple/prepare.ts`. 곡 줄에 150ms 마우스를 올려 두면 `music._services.mediaItemPlayback.prepareToPlay(new MusicKit.MediaItem(..))`로 재생 정보를 미리 받아 두고, 누르면 그 MediaItem 을 setQueue 에 넣어요 (공개 API 아님, 없어지면 조용히 예전처럼). 실제 앱에서 2.4초 → 2.2초 정도. 남은 2초는 DRM 준비·라이선스·첫 음악 조각이라 MusicKit 안이에요. `mk-hlsjs-item-preloading` dev flag(localStorage)는 켜도 차이 없었어요.
   - **MusicKit 자체 오류 창:** 재생 오류 때 MusicKit이 화면 전체를 막는 `#musickit-dialog`("Failed to fetch")를 띄워요. 닫기 전에는 아무것도 못 눌러요. `configure({ suppressErrorDialog: true })`로 꺼 두고, 오류는 `mediaPlaybackError`로 받아 우리 알림으로 보여 줘요.
 - **Linux 앱 시험**은 Windows의 WSL(Ubuntu)에서 했어요 (2026-12-10). WSL 안에 Google Chrome과 `sonnely` 패키지가 깔려 있어요 (시험용 크롬 프로필은 지웠어요).
   - `sudo`가 비밀번호를 물어서, 설치 같은 건 `wsl -d Ubuntu -u root`로 해요.

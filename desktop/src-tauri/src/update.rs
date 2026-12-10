@@ -5,6 +5,7 @@
 // - Windows: 앱을 완전히 끌 때(트레이 메뉴 "Sonnely 끄기") 조용히 설치해요 (켜 있는 동안에는 파일을 바꿀 수 없어서).
 //   창 닫기는 트레이로 숨기만 해서 설치하지 않아요. 다음에 켜면 새 버전이에요.
 // 받은 뒤에는 웹 화면에 작은 알림을 띄워요 (bridge.js 의 __sonnelyNotice).
+// 설정의 "업데이트 확인" 버튼으로 바로 확인하고, 있으면 바로 설치·다시 켤 수도 있어요 (check_update, install_update).
 // 새 버전으로 처음 켜면 "업데이트됐어요" 알림을 한 번 띄워요 (remember_version, announce_updated).
 //
 // 업데이트 파일은 Tauri 서명 키로 서명돼요. 공개 키는 tauri.conf.json, 비밀 키는 GitHub Secrets 에만 있어요.
@@ -58,7 +59,8 @@ const CHECK_DELAY: Duration = Duration::from_secs(8);
 pub struct Pending(Mutex<Option<(Update, Vec<u8>)>>);
 
 pub fn start(app: &AppHandle) {
-    // 개발용 빌드(`npm run dev`)에서는 확인하지 않아요
+    app.manage(Checked::default());
+    // 개발용 빌드(`npm run dev`)에서는 켤 때 확인하지 않아요 (설정의 버튼으로는 돼요)
     if cfg!(debug_assertions) {
         return;
     }
@@ -91,7 +93,7 @@ async fn check(app: &AppHandle) -> tauri_plugin_updater::Result<()> {
         if let Some(pending) = app.try_state::<Pending>() {
             *pending.0.lock().unwrap() = Some((update, bytes));
         }
-        notice(app, &format!("새 버전({version})을 받았어요. 트레이 아이콘에서 Sonnely를 끄면 설치돼요."));
+        notice(app, &format!("새 버전({version})을 받았어요. 설정에서 '업데이트'를 누르면 바로 설치돼요."));
     }
 
     Ok(())
@@ -105,6 +107,48 @@ pub fn install_pending(app: &AppHandle) {
     if let Err(error) = update.restart_after_install(false).install(bytes) {
         eprintln!("업데이트 설치 실패: {error}");
     }
+}
+
+/// 설정의 "업데이트 확인"에서 찾은 새 버전. "업데이트" 버튼이 이걸 설치해요
+#[derive(Default)]
+pub struct Checked(Mutex<Option<Update>>);
+
+/// 설정의 "업데이트 확인": 새 버전 번호, 없으면 null
+#[tauri::command]
+pub async fn check_update(app: AppHandle) -> Result<Option<String>, String> {
+    let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
+    let version = update.as_ref().map(|update| update.version.clone());
+    if let Some(checked) = app.try_state::<Checked>() {
+        *checked.0.lock().unwrap() = update;
+    }
+    Ok(version)
+}
+
+/// 설정의 "업데이트" 버튼: 새 버전을 받아 설치하고 앱을 다시 켜요.
+/// Windows 는 설치 프로그램이 이 앱을 끄고 설치한 뒤 다시 켜요. macOS 는 앱 파일을 바꾸고 바로 다시 켜요
+#[tauri::command]
+pub async fn install_update(app: AppHandle) -> Result<(), String> {
+    // Windows: 켤 때 이미 받아 둔 게 있으면 그걸 바로 설치해요
+    let pending = app.try_state::<Pending>().and_then(|pending| pending.0.lock().unwrap().take());
+    if let Some((update, bytes)) = pending {
+        return update.install(bytes).map_err(|e| e.to_string());
+    }
+
+    let checked = app.try_state::<Checked>().and_then(|checked| checked.0.lock().unwrap().take());
+    let update = match checked {
+        Some(update) => update,
+        None => app
+            .updater()
+            .map_err(|e| e.to_string())?
+            .check()
+            .await
+            .map_err(|e| e.to_string())?
+            .ok_or_else(|| "이미 최신 버전이에요".to_string())?,
+    };
+    let bytes = update.download(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
+    update.install(bytes).map_err(|e| e.to_string())?;
+    // Windows 는 위 install 에서 이 프로세스가 끝나요. macOS 는 여기서 새 버전으로 다시 켜요
+    app.restart();
 }
 
 fn notice(app: &AppHandle, text: &str) {

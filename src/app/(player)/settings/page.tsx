@@ -4,6 +4,7 @@ import { AppleMusicSetting } from "@/components/apple/apple-music-setting"
 import { AutoplaySetting } from "@/components/player/autoplay"
 import { ShortcutsSetting } from "@/components/player/keyboard-shortcuts"
 import { SleepTimerSetting } from "@/components/player/sleep-timer"
+import { AppVersionSetting } from "@/components/settings/app-version"
 import { SettingsList } from "@/components/settings/settings-ui"
 import { ThemeSetting } from "@/components/theme/theme-setting"
 
@@ -20,6 +21,7 @@ export default function SettingsPage() {
       <SleepTimerSetting />
       <AppleMusicSetting />
       <ShortcutsSetting />
+      <AppVersionSetting />
     </div>
   )
 }

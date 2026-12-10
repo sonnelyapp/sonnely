@@ -69,6 +69,8 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| tray::show_main(app)))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        // 설정의 "업데이트 확인" 버튼 (update.rs)
+        .invoke_handler(tauri::generate_handler![update::check_update, update::install_update])
         // 창을 닫으면 끄지 않고 숨겨요. 음악은 계속 나오고, 트레이 아이콘으로 다시 열거나 끌 수 있어요 (tray.rs)
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
@@ -82,10 +84,12 @@ fn main() {
             let handle = app.handle().clone();
 
             // 시작 화면(dist/index.html)이 서버에 닿는지 보고 나서 웹으로 넘어가요. 못 닿으면 안내를 보여 줘요
+            // version: 설정 화면에 앱 버전을 보여 줘요 (0.4.1부터)
             let config = format!(
-                "window.__SONNELY__ = {{ url: {}, platform: {} }};\n",
+                "window.__SONNELY__ = {{ url: {}, platform: {}, version: {} }};\n",
                 js_string(target.as_str()),
                 js_string(platform()),
+                js_string(&app.package_info().version.to_string()),
             );
 
             let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))

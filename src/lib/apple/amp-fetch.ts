@@ -4,6 +4,13 @@ import { getWebPlayerDeveloperToken } from "./web-player-token"
 
 const AMP_API = "https://amp-api.music.apple.com"
 
+/** 지울 수 있는 건 보관함의 곡·앨범·플레이리스트 하나씩만이에요 */
+const DELETABLE = /^\/v1\/me\/library\/(songs|albums|playlists)\/[\w.-]+$/
+
+export function isDeletableMePath(path: string): boolean {
+  return DELETABLE.test(path)
+}
+
 /** /v1/me 아래만 허용해요. 경로 조작은 막아요 */
 export function assertMePath(segments: string[]): string {
   if (segments.length === 0) throw new Error("path required")
@@ -20,7 +27,8 @@ export function assertMePath(segments: string[]): string {
 export async function fetchAmpMe(
   path: string,
   musicUserToken: string,
-  searchParams: URLSearchParams
+  searchParams: URLSearchParams,
+  method: "GET" | "DELETE" = "GET"
 ): Promise<Response> {
   const token = await getWebPlayerDeveloperToken()
   const url = new URL(path, AMP_API)
@@ -31,6 +39,7 @@ export async function fetchAmpMe(
   if (!url.searchParams.has("l")) url.searchParams.set("l", "ko-KR")
 
   return fetch(url, {
+    method,
     headers: {
       Authorization: `Bearer ${token}`,
       "Music-User-Token": musicUserToken,

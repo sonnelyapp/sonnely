@@ -1,16 +1,27 @@
 import { connection } from "next/server"
 
-import { assertMePath, fetchAmpMe } from "@/lib/apple/amp-fetch"
+import { assertMePath, fetchAmpMe, isDeletableMePath } from "@/lib/apple/amp-fetch"
+
+type Context = { params: Promise<{ path: string[] }> }
 
 /**
  * 브라우저 → 우리 서버 → amp-api.music.apple.com/v1/me/...
  * MusicKit 공식 키로 보관함이 500일 때, 웹 플레이어 토큰으로 읽어요 (Cider와 같은 길).
  * Music-User-Token 헤더는 MusicKit authorize() 뒤 브라우저가 넣어요.
  */
-export async function GET(
-  request: Request,
-  context: { params: Promise<{ path: string[] }> }
-) {
+export async function GET(request: Request, context: Context) {
+  return proxy(request, context, "GET")
+}
+
+/**
+ * 보관함에서 곡·앨범·플레이리스트 지우기. 공식 Apple Music API 에는 없어서
+ * 웹 플레이어(music.apple.com)처럼 amp-api 로 보내요. 브라우저에서 바로 보내면 CORS 로 막혀요.
+ */
+export async function DELETE(request: Request, context: Context) {
+  return proxy(request, context, "DELETE")
+}
+
+async function proxy(request: Request, context: Context, method: "GET" | "DELETE") {
   await connection()
   const musicUserToken = request.headers.get("Music-User-Token")?.trim()
   if (!musicUserToken) {
@@ -23,13 +34,17 @@ export async function GET(
   } catch {
     return Response.json({ error: "잘못된 경로예요" }, { status: 400 })
   }
+  if (method === "DELETE" && !isDeletableMePath(path)) {
+    return Response.json({ error: "지울 수 없는 경로예요" }, { status: 400 })
+  }
 
   try {
-    const upstream = await fetchAmpMe(path, musicUserToken, new URL(request.url).searchParams)
+    const upstream = await fetchAmpMe(path, musicUserToken, new URL(request.url).searchParams, method)
+    if (upstream.status === 204) return new Response(null, { status: 204 })
     const body = await upstream.text()
     if (!upstream.ok) {
       console.error(
-        `[amp-me] ${upstream.status} ${path}?${new URL(request.url).searchParams}`,
+        `[amp-me] ${method} ${upstream.status} ${path}?${new URL(request.url).searchParams}`,
         body.slice(0, 500)
       )
     }

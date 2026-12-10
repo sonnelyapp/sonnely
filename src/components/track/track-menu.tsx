@@ -13,12 +13,14 @@ import {
   ListPlus,
   ListStart,
   Plus,
+  Trash2,
   UserRound,
 } from "lucide-react"
 
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { AppleMusicMark } from "@/components/apple/apple-music-mark"
 import { NewPlaylistDialog } from "@/components/library/new-playlist-dialog"
+import { RemoveFromLibraryDialog } from "@/components/library/remove-from-library-dialog"
 import { usePlayer } from "@/components/player/player-provider"
 import {
   addToPlaylist,
@@ -50,7 +52,7 @@ const itemClass = cn(
 type Playlist = { id: string; name: string }
 
 /**
- * 곡 줄 끝의 ⋯ 메뉴: 다음에 재생·나중에 재생, 보관함에 추가, 좋아요, 플레이리스트에 담기, 앨범·아티스트로 가기.
+ * 곡 줄 끝의 ⋯ 메뉴: 다음에 재생·나중에 재생, 보관함에 추가·삭제, 좋아요, 플레이리스트에 담기, 앨범·아티스트로 가기.
  * 열 때마다 이 곡이 보관함에 있는지, 좋아요했는지, 담을 수 있는 내 플레이리스트를 새로 물어봐요.
  */
 export function TrackMenu({ track, className }: { track: Track; className?: string }) {
@@ -60,8 +62,9 @@ export function TrackMenu({ track, className }: { track: Track; className?: stri
   const [loved, setLovedState] = useState<boolean | null>(null)
   const [playlists, setPlaylists] = useState<Playlist[] | null>(null)
   const [creating, setCreating] = useState(false)
-  /** 메뉴가 다 닫히고 나서 새 플레이리스트 창을 열어요 (메뉴가 포커스를 되돌리며 창을 덮지 않게) */
-  const createAfterClose = useRef(false)
+  const [removing, setRemoving] = useState(false)
+  /** 메뉴가 다 닫히고 나서 창을 열어요 (메뉴가 포커스를 되돌리며 창을 덮지 않게) */
+  const afterClose = useRef<"create" | "remove" | null>(null)
 
   const ready = authorized && music !== null
   const canSave = ready && isPlayable(track)
@@ -98,10 +101,10 @@ export function TrackMenu({ track, className }: { track: Track; className?: stri
       <Menu.Root
         onOpenChange={(open) => open && load()}
         onOpenChangeComplete={(open) => {
-          if (!open && createAfterClose.current) {
-            createAfterClose.current = false
-            setCreating(true)
-          }
+          if (open || !afterClose.current) return
+          if (afterClose.current === "create") setCreating(true)
+          else setRemoving(true)
+          afterClose.current = null
         }}
       >
         <Menu.Trigger
@@ -136,10 +139,21 @@ export function TrackMenu({ track, className }: { track: Track; className?: stri
               {ready && (
                 <>
                   {inLibrary ? (
-                    <Menu.Item className={itemClass} disabled>
-                      <Check />
-                      보관함에 있음
-                    </Menu.Item>
+                    <>
+                      <Menu.Item className={itemClass} disabled>
+                        <Check />
+                        보관함에 있음
+                      </Menu.Item>
+                      <Menu.Item
+                        className={itemClass}
+                        onClick={() => {
+                          afterClose.current = "remove"
+                        }}
+                      >
+                        <Trash2 />
+                        보관함에서 삭제
+                      </Menu.Item>
+                    </>
                   ) : (
                     <Menu.Item
                       className={itemClass}
@@ -174,7 +188,7 @@ export function TrackMenu({ track, className }: { track: Track; className?: stri
                           <Menu.Item
                             className={itemClass}
                             onClick={() => {
-                              createAfterClose.current = true
+                              afterClose.current = "create"
                             }}
                           >
                             <Plus />
@@ -229,6 +243,7 @@ export function TrackMenu({ track, className }: { track: Track; className?: stri
       </Menu.Root>
 
       {creating && <NewPlaylistDialog tracks={[track]} onClose={() => setCreating(false)} />}
+      {removing && <RemoveFromLibraryDialog track={track} onClose={() => setRemoving(false)} />}
     </>
   )
 }

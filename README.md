@@ -5,11 +5,9 @@ An open-source Apple Music client for Windows, Mac and Linux.
 [Download](https://sonnely.app) · [한국어](https://sonnely.app/ko)
 
 <p align="center">
-  <img src="docs/screenshots/lyrics.jpg" alt="Word-by-word synced lyrics" width="800" />
-</p>
-<p align="center">
-  <img src="docs/screenshots/vinyl.jpg" alt="Vinyl now-playing mode" width="395" />
-  <img src="docs/screenshots/charts.jpg" alt="Charts" width="395" />
+  <a href="https://sonnely.app">
+    <img src="https://sonnely.app/opengraph-image" alt="Sonnely" width="640" />
+  </a>
 </p>
 
 Full playback needs an Apple Music subscription. Not affiliated with Apple.

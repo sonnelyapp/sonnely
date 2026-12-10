@@ -59,6 +59,8 @@ export type MusicKitInstance = {
   musicUserToken?: string
   /** 켜면 전체 곡 대신 30초 미리듣기만 틀어요 */
   previewOnly: boolean
+  /** 음질 (kbps). 64 = 낮음, 256 = 높음 */
+  bitrate: number
   isPlaying: boolean
   volume: number
   /** 0 끄기, 1 곡 섞기 */
@@ -168,6 +170,9 @@ async function fetchToken(): Promise<string> {
   return token
 }
 
+/** MusicKit.PlaybackBitrate.HIGH (kbps). 웹 MusicKit 에서 가장 좋은 음질이에요 (무손실은 공식 앱만) */
+const HIGH_BITRATE = 256
+
 let pending: Promise<MusicKitInstance> | null = null
 
 /** 한 번만 준비하고, 실패하면 다음에 다시 시도해요 */
@@ -187,6 +192,9 @@ export function loadMusicKit(): Promise<MusicKitInstance> {
       suppressErrorDialog: true,
     })
     const music = MusicKit.getInstance()
+    // 늘 높은 음질(256kbps)로. MusicKit은 처음 켤 때 navigator.connection.downlink(인터넷 속도)를 보고 고르는데,
+    // 값이 없으면(Mac 앱의 WebKit) 낮은 음질(64kbps)로 남아요. Windows 도 켤 때 속도가 낮게 잡히면 64kbps 가 돼요
+    music.bitrate = HIGH_BITRATE
     // 로그인 전에는 미리듣기만 틀어요. 안 그러면 MusicKit이 로그인 안 한 사람의 지역을 미국으로 보고,
     // 위에서 정한 한국 스토어와 다르다며 재생을 막아요 (CONTENT_EQUIVALENT)
     const syncPreviewOnly = () => {

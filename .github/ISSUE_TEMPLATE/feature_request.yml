@@ -1,0 +1,11 @@
+name: Feature request
+description: An idea for Sonnely
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: What should it do, and why would it help?
+    validations:
+      required: true

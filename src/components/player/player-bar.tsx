@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useState } from "react"
-import { Maximize2, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react"
+import { LoaderCircle, Maximize2, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
 import { Button } from "@/components/ui/button"
@@ -19,6 +19,7 @@ export function PlayerBar() {
     current,
     station,
     isPlaying,
+    loading,
     position,
     duration,
     volume,
@@ -78,9 +79,11 @@ export function PlayerBar() {
                 size="icon-lg"
                 className="rounded-full bg-foreground text-background hover:bg-foreground/85"
                 onClick={toggle}
-                aria-label={isPlaying ? "일시정지" : "재생"}
+                aria-label={loading ? "불러오는 중" : isPlaying ? "일시정지" : "재생"}
               >
-                {isPlaying ? (
+                {loading ? (
+                  <LoaderCircle className="animate-spin" />
+                ) : isPlaying ? (
                   <Pause className="fill-current" />
                 ) : (
                   <Play className="translate-x-px fill-current" />

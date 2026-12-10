@@ -49,7 +49,7 @@ export function TrackRow({
   /** 링크로 들어온 곡을 눈에 띄게 */
   highlight?: boolean
 }) {
-  const { current, isPlaying, play, queue: playing, queueIndex, shuffle } = usePlayer()
+  const { current, isPlaying, loading, play, queue: playing, queueIndex, shuffle } = usePlayer()
   // 같은 곡이 목록에 두 번 있으면 지금 틀고 있는 자리만 강조해요.
   // 재생 목록 자리가 이 목록과 안 맞으면(다른 목록에서 틀었거나, 섞기·다음에 재생으로 바뀌었으면) 예전처럼 곡으로만 봐요
   const active =
@@ -60,7 +60,7 @@ export function TrackRow({
       playing[queueIndex]?.id !== track.id ||
       playing.length !== queue.length ||
       !queue.some((t, i) => i !== position && t.id === track.id))
-  const label = `${track.artistName} - ${track.title} ${active && isPlaying ? "일시정지" : "재생"}`
+  const label = `${track.artistName} - ${track.title} ${active && loading ? "불러오는 중" : active && isPlaying ? "일시정지" : "재생"}`
 
   return (
     <li
@@ -90,7 +90,7 @@ export function TrackRow({
         >
           <span className={cn("group-hover/track:invisible", active && "invisible")}>{number}</span>
           <span className="absolute inset-0 overflow-hidden rounded-md">
-            <PlayOverlay active={active} playing={isPlaying} bare />
+            <PlayOverlay active={active} playing={isPlaying} loading={loading} bare />
           </span>
         </button>
       ) : (
@@ -101,7 +101,7 @@ export function TrackRow({
           className="shrink-0 rounded-md"
         >
           <CoverArt hue={track.coverHue} src={track.coverUrl} className="size-11">
-            <PlayOverlay active={active} playing={isPlaying} />
+            <PlayOverlay active={active} playing={isPlaying} loading={loading} />
           </CoverArt>
         </button>
       )}

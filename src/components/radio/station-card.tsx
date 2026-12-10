@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 
 /** 라디오 스테이션 카드. 누르면 바로 틀고, 틀고 있는 스테이션이면 일시정지/재생을 바꿔요 */
 export function StationCard({ station }: { station: Station }) {
-  const { station: playing, isPlaying, playStation } = usePlayer()
+  const { station: playing, isPlaying, loading, playStation } = usePlayer()
   const active = playing?.id === station.id
 
   return (
@@ -20,7 +20,7 @@ export function StationCard({ station }: { station: Station }) {
       className="group/track flex min-w-0 flex-col gap-2 text-left"
     >
       <CoverArt hue={station.coverHue} src={station.coverUrl} className="w-full rounded-lg shadow-sm">
-        <PlayOverlay active={active} playing={isPlaying} size="lg" />
+        <PlayOverlay active={active} playing={isPlaying} loading={loading} size="lg" />
       </CoverArt>
       <span className="min-w-0">
         <span className="flex items-center gap-1.5">
@@ -39,7 +39,7 @@ export function StationCard({ station }: { station: Station }) {
 
 /** 홈 맨 위 추천 줄에 스테이션이 오면 쓰는 큰 카드 (앨범·플레이리스트 큰 카드와 같은 모양) */
 export function FeaturedStationCard({ station, className }: { station: Station; className?: string }) {
-  const { station: playing, isPlaying, playStation } = usePlayer()
+  const { station: playing, isPlaying, loading, playStation } = usePlayer()
   const active = playing?.id === station.id
 
   return (
@@ -55,7 +55,7 @@ export function FeaturedStationCard({ station, className }: { station: Station; 
         caption={station.isLive ? "라이브 라디오" : "라디오"}
         title={station.name}
       >
-        <PlayOverlay active={active} playing={isPlaying} size="lg" />
+        <PlayOverlay active={active} playing={isPlaying} loading={loading} size="lg" />
       </FeaturedCardBody>
     </button>
   )

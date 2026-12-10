@@ -18,6 +18,8 @@ import {
   type MusicKitInstance,
   type MusicKitMediaItem,
   PLAYBACK_ENDED,
+  PLAYBACK_LOADING,
+  PLAYBACK_PLAYING,
   setMusicRepeat,
   setMusicShuffle,
   setMusicVolume,
@@ -46,6 +48,8 @@ type PlayerContextValue = {
   /** 자동 재생으로 이어 붙인 곡의 아이디. 다음 곡 목록에서 "자동 재생" 줄을 보여 주려고 써요 */
   autoplayed: ReadonlySet<string>
   isPlaying: boolean
+  /** 곡을 눌렀는데 아직 소리가 안 나는 중 (Apple에서 곡을 받는 중). 처음 트는 곡은 몇 초 걸려요 */
+  loading: boolean
   position: number
   /** 지금 곡 길이 (초). 미리듣기는 30초예요 */
   duration: number
@@ -96,6 +100,8 @@ const NOTICES = {
 } as const
 
 const DEFAULT_VOLUME = 0.8
+/** 처음 트는 곡은 Apple에서 받는 데 6초쯤 걸릴 때가 있어요 (2026-12-10 측정 2~7초). 넉넉히 기다려요 */
+const START_TIMEOUT_MS = 20_000
 
 /**
  * 페이지를 이동해도 끊기지 않는 전역 플레이어. 실제 재생은 Apple의 MusicKit이 하고,
@@ -146,6 +152,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [queueIndex, setQueueIndex] = useState(-1)
   const [current, setCurrent] = useState<Track | null>(null)
   const [isPlaying, setIsPlaying] = useState(false)
+  const [loading, setLoading] = useState(false)
+  /**
+   * 곡을 눌러서 소리가 날 때까지 true. MusicKit 은 목록을 바꾸는 중에 '멈춤' 상태를 잠깐 보내서,
+   * 그 상태만 보고는 불러오는 중인지 알 수 없어요. 그래서 누른 순간부터 재생이 시작될 때까지 따로 기억해요.
+   */
+  const startingRef = useRef(false)
   const [position, setPosition] = useState(0)
   const [duration, setDuration] = useState(0)
   const [volume, setVolumeState] = useState(DEFAULT_VOLUME)
@@ -160,6 +172,23 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [autoplayed, setAutoplayed] = useState<ReadonlySet<string>>(() => new Set())
   /** 같은 목록·같은 마지막 곡으로 비슷한 곡을 두 번 찾지 않게 기억해요 */
   const autoplayKeyRef = useRef<string | null>(null)
+
+  /** 오류 없이 끝내 안 나오는 곡이 있어도 버튼이 계속 막히지 않게, 이만큼 지나면 불러오는 중을 풀어요 */
+  const startTimerRef = useRef<number | undefined>(undefined)
+  const startLoading = () => {
+    startingRef.current = true
+    setLoading(true)
+    window.clearTimeout(startTimerRef.current)
+    startTimerRef.current = window.setTimeout(() => {
+      if (!startingRef.current) return
+      startingRef.current = false
+      setLoading(false)
+    }, START_TIMEOUT_MS)
+  }
+  const stopLoading = () => {
+    startingRef.current = false
+    setLoading(false)
+  }
 
   /** MusicKit이 보관함/카탈로그 아이디 중 아무거나 줘도 같은 곡을 찾게 기억해요 */
   const rememberTrack = (map: Map<string, Track>, t: PlayableTrack) => {
@@ -191,7 +220,19 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const syncIndex = () => setQueueIndex(music.queue.position)
     const syncModes = () =>
       setModes({ shuffle: music.shuffleMode === 1, repeat: repeatFromMusicKit(music.repeatMode) })
-    const onState = () => setIsPlaying(music.isPlaying)
+    const onState = (event: unknown) => {
+      setIsPlaying(music.isPlaying)
+      const state = (event as { state?: number } | undefined)?.state
+      if (state === PLAYBACK_PLAYING) {
+        startingRef.current = false
+        setLoading(false)
+      } else if (state !== undefined && PLAYBACK_LOADING.includes(state)) {
+        // 다음 곡으로 넘어가거나 끊겨서 다시 받는 중
+        setLoading(true)
+      } else if (!startingRef.current) {
+        setLoading(false)
+      }
+    }
     // 미리듣기는 30초가 끝나도 MusicKit이 다음 곡으로 넘어가지 않고 멈춰요. 반복 설정에 맞춰 직접 다음 곡을 틀어요
     const onPreviewEnded = (event: unknown) => {
       if (!music.previewOnly || (event as { state?: number } | undefined)?.state !== PLAYBACK_ENDED) return
@@ -205,6 +246,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     const onVolume = () => setVolumeState(music.volume)
     const onError = (event: unknown) => {
       console.error(event)
+      startingRef.current = false
+      setLoading(false)
       setNotice(NOTICES.failed)
       // 연결이 끊겨서 못 튼 거면 화면 위에 "연결이 끊겼어요"가 떠요
       if (isAppleAuthError(event)) reportAuthErrorRef.current()
@@ -263,6 +306,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
       // 지금 곡을 다시 누르면 멈춤/재생. 같은 곡이 목록에 여러 번이면, 지금 틀고 있는 그 자리를 눌렀을 때만이에요
       const sameSpot = mk.queue.position === index && mk.queue.length === playable.length
+      if (current?.id === track.id && startingRef.current) {
+        // 아직 불러오는 중에 한 번 더 누른 거예요. 여기서 멈추면 소리가 나기도 전에 일시정지돼서 그냥 기다려요
+        return
+      }
       if (current?.id === track.id && mk.nowPlayingItem && (!repeated || sameSpot)) {
         if (mk.isPlaying) mk.pause()
         else void mk.play()
@@ -287,6 +334,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       setPosition(0)
       setDuration(track.durationSec)
       setNotice(null)
+      startLoading()
       // startWith는 숫자 인덱스보다 아이디가 안정적이에요 (MusicKit이 목록을 다시 잡을 때).
       // 같은 곡이 여러 번이면 MusicKit이 하나를 빼서, 묶음으로 나눠 넣어요
       const loaded = repeated
@@ -294,6 +342,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         : mk.setQueue({ items: queue.map(toQueueItem), startWith: track.playParams.id, startPlaying: true })
       loaded.catch((error: unknown) => {
         console.error(error)
+        stopLoading()
         setNotice(NOTICES.failed)
       })
     },
@@ -304,6 +353,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     (target: Station) => {
       const mk = ready()
       if (!mk) return
+      if (station?.id === target.id && startingRef.current) return
       if (station?.id === target.id && mk.nowPlayingItem) {
         if (mk.isPlaying) mk.pause()
         else void mk.play()
@@ -325,8 +375,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       setPosition(0)
       setDuration(0)
       setNotice(null)
+      startLoading()
       mk.setQueue({ station: target.id, startPlaying: true }).catch((error: unknown) => {
         console.error(error)
+        stopLoading()
         setNotice(NOTICES.failed)
       })
     },
@@ -334,7 +386,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   )
 
   const toggle = useCallback(() => {
-    if (!music?.nowPlayingItem) return
+    // 불러오는 중에는 누른 걸 무시해요 (곧 소리가 나요). 멈추면 시작하자마자 일시정지가 돼요
+    if (!music?.nowPlayingItem || startingRef.current) return
     if (music.isPlaying) music.pause()
     else void music.play()
   }, [music])
@@ -511,6 +564,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       queueIndex,
       autoplayed,
       isPlaying,
+      loading,
       position,
       duration: length,
       volume,
@@ -541,6 +595,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       queueIndex,
       autoplayed,
       isPlaying,
+      loading,
       position,
       length,
       volume,

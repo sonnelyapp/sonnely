@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from "react"
 import Link from "next/link"
-import { Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react"
+import { LoaderCircle, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
 import { albumHref, artistHref, formatDuration, formatReleaseDate } from "@/lib/format"
@@ -61,6 +61,7 @@ export function Controls({ compact = false }: { compact?: boolean }) {
     current,
     station,
     isPlaying,
+    loading,
     position,
     duration,
     volume,
@@ -101,13 +102,15 @@ export function Controls({ compact = false }: { compact?: boolean }) {
         <button
           type="button"
           onClick={toggle}
-          aria-label={isPlaying ? "일시정지" : "재생"}
+          aria-label={loading ? "불러오는 중" : isPlaying ? "일시정지" : "재생"}
           className={cn(
             "grid place-items-center rounded-full bg-foreground text-background transition-transform hover:scale-105 active:scale-95",
             compact ? "size-14" : "size-16"
           )}
         >
-          {isPlaying ? (
+          {loading ? (
+            <LoaderCircle className="size-7 animate-spin" />
+          ) : isPlaying ? (
             <Pause className="size-7 fill-current" />
           ) : (
             <Play className="size-7 translate-x-0.5 fill-current" />

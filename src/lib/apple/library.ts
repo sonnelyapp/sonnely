@@ -8,7 +8,7 @@ import type { Track } from "@/lib/types"
 import { deleteMe, fetchMeJson } from "./me-client"
 import type { MusicKitInstance } from "./musickit-client"
 import { STOREFRONT } from "./storefront"
-import type { AmList, AmPlaylist } from "./types"
+import type { AmList, AmPlaylist, AmSong } from "./types"
 
 /** 보관함에 담을 수 있는 카탈로그 항목 */
 type LibraryKind = "songs" | "albums" | "playlists"
@@ -74,7 +74,9 @@ export function addTrackToLibrary(music: MusicKitInstance, track: Track) {
  */
 export async function removeTrackFromLibrary(music: MusicKitInstance, track: Track) {
   const libraryId = track.libraryId ?? (await libraryIdOf(music, "songs", track.id))
-  if (libraryId) await deleteMe(music, `/v1/me/library/songs/${encodeURIComponent(libraryId)}`)
+  // 방금 담은 곡은 Apple 이 몇 초 동안 보관함 아이디를 안 알려 줘요. 그때는 지운 척하지 말고 실패로 알려요
+  if (!libraryId) throw new Error("보관함에서 이 곡을 찾지 못했어요")
+  await deleteMe(music, `/v1/me/library/songs/${encodeURIComponent(libraryId)}`)
   justRemoved.add(`songs:${track.id}`)
   justAdded.delete(`songs:${track.id}`)
   justAdded.delete(`songs:${songRef(track).id}`)
@@ -83,6 +85,43 @@ export async function removeTrackFromLibrary(music: MusicKitInstance, track: Tra
 /** 이번에 보관함에서 지운 곡인지. 보관함 목록을 새로 받기 전에도 바로 숨기려고 써요 */
 export function wasRemovedFromLibrary(track: Track) {
   return justRemoved.has(`songs:${track.id}`)
+}
+
+/** 이번에 지운 보관함 앨범·플레이리스트 아이디 (l.xxx, p.xxx). 보관함 목록·왼쪽 메뉴에서 바로 숨겨요 */
+const removedLibraryIds = new Set<string>()
+
+export function wasRemovedFromLibraryId(libraryId: string) {
+  return removedLibraryIds.has(libraryId)
+}
+
+/** 앨범·플레이리스트를 가리키는 아이디. 카탈로그 화면은 catalogId, 보관함 화면은 libraryId 가 있어요 */
+export type CollectionRef = { kind: "albums" | "playlists"; catalogId?: string; libraryId?: string }
+
+/**
+ * 앨범·플레이리스트를 내 보관함에서 지워요 (amp 프록시, music.apple.com 과 같은 길).
+ * - 플레이리스트는 DELETE 한 번이면 돼요.
+ * - 앨범은 DELETE 가 204 를 줘도 안 지워져요 (2026-12-10 확인). 그래서 앨범 안의 보관함 곡을 하나씩 지워요.
+ *   곡이 다 빠지면 앨범도 보관함에서 사라져요.
+ */
+export async function removeCollectionFromLibrary(music: MusicKitInstance, ref: CollectionRef) {
+  const libraryId = ref.libraryId ?? (ref.catalogId ? await libraryIdOf(music, ref.kind, ref.catalogId) : null)
+  if (!libraryId) throw new Error("보관함에서 찾지 못했어요")
+  const id = encodeURIComponent(libraryId)
+  if (ref.kind === "playlists") {
+    await deleteMe(music, `/v1/me/library/playlists/${id}`)
+  } else {
+    const { data } = await fetchMeJson<AmList<AmSong>>(music, `/v1/me/library/albums/${id}/tracks`, { limit: 100 })
+    for (const song of data) {
+      await deleteMe(music, `/v1/me/library/songs/${encodeURIComponent(song.id)}`)
+      // 보관함 노래 목록에서도 바로 빠지게 (곡 아이디는 카탈로그 아이디가 있으면 그걸 써요)
+      justRemoved.add(`songs:${song.attributes?.playParams?.catalogId ?? song.id}`)
+    }
+  }
+  removedLibraryIds.add(libraryId)
+  if (ref.catalogId) {
+    justRemoved.add(`${ref.kind}:${ref.catalogId}`)
+    justAdded.delete(`${ref.kind}:${ref.catalogId}`)
+  }
 }
 
 /** 좋아요(1)를 눌렀는지 */

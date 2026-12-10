@@ -1,7 +1,7 @@
 import Link from "next/link"
 
 import { CoverArt } from "@/components/cover-art"
-import { AddToLibraryButton } from "@/components/library/add-to-library-button"
+import { LibraryActions, type LibraryTarget } from "@/components/library/library-actions"
 import { PlayAllButton } from "@/components/track/play-all-button"
 import { ExplicitBadge } from "@/components/track/track-row"
 import type { Track } from "@/lib/types"
@@ -30,8 +30,8 @@ export function CollectionHeader({
   coverHue: number
   explicit?: boolean
   tracks: Track[]
-  /** Apple Music 카탈로그 항목이면 "보관함에 추가" 버튼을 같이 보여줘요 */
-  library?: { kind: "albums" | "playlists"; id: string }
+  /** 보관함에 담기·지우기 버튼 (카탈로그 화면은 담기, 보관함에 있으면 ⋯ 메뉴로 지우기) */
+  library?: LibraryTarget
 }) {
   return (
     <section className="flex flex-col gap-6 sm:flex-row sm:items-end sm:gap-8">
@@ -62,7 +62,7 @@ export function CollectionHeader({
         )}
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <PlayAllButton tracks={tracks} />
-          {library && <AddToLibraryButton kind={library.kind} id={library.id} />}
+          {library && <LibraryActions target={library} name={title} detail={subtitle} />}
         </div>
       </div>
     </section>

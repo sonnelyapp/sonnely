@@ -24,7 +24,7 @@ import {
 import { PlayAllButton } from "@/components/track/play-all-button"
 import { TrackRow } from "@/components/track/track-row"
 import { artistToSummary, songsToTracks, toCollections } from "@/lib/apple/convert"
-import { wasRemovedFromLibrary } from "@/lib/apple/library"
+import { wasRemovedFromLibrary, wasRemovedFromLibraryId } from "@/lib/apple/library"
 import {
   LIBRARY_ADDED_KEY,
   LIBRARY_PLAYLISTS_KEY,
@@ -285,9 +285,11 @@ function ChunkedTrackList({ tracks, toolbar }: { tracks: Track[]; toolbar?: Reac
 
 function GridState({ state, empty, sortTab }: { state: ApiState<Collection[]>; empty: string; sortTab?: SortTab }) {
   if (state.status !== "done") return <Pending state={state} />
-  if (state.data.length === 0) return <Empty>{empty}</Empty>
-  if (sortTab) return <SortedGrid items={state.data} tab={sortTab} />
-  return <CollectionGrid items={state.data} />
+  // 방금 보관함에서 지운 앨범·플레이리스트는 목록을 새로 받기 전에도 바로 숨겨요
+  const items = state.data.filter((c) => !wasRemovedFromLibraryId(c.id))
+  if (items.length === 0) return <Empty>{empty}</Empty>
+  if (sortTab) return <SortedGrid items={items} tab={sortTab} />
+  return <CollectionGrid items={items} />
 }
 
 function SortedGrid({ items, tab }: { items: Collection[]; tab: SortTab }) {

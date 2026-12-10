@@ -72,7 +72,7 @@ npm run build:win  # Windows 설치 파일: src-tauri/target/release/bundle/nsis
   2. 머지한 뒤 같은 버전의 `v` 태그를 올려요 (`git tag v0.3.2 && git push origin v0.3.2`).
   3. GitHub Actions가 설치 파일과 `latest.json`을 공개 저장소 `siregon72/sonnely-releases`에 올려요.
 - 설치된 앱(0.3.1부터)은 켜고 8초 뒤 `latest.json`을 확인하고 새 버전을 뒤에서 받아요 (`src-tauri/src/update.rs`).
-  - Windows: 창을 닫을 때 조용히 설치돼요. 다음에 켜면 새 버전이에요.
+  - Windows: 앱을 완전히 끌 때(트레이 아이콘 메뉴 "Sonnely 끄기") 조용히 설치돼요. 다음에 켜면 새 버전이에요. (0.3.x 는 창을 닫을 때 설치해요)
   - macOS: 앱 파일을 바로 바꿔 둬요. 다음에 켤 때 새 버전이에요.
   - 받으면 화면 위쪽에 한 줄 알림이 떠요 (`bridge.js`의 `__sonnelyNotice`).
   - 새 버전으로 처음 켜면 "Sonnely가 업데이트됐어요 (0.3.x)." 알림이 한 번 떠요. 마지막으로 켠 버전은 앱 설정 폴더의 `last-version`에 적어 둬요 (Windows `%APPDATA%\app.sonnely.desktop`). 처음 설치했을 때는 안 떠요.

@@ -1,6 +1,6 @@
 [package]
 name = "sonnely"
-version = "0.3.2"
+version = "0.4.0"
 description = "Sonnely 컴퓨터 앱"
 license = "AGPL-3.0-only"
 edition = "2021"
@@ -9,7 +9,8 @@ edition = "2021"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+# tray-icon: 트레이 아이콘, image-png: macOS 메뉴 막대 아이콘(PNG)을 읽어요
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
 tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2"

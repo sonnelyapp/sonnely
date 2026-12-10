@@ -12,6 +12,7 @@ use tauri::webview::{Color, NewWindowResponse, PageLoadEvent};
 use tauri::{AppHandle, Manager, Theme, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 
+mod tray;
 mod update;
 
 /// 띄울 주소. 배포용은 실제 사이트, `npm run dev`(개발용 빌드)는 `pnpm dev`로 켠 웹. SONNELY_URL로 바꿀 수 있어요
@@ -64,19 +65,15 @@ fn open_external(app: &AppHandle, url: &Url) {
 fn main() {
     tauri::Builder::default()
         // 두 번 켜면 새 창 대신 원래 창을 앞으로 가져와요 (가장 먼저 등록해야 해요)
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.unminimize();
-                let _ = window.show();
-                let _ = window.set_focus();
-            }
-        }))
+        // 트레이에 숨어 있을 때 다시 켜도 숨긴 창이 다시 나와요
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| tray::show_main(app)))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        // Windows: 받아 둔 업데이트는 창을 닫을 때 설치해요 (update.rs)
+        // 창을 닫으면 끄지 않고 숨겨요. 음악은 계속 나오고, 트레이 아이콘으로 다시 열거나 끌 수 있어요 (tray.rs)
         .on_window_event(|window, event| {
-            if cfg!(windows) && matches!(event, tauri::WindowEvent::CloseRequested { .. }) {
-                update::install_on_close(window.app_handle());
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                api.prevent_close();
+                let _ = window.hide();
             }
         })
         .setup(|app| {
@@ -156,12 +153,20 @@ fn main() {
             };
             let _ = window.set_background_color(Some(background));
 
+            tray::create(&handle)?;
             update::remember_version(&handle);
             update::start(&handle);
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("Sonnely를 켜지 못했어요");
+        .build(tauri::generate_context!())
+        .expect("Sonnely를 켜지 못했어요")
+        .run(|_app, _event| {
+            // macOS: 창을 닫은 뒤 Dock 아이콘을 누르면 다시 보여 줘요
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Reopen { .. } = _event {
+                tray::show_main(_app);
+            }
+        });
 }
 
 /// 문자열을 JS 문자열 값으로 (따옴표·역슬래시 이스케이프)

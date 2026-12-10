@@ -9,6 +9,8 @@ import { useNowPlayingMode } from "./now-playing-mode"
 import { usePlayer } from "./player-provider"
 import { useCoverColors } from "./use-cover-colors"
 import { useLyrics } from "./use-lyrics"
+import { artworkUrl } from "@/lib/apple/convert"
+import { MotionBackground } from "./motion-background"
 import {
   ClassicLayout,
   CoverBackdrop,
@@ -54,7 +56,17 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
       className="np-root np-dark fixed inset-0 z-[60] flex animate-in flex-col overflow-hidden bg-background text-foreground duration-300 slide-in-from-bottom"
       style={{ "--np-c1": colors.base } as React.CSSProperties}
     >
-      {mode === "immersive" ? <CoverBackdrop track={current} /> : <div className="np-bg absolute inset-0" aria-hidden />}
+      {/* 몰입 모드는 커버 페이드 바탕, 나머지는 움직이는 커버 배경 (항상 켜짐) */}
+      {mode === "immersive" ? (
+        <CoverBackdrop track={current} />
+      ) : (
+        <MotionBackground
+          colors={colors}
+          coverUrl={artworkUrl(current.artwork, 900) ?? current.coverUrl}
+          playing={isPlaying}
+          trackKey={current.id}
+        />
+      )}
 
       <div className="relative flex min-h-0 flex-1 flex-col">
         <header

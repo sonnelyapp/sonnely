@@ -12,6 +12,8 @@ An open-source Apple Music client for Windows, Mac and Linux.
 
 Full playback needs an Apple Music subscription. Not affiliated with Apple.
 
+The app isn't code-signed yet, so the first launch shows a warning. **Mac:** System Settings → Privacy & Security → *Open Anyway*. **Windows:** *More info* → *Run anyway*.
+
 ## Develop
 
 ```sh

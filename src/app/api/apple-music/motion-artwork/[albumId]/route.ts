@@ -2,7 +2,7 @@ import { connection } from "next/server"
 
 import { fetchAmpAlbumVideo } from "@/lib/apple/amp-fetch"
 import { clientIp, rateLimitResponse, takeToken } from "@/lib/apple/rate-limit"
-import { forbiddenOriginResponse, isAllowedAppRequest } from "@/lib/apple/request-origin"
+import { denyAppleApiAccess } from "@/lib/apple/request-origin"
 
 type EditorialVideo = Record<string, { video?: string } | undefined>
 type MotionArtwork = { video: string | null }
@@ -22,7 +22,8 @@ const MOTION_LIMIT = { capacity: 60, refillPerSec: 1 }
  */
 export async function GET(request: Request, context: { params: Promise<{ albumId: string }> }) {
   await connection()
-  if (!isAllowedAppRequest(request)) return forbiddenOriginResponse()
+  const denied = denyAppleApiAccess(request)
+  if (denied) return denied
   if (!takeToken(`motion:${clientIp(request)}`, MOTION_LIMIT)) return rateLimitResponse()
 
   const { albumId } = await context.params

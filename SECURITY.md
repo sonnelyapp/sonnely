@@ -7,6 +7,8 @@ Please **do not** open a public GitHub issue for security problems.
 Preferred: use GitHub’s private vulnerability reporting on this repo  
 (Security → Report a vulnerability), or email **help@sonnely.app**.
 
+Machine-readable contact: `https://sonnely.app/.well-known/security.txt`
+
 Include:
 
 - What is affected (web player, desktop app, API route, dependency, …)

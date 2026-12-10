@@ -33,3 +33,8 @@ jobs:
 
       # PageProps / LayoutProps need .next/types from `next typegen`
       - run: pnpm typecheck
+
+      - run: pnpm test
+
+      # High+ known advisories fail the job; review before raising the bar to moderate
+      - run: pnpm audit:deps

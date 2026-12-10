@@ -23,7 +23,7 @@ Desktop app (Tauri): see [`desktop/README.md`](desktop/README.md).
 ## Pull requests
 
 - One feature or fix per PR, on its own branch.
-- Before opening: `pnpm lint` and `npx tsc --noEmit` should pass.
+- Before opening: `pnpm lint` and `pnpm typecheck` should pass.
 - Add a screenshot or short clip for anything visible.
 - Style: no semicolons, double quotes, keep lines under ~120 characters. Comments in English or Korean are both fine.
 - Never commit keys, tokens or `.env.local`.

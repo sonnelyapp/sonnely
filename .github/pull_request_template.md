@@ -4,6 +4,6 @@
 
 ## Tested
 
-- [ ] `pnpm lint` and `npx tsc --noEmit` pass
+- [ ] `pnpm lint` and `pnpm typecheck` pass
 - [ ] Tried it in the app (or say what you couldn't test, e.g. no Apple key)
 - [ ] Screenshot or clip for visible changes

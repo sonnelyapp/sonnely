@@ -66,6 +66,7 @@ pnpm dev          # http://localhost:3000
 | `src/components/player/motion-artwork.tsx`, `src/app/api/apple-music/motion-artwork/[albumId]` | 움직이는 앨범 커버(#75). 메뉴에서 켜면 재생 화면 커버(기본·몰입·가사 없음 화면)가 영상으로 바뀌어요. 기본은 꺼짐. 보관함에서 튼 곡은 앨범 번호가 없어서 카탈로그 곡 번호로 앨범을 찾아요 (#76) |
 | `src/components/library/library-sort.tsx` | 보관함 노래·앨범·플레이리스트의 "정렬" 메뉴(최근 추가순·오래된 순·제목순·아티스트순, #81). 탭마다 `sonnely:library-sort:<탭>`에 저장 |
 | `src/components/apple/connection-lost-notice.tsx` | 연결해 두었던 Apple Music이 끊기면 화면 위쪽에 뜨는 "연결이 끊겼어요 · 다시 연결" 알림(#80). 끊김 판단은 `apple-music-provider.tsx`의 `connectionLost` |
+| `src/components/player/autoplay.tsx`, `src/lib/apple/similar-tracks.ts` | 자동 재생: 재생 목록 마지막 곡을 틀기 시작하면 비슷한 곡 10개를 끝에 붙여요 (`player-provider.tsx`의 자동 재생 effect). 설정에서 끄고 켜요 (기본 켜짐). 다음 곡 목록에 "자동 재생 · 비슷한 곡" 줄이 떠요 |
 | `src/components/player/sleep-timer.tsx` | 잠자기 타이머(#79). 설정에서 켜고 시각을 고르면 매일 그 시각에 재생을 멈춰요. `SleepTimer`(멈추는 부분)는 layout에, `SleepTimerSetting`은 설정 화면에 있어요 |
 | `src/components/player/keyboard-shortcuts.tsx` | 어느 화면에서든 되는 키보드 단축키 (#70). 설정 화면 안내(`ShortcutsSetting`)도 여기 있어요 |
 | `src/components/search-box.tsx`, `src/lib/apple/search-suggestions.ts`, `src/lib/recent-searches.ts` | 검색창 자동 완성 (#71): 최근 검색어(기기 저장 8개), Apple 추천 검색어, 바로가기 |
@@ -124,6 +125,7 @@ pnpm dev          # http://localhost:3000
 - 가사 줄(버튼)은 마우스로 눌러도 초점이 남지 않고, 가사 칸 안에서는 방향키 스크롤을 막아요 (#72). 그래야 줄을 누른 뒤 방향키가 칸을 밀지 않고 단축키(10초 이동)로 가요.
 - **로그인 전에는 `music.previewOnly = true`로 둬요** (#55, `musickit-client.ts`). 안 그러면 MusicKit이 로그인 안 한 사람의 지역을 미국으로 보고 한국 스토어와 다르다며 `CONTENT_EQUIVALENT`로 재생을 막아요. 연결 상태가 바뀌면 자동으로 다시 맞춰요.
 - 미리듣기는 30초가 끝나도 MusicKit이 다음 곡으로 안 넘어가요. `player-provider.tsx`의 `onPreviewEnded`가 반복 설정에 맞춰 직접 다음 곡을 틀어요 (#56).
+- **자동 재생**은 Apple 추천 API(`/v1/me/...`)가 로그인해야 돼서, 개발자 토큰으로 되는 `artists/{id}?views=similar-artists,top-songs` → `artists?ids=…&views=top-songs` 두 번으로 비슷한 아티스트의 인기곡을 골라요. 이미 목록에 있는 곡은 빼고, 아티스트가 번갈아 나오게 섞어요. 라디오·반복 중에는 안 붙여요. 붙인 곡의 마지막에 오면 그 곡을 씨앗으로 또 붙여요. 미리듣기에서도 돼요.
 - 다음에/나중에 재생은 공개 API `playNext`/`playLater`를 써요. 다음 곡 빼기·순서 바꾸기는 문서에 없는 `queue.splice`를 써요 (`queue.remove`는 deprecated). 라디오를 듣는 중에는 다음 곡을 정할 수 없어요.
 - 다음 곡 목록의 순서 바꾸기는 HTML5 드래그 앤 드롭이에요. 자동화 도구의 마우스 끌기로는 안 움직여서, 테스트할 때는 `DragEvent`를 직접 보내야 해요.
 - 공식 MusicKit 키로 `/v1/me/library`가 500이어도 전곡 재생은 되는 경우가 있어요 (2026-12-09). 그때 보관함 목록은 amp 프록시로 읽어요.
@@ -189,7 +191,6 @@ pnpm dev          # http://localhost:3000
 0-1. **남은 것 (2026-12-10 기준)**
    - 사용자가 할 것
      - Mac(친구 Mac)에서 0.3.1 화면 확인: 창 위 신호등 버튼 위치, 창 끌기. 다음 버전이 나오면 Mac 자동 업데이트(`download_and_install`, 다음에 켤 때 바뀜)도 확인. **Mac 자동 업데이트는 아직 아무도 확인하지 않았어요.**
-     - GitHub Secrets에서 옛 Electron용 `EVS_ACCOUNT_NAME`·`EVS_PASSWD` 지우기.
    - 사용자에게 먼저 물어볼 것
      - 코드 서명 (Windows SmartScreen 경고, macOS "그래도 열기" 없애기). 돈이 들어요.
      - Linux 앱: 소개 페이지에 "준비 중"으로만 있어요. Linux 웹뷰(WebKitGTK)에서 Apple Music 전곡 재생(Widevine)이 되는지 아무도 확인하지 않았어요. 만들기 전에 그것부터 봐야 해요.
@@ -209,7 +210,6 @@ pnpm dev          # http://localhost:3000
    - 아이폰 사파리에서 움직이는 커버(기본 재생기 경로)도 아직 아무도 확인하지 않았어요.
 
 **제안만 해 둔 것 (사용자가 아직 안 고름, 먼저 물어보고 하세요)**
-- 다음 곡이 다 떨어지면 비슷한 곡 이어 틀기
 - 보관함 > 최근 추가된 항목에 라디오 스테이션 보이기
 
 나중에 할 수도 있는 것: Last.fm 스크로블(보류).

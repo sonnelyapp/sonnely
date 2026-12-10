@@ -10,7 +10,11 @@
 - **Sonnely**: Apple Music을 연결해서 듣는 음악 플레이어예요. Cider처럼 Apple Music의 다른 모습이에요. Apple과 제휴한 서비스는 아니에요.
 - 원래 이름은 **Loop**였어요. 인디 음악 업로드 플랫폼으로 시작했다가 Apple Music 클라이언트로 완전히 바꿨어요.
   - 업로드·댓글·팔로우·Supabase 로그인 같은 예전 기능은 다 지웠어요.
-  - GitHub 저장소는 `siregon72/sonnely`예요 (예전 이름 `loop-web`, 2026-12-09에 바꿈). 로컬 폴더 `loop-music`은 예전 이름 그대로예요.
+  - GitHub 저장소는 **공개** `sonnelyapp/sonnely`예요 (2026-12-10 조직 `sonnelyapp`으로 옮기며 공개). 로컬 폴더 `loop-music`은 예전 이름 그대로예요.
+    - 옮길 때 커밋 작성자 이메일을 GitHub 가림 주소로 바꾼 기록으로 새로 올렸어요 (개인 Gmail 이 공개되지 않게). 그래서 커밋 번호가 예전과 다르고, PR 번호는 #116부터 이어지지 않고 새로 시작해요. 예전 PR·`v` 태그는 비공개 보관용 `siregon72/sonnely`(원격 이름 `old`)에만 있어요.
+    - 커밋 이메일은 꼭 가림 주소(`git config user.email`)로. 저장소가 공개라 커밋에 들어간 이메일은 누구나 봐요.
+    - Vercel 은 무료 요금제라 **조직의 비공개 저장소에서는 배포를 못 해요.** 공개로 둬야 해요.
+    - 설치 파일 저장소 `siregon72/sonnely-releases`는 그대로예요. 설치된 앱이 그 주소에서 업데이트를 받아서 옮기면 안 돼요.
 - 구성
   - **웹**: Next.js 16.5 (App Router, `cacheComponents`), React 19, Tailwind 4, Base UI(shadcn), pnpm
   - **컴퓨터 앱**: `desktop/`, Tauri 2. 웹 플레이어(app.sonnely.app)를 창으로 띄워요. Windows는 WebView2, macOS는 WKWebView.
@@ -59,7 +63,7 @@ pnpm dev          # http://localhost:3000
 | `src/app/(site)/*`, `src/components/landing/*` | 소개·다운로드 페이지와 약관 `/privacy`·`/terms`(`(site)/(legal)`, 한국어만). 소개 페이지는 **영어가 기본**(`/welcome`, 운영 `sonnely.app`)이고 오른쪽 위 버튼으로 한국어(`/welcome/ko`, 운영 `sonnely.app/ko`)로 바꿔요. 문구는 `landing/copy.ts`에 두 말로 있어요. 쓰는 컴퓨터(Windows·Mac·Linux)에 맞는 받기 버튼을 크게 보여 줘요 (`landing/device.ts`). 받기 칸은 2×2로 Windows·Mac·Linux·휴대폰(준비 중)이에요. 탭 제목은 두 말 모두 "Sonnely"만 써요. 플레이어 아래 약관 링크는 `sonnely.app`으로 가요 (앱에서는 기본 브라우저로 열림) |
 | `src/proxy.ts`, `src/lib/site.ts` | 주소 나누기와 플레이어를 앱에서만 열기 (`LANDING_HOST`, `APP_HOST`, `DESKTOP_COOKIE`, `landingHref`) |
 | `src/app/opengraph-image.tsx`, `assets/fonts/` | 링크 공유 미리보기 그림 (로고 + "Sonnely"만). 글꼴은 `assets/fonts`에서 읽어요 (아래 함정 참고) |
-| `src/lib/downloads.ts` | 설치 파일 링크: 공개 저장소 `siregon72/sonnely-releases`의 최신 Release (코드 저장소는 비공개라서) |
+| `src/lib/downloads.ts` | 설치 파일 링크: 공개 저장소 `siregon72/sonnely-releases`의 최신 Release (설치된 앱이 이 주소로 업데이트를 받아요) |
 | `src/lib/desktop-version.ts` | 다운로드 화면의 "최신 버전 0.4.1": 최신 Release의 `latest.json`을 서버에서 읽어요 ("use cache", 10분). 새 버전을 내면 배포 없이 바뀌어요. 다운로드 버튼이 클라이언트 컴포넌트라 `downloads.ts`와 파일을 나눴어요 |
 | `src/app/api/apple-music/token` | 개발자 토큰(JWT)을 만들어 브라우저 MusicKit에 줘요 |
 | `src/lib/apple/token.ts` | 서버 전용 JWT 생성 |

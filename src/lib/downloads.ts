@@ -1,6 +1,6 @@
 /**
  * 컴퓨터 앱 설치 파일. 공개 저장소 siregon72/sonnely-releases 의 최신 Release에 같은 이름으로 올려요.
- * (코드 저장소는 비공개라 그 Release는 다른 사람이 못 받아요.) 파일 이름은 .github/workflows/desktop.yml 과 맞춰요.
+ * (설치된 앱도 이 저장소의 latest.json 으로 업데이트를 받아서 옮기지 않아요.) 파일 이름은 .github/workflows/desktop.yml 과 맞춰요.
  */
 export const RELEASES = "https://github.com/siregon72/sonnely-releases/releases/latest/download"
 

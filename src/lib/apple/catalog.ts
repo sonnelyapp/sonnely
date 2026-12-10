@@ -26,14 +26,30 @@ const API = "https://api.music.apple.com"
 
 class NotFoundError extends Error {}
 
+/**
+ * 카탈로그 next 링크는 상대·절대 둘 다 올 수 있어요.
+ * api.music.apple.com 이 아니면 개발자 Bearer를 다른 호스트로 보내지 않아요.
+ */
+function catalogRequestPath(pathOrUrl: string): string | null {
+  try {
+    const url = new URL(pathOrUrl, API)
+    if (url.origin !== API) return null
+    return `${url.pathname}${url.search}`
+  } catch {
+    return null
+  }
+}
+
 async function fetchApple<T>(path: string): Promise<T> {
   const token = getDeveloperToken(Date.now())
   if (!token) throw new Error("Apple Music 키가 없어요")
-  const url = new URL(path, API)
+  const safePath = catalogRequestPath(path)
+  if (!safePath) throw new Error(`Apple Music API 호스트가 아니에요: ${path}`)
+  const url = new URL(safePath, API)
   if (!url.searchParams.has("l")) url.searchParams.set("l", "ko-KR")
   const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
-  if (res.status === 404) throw new NotFoundError(path)
-  if (!res.ok) throw new Error(`Apple Music API ${res.status}: ${path}`)
+  if (res.status === 404) throw new NotFoundError(safePath)
+  if (!res.ok) throw new Error(`Apple Music API ${res.status}: ${safePath}`)
   return (await res.json()) as T
 }
 
@@ -166,6 +182,8 @@ export async function getPlaylist(id: string) {
   const all: AmSong[] = [...tracks.data]
   let next = tracks.next
   for (let page = 1; next && page < PLAYLIST_PAGES; page++) {
+    // next가 절대 URL이어도 api.music.apple.com 만 따라가요 (fetchApple 안에서 검사)
+    if (!catalogRequestPath(next)) break
     const more = await safeGet<AmList<AmSong>>(next)
     if (!more.data) break
     all.push(...more.data.data)

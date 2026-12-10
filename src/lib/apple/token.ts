@@ -13,9 +13,12 @@ const PRIVATE_KEY = process.env.APPLE_PRIVATE_KEY ?? ""
 
 export const isAppleMusicConfigured = TEAM_ID !== "" && KEY_ID !== "" && PRIVATE_KEY !== ""
 
-/** Apple이 허용하는 최대는 6개월. 넉넉히 30일로 만들고 하루 남으면 새로 만들어요 */
-const LIFETIME_SEC = 60 * 60 * 24 * 30
-const RENEW_BEFORE_SEC = 60 * 60 * 24
+/**
+ * Apple이 허용하는 최대는 6개월. 브라우저에 오래 남는 토큰을 줄이려고 6시간으로 두고,
+ * 30분 남으면 새로 만들어요. (/api/apple-music/token 남용·유출 피해 완화)
+ */
+const LIFETIME_SEC = 60 * 60 * 6
+const RENEW_BEFORE_SEC = 60 * 30
 
 let cached: { token: string; exp: number } | null = null
 

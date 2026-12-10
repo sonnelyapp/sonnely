@@ -115,7 +115,8 @@ function useActiveLineScroll(
 
   useEffect(() => {
     const box = boxRef.current
-    if (!box || active < 0 || Date.now() < manualUntil.current) return
+    if (!box || Date.now() < manualUntil.current) return
+    // active = -1 이면 첫 가사 전 반주의 점(data-line="-1")으로. 점이 없으면(짧은 반주) 그대로 둬요
     const el = box.querySelector<HTMLElement>(`[data-line="${active}"]`)
     if (!el) return
 
@@ -175,8 +176,32 @@ function firstLyricTime(lines: Lyrics["lines"]): number | null {
   return null
 }
 
-/** 반주가 이보다 길면 가사를 숨기고 점만 보여 줘요 */
-const INTRO_HIDE_SEC = 2.2
+/** 첫 가사 전 반주가 이보다 길면 맨 위에 점 세 개를 보여 줘요 */
+const INTRO_DOTS_SEC = 2.2
+
+/** 0~1 사이로 */
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
+
+/**
+ * 반주 구간의 점 세 개 (Apple Music 가사처럼). progress(0~1)만큼 왼쪽부터 하나씩 밝아져요.
+ * 지금 구간이면(live) 천천히 숨 쉬듯 커졌다 작아져요
+ */
+function InterludeDots({ progress, big, live }: { progress: number; big: boolean; live: boolean }) {
+  return (
+    <span
+      className={cn("np-dots inline-flex items-center", big ? "gap-2.5 md:gap-3.5" : "gap-2", live && "np-dots-live")}
+      aria-hidden
+    >
+      {[0, 1, 2].map((k) => (
+        <span
+          key={k}
+          className={cn("np-dot rounded-full bg-foreground", big ? "size-3 md:size-4" : "size-2.5")}
+          style={{ "--df": clamp01(progress * 3 - k) } as CSSProperties}
+        />
+      ))}
+    </span>
+  )
+}
 
 /**
  * Apple Music 가사 느낌: 지금 줄은 밝고 크고, 아래 줄은 작고 옅으며 멀수록 살짝 흐려요.
@@ -267,10 +292,10 @@ export function LyricsView({
   const synced = lyrics.synced && !preview
   const active = synced ? activeLineIndex(lines, position) : -1
   const startAt = useMemo(() => firstLyricTime(lines), [lines])
-  // 첫 가사 전 긴 반주: 통째로 밝게 두지 않고 숨겼다가, 시작 직전에만 흐리게 보여 줘요
-  const untilFirst = startAt !== null ? startAt - position : 0
-  const introWaiting = synced && active < 0 && untilFirst > INTRO_HIDE_SEC
-  const introNear = synced && active < 0 && untilFirst <= INTRO_HIDE_SEC
+  // 첫 가사 전 긴 반주: 맨 위에 점 세 개가 차오르고, 가사는 아래에 흐리게 기다려요 (점만 있으면 가사가 없는 줄 알아요).
+  // 가사가 시작돼도 점은 지난 줄처럼 위로 밀려 올라가게 남겨 둬요 (빼면 줄들이 한 번에 튀어요)
+  const introDots = synced && startAt !== null && startAt > INTRO_DOTS_SEC
+  const introNear = synced && active < 0 && startAt !== null && startAt - position <= INTRO_DOTS_SEC
   const words = useMemo(
     () => (active >= 0 ? timeWords(lines, active, songLength) : []),
     [lines, active, songLength]
@@ -328,30 +353,40 @@ export function LyricsView({
               미리듣기 중이라 가사가 노래에 맞춰 넘어가지 않아요.
             </p>
           )}
-          {introWaiting && (
+          {introDots && (
             <div
               data-line="-1"
+              data-role={active < 0 ? "active" : "past"}
               className={cn(
                 "np-lyric-line flex items-center",
-                focus && "justify-center",
-                big ? "min-h-[2.5rem] text-2xl md:text-4xl" : "min-h-8 text-lg"
+                focus ? "origin-center justify-center self-stretch" : "origin-left",
+                "motion-reduce:transition-none",
+                big ? "h-10 md:h-14" : "h-8"
               )}
+              style={lineMotion(active < 0 ? "active" : "past", active < 0 ? 0 : -(active + 1), big, focus)}
+              role="img"
               aria-label="반주 중"
             >
-              <span className="animate-pulse font-bold tracking-[0.4em] text-muted-foreground/70">···</span>
+              <InterludeDots
+                progress={clamp01(position / Math.max(0.1, (startAt ?? 0) - 0.3))}
+                big={big}
+                live={active < 0}
+              />
             </div>
           )}
-          {!introWaiting &&
-            lines.map((line, i) => {
+          {lines.map((line, i) => {
               const role = lineRole(synced, i, active)
               // 첫 가사 전에는 전부 아래에서 기다리는 거리로 계산해요
               const distance = !synced ? 0 : active >= 0 ? i - active : i + 1
               const on = role === "active"
               const motion = lineMotion(role, distance, big || introNear, focus)
 
-              // 빈 줄·간주는 큰 글자 대신 여백으로. 지금 구간이면 점 세 개로 숨 쉬는 느낌을 줘요
+              // 빈 줄·간주는 큰 글자 대신 여백으로. 지금 구간이면 점 세 개가 다음 줄까지 차올라요
               if (line.spacer) {
                 const gap = big ? "h-10 md:h-14" : "h-7"
+                const from = line.time ?? 0
+                const until = lines[i + 1]?.time ?? from
+                const progress = until > from ? clamp01((position - from) / (until - from - 0.3)) : 0
                 return synced && line.time !== null ? (
                   <button
                     key={i}
@@ -371,14 +406,8 @@ export function LyricsView({
                     aria-label="간주"
                     aria-current={on ? "true" : undefined}
                   >
-                    <span
-                      className={cn(
-                        "text-lg font-bold tracking-[0.35em] text-muted-foreground transition-opacity duration-500",
-                        on ? "opacity-70" : "opacity-25"
-                      )}
-                      aria-hidden
-                    >
-                      ···
+                    <span className={cn("transition-opacity duration-500", on ? "opacity-100" : "opacity-25")}>
+                      <InterludeDots progress={on ? progress : 0} big={big} live={on} />
                     </span>
                   </button>
                 ) : (
@@ -444,7 +473,6 @@ export function LyricsView({
             className={cn(
               "text-xs font-semibold text-muted-foreground/70",
               synced && "mt-6",
-              introWaiting && "opacity-40",
               focus && "text-center"
             )}
           >

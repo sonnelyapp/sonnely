@@ -65,6 +65,19 @@ export async function resolveMusicUserToken(music: MusicKitInstance): Promise<st
   throw new MeApiError(401, "Apple Music에 연결돼 있지 않아요")
 }
 
+/** 우리 amp 프록시로 보관함 항목 하나를 지워요 (/v1/me/library/songs/i.xxx 처럼) */
+export async function deleteMe(music: MusicKitInstance, path: string): Promise<void> {
+  const normalized = path.replace(/^\/?v1\/me\/?/, "")
+  const userToken = await resolveMusicUserToken(music)
+  const res = await fetch(`/api/apple-music/me/${normalized}`, {
+    method: "DELETE",
+    headers: { "Music-User-Token": userToken },
+    cache: "no-store",
+  })
+  // 이미 없는 것(404)도 지운 걸로 쳐요
+  if (!res.ok && res.status !== 404) throw new MeApiError(res.status)
+}
+
 /** /v1/me/... 경로를 우리 amp 프록시로 불러와요 */
 export async function fetchMeJson<T>(
   music: MusicKitInstance,

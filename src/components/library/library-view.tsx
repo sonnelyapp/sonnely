@@ -24,6 +24,7 @@ import {
 import { PlayAllButton } from "@/components/track/play-all-button"
 import { TrackRow } from "@/components/track/track-row"
 import { artistToSummary, songsToTracks, toCollections } from "@/lib/apple/convert"
+import { wasRemovedFromLibrary } from "@/lib/apple/library"
 import {
   LIBRARY_ADDED_KEY,
   LIBRARY_PLAYLISTS_KEY,
@@ -237,7 +238,8 @@ function LibraryArtists() {
 
 function TrackListState({ state, empty, sortTab }: { state: ApiState<Track[]>; empty: string; sortTab?: SortTab }) {
   if (state.status !== "done") return <Pending state={state} rows />
-  const tracks = state.data
+  // 방금 보관함에서 지운 곡은 목록을 새로 받기 전에도 바로 숨겨요
+  const tracks = sortTab === "songs" ? state.data.filter((t) => !wasRemovedFromLibrary(t)) : state.data
   if (tracks.length === 0) return <Empty>{empty}</Empty>
   if (sortTab) return <SortedTrackList tracks={tracks} tab={sortTab} />
   return <ChunkedTrackList tracks={tracks} />

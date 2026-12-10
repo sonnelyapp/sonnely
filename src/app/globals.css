@@ -258,6 +258,15 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
 .np-lyric-active {
   letter-spacing: -0.02em;
 }
+/* 클릭 가능한 가사: 호버하면 밝아지게 — 안 눌리는 줄처럼 보이지 않게 */
+@media (hover: hover) {
+  button.np-lyric-line {
+    cursor: pointer;
+  }
+  button.np-lyric-line:hover {
+    opacity: 1 !important;
+  }
+}
 /*
  * 지금 줄 뒤의 아주 약한 빛. 너무 세면 글자가 뿌옇게 보여서 거의 안 보이게 줄여 둬요.
  * filter: blur 는 맥에서 네모 박스로 보여서 text-shadow 만 써요.

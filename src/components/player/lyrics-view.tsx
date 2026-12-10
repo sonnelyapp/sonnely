@@ -400,7 +400,8 @@ export function LyricsView({
                       gap
                     )}
                     style={motion}
-                    aria-label="간주"
+                    title="이 구간으로 이동"
+                    aria-label="간주 — 이 구간으로 이동"
                     aria-current={on ? "true" : undefined}
                   >
                     <span className={cn("transition-opacity duration-500", on ? "opacity-100" : "opacity-25")}>
@@ -456,6 +457,8 @@ export function LyricsView({
                   onClick={() => seek((line.time as number) + delay)}
                   className={cls}
                   style={motion}
+                  title="이 구간으로 이동"
+                  aria-label={`${line.text} — 이 구간으로 이동`}
                   aria-current={on ? "true" : undefined}
                 >
                   {content}

@@ -6,11 +6,17 @@ import {
   isDeletableMePath,
   isEditableMePath,
   isPlaylistTracksMePath,
+  isReadableMePath,
+  isValidMusicUserToken,
   playlistEditBody,
   playlistTracksBody,
 } from "@/lib/apple/amp-fetch"
+import { clientIp, rateLimitResponse, takeToken } from "@/lib/apple/rate-limit"
 
 type Context = { params: Promise<{ path: string[] }> }
+
+/** IP당 분당 약 120회 */
+const ME_LIMIT = { capacity: 120, refillPerSec: 2 }
 
 /**
  * 브라우저 → 우리 서버 → amp-api.music.apple.com/v1/me/...
@@ -41,9 +47,14 @@ export async function PUT(request: Request, context: Context) {
 
 async function proxy(request: Request, context: Context, method: "GET" | "DELETE" | "PATCH" | "PUT") {
   await connection()
+  if (!takeToken(`me:${clientIp(request)}`, ME_LIMIT)) return rateLimitResponse()
+
   const musicUserToken = request.headers.get("Music-User-Token")?.trim()
   if (!musicUserToken) {
     return Response.json({ error: "Music-User-Token이 필요해요" }, { status: 401 })
+  }
+  if (!isValidMusicUserToken(musicUserToken)) {
+    return Response.json({ error: "Music-User-Token이 잘못됐어요" }, { status: 400 })
   }
 
   let path: string
@@ -51,6 +62,9 @@ async function proxy(request: Request, context: Context, method: "GET" | "DELETE
     path = assertMePath((await context.params).path)
   } catch {
     return Response.json({ error: "잘못된 경로예요" }, { status: 400 })
+  }
+  if (method === "GET" && !isReadableMePath(path)) {
+    return Response.json({ error: "읽을 수 없는 경로예요" }, { status: 400 })
   }
   if (method === "DELETE" && !isDeletableMePath(path)) {
     return Response.json({ error: "지울 수 없는 경로예요" }, { status: 400 })
@@ -72,10 +86,8 @@ async function proxy(request: Request, context: Context, method: "GET" | "DELETE
     if (upstream.status === 204) return new Response(null, { status: 204 })
     const body = await upstream.text()
     if (!upstream.ok) {
-      console.error(
-        `[amp-me] ${method} ${upstream.status} ${path}?${new URL(request.url).searchParams}`,
-        body.slice(0, 500)
-      )
+      // 보관함 PII가 섞일 수 있어서 응답 body는 로그에 안 남겨요
+      console.error(`[amp-me] ${method} ${upstream.status} ${path}`)
     }
     return new Response(body, {
       status: upstream.status,

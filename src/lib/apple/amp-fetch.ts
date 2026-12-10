@@ -68,6 +68,30 @@ export function assertMePath(segments: string[]): string {
 }
 
 /**
+ * GET으로 프록시할 수 있는 경로. 앱이 실제로 쓰는 보관함·최근·추천만 열어요.
+ * (쓰기 DELETE/PATCH/PUT은 각각 따로 검사해요)
+ */
+const READABLE = [
+  /^\/v1\/me\/library\/(songs|albums|playlists|artists|recently-added)$/,
+  /^\/v1\/me\/library\/(albums|playlists)\/[\w.-]+$/,
+  /^\/v1\/me\/library\/(albums|playlists)\/[\w.-]+\/tracks$/,
+  /^\/v1\/me\/recent\/played(\/tracks)?$/,
+  /^\/v1\/me\/recommendations$/,
+]
+
+export function isReadableMePath(path: string): boolean {
+  return READABLE.some((re) => re.test(path))
+}
+
+/**
+ * Music-User-Token 모양 검사. Cookie/헤더에 넣을 때 주입되지 않게
+ * 제어문자·공백·세미콜론은 막고, 길이를 제한해요.
+ */
+export function isValidMusicUserToken(token: string): boolean {
+  return token.length >= 20 && token.length <= 4096 && !/[\x00-\x1f\x7f;\s]/.test(token)
+}
+
+/**
  * Apple 웹 플레이어와 같은 호스트·Origin으로 /v1/me 요청을 보내요.
  * musicUserToken은 브라우저 MusicKit 로그인에서 받은 값이에요.
  */

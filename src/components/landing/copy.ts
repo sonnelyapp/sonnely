@@ -42,7 +42,11 @@ const en = {
     mobileNote: "Desktop apps (Windows, Mac and Linux) only for now · The phone app is coming soon",
     /** Linux 첫 화면 버튼 아래: 크롬이 있어야 해요 (Linux 앱은 크롬 앱 창이에요) */
     linuxNote: "Free · Ubuntu and Debian (.deb) · Requires Google Chrome and Apple Music",
-    note: (size: string | null) => `Free · ${size ? `${size} · ` : ""}Requires Apple Music`,
+    /** 첫 화면 버튼 아래. version 은 지금 받는 앱 버전 (못 읽으면 null) */
+    note: (size: string | null, version: string | null) =>
+      `Free · ${version ? `v${version} · ` : ""}${size ? `${size} · ` : ""}Requires Apple Music`,
+    /** 다운로드 칸 위 작은 글씨: 지금 받는 앱 버전 */
+    version: (version: string) => `Latest version ${version}`,
     os: {
       windows: {
         detail: "Windows 10 and 11",
@@ -127,7 +131,8 @@ const ko: LandingCopy = {
     otherFor: (os) => `${os}용`,
     mobileNote: "지금은 컴퓨터(Windows·Mac·Linux) 앱만 있어요 · 휴대폰 앱은 준비 중이에요",
     linuxNote: "무료 · Ubuntu·Debian(.deb) · Google Chrome과 Apple Music 구독이 필요해요",
-    note: (size) => `무료 · ${size ? `${size} · ` : ""}Apple Music 구독이 필요해요`,
+    note: (size, version) => `무료 · ${version ? `v${version} · ` : ""}${size ? `${size} · ` : ""}Apple Music 구독이 필요해요`,
+    version: (version) => `최신 버전 ${version}`,
     os: {
       windows: {
         detail: "Windows 10·11",

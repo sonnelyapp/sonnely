@@ -60,6 +60,7 @@ pnpm dev          # http://localhost:3000
 | `src/proxy.ts`, `src/lib/site.ts` | 주소 나누기와 플레이어를 앱에서만 열기 (`LANDING_HOST`, `APP_HOST`, `DESKTOP_COOKIE`, `landingHref`) |
 | `src/app/opengraph-image.tsx`, `assets/fonts/` | 링크 공유 미리보기 그림 (로고 + "Sonnely"만). 글꼴은 `assets/fonts`에서 읽어요 (아래 함정 참고) |
 | `src/lib/downloads.ts` | 설치 파일 링크: 공개 저장소 `siregon72/sonnely-releases`의 최신 Release (코드 저장소는 비공개라서) |
+| `src/lib/desktop-version.ts` | 다운로드 화면의 "최신 버전 0.4.1": 최신 Release의 `latest.json`을 서버에서 읽어요 ("use cache", 10분). 새 버전을 내면 배포 없이 바뀌어요. 다운로드 버튼이 클라이언트 컴포넌트라 `downloads.ts`와 파일을 나눴어요 |
 | `src/app/api/apple-music/token` | 개발자 토큰(JWT)을 만들어 브라우저 MusicKit에 줘요 |
 | `src/lib/apple/token.ts` | 서버 전용 JWT 생성 |
 | `src/lib/apple/catalog.ts` | 서버에서 카탈로그(차트·신곡·라디오 등) 불러오기. `"use cache"` + `cacheLife("hours")` |

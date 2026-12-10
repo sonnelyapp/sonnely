@@ -2,7 +2,7 @@
  * 컴퓨터 앱 설치 파일. 공개 저장소 siregon72/sonnely-releases 의 최신 Release에 같은 이름으로 올려요.
  * (코드 저장소는 비공개라 그 Release는 다른 사람이 못 받아요.) 파일 이름은 .github/workflows/desktop.yml 과 맞춰요.
  */
-const RELEASES = "https://github.com/siregon72/sonnely-releases/releases/latest/download"
+export const RELEASES = "https://github.com/siregon72/sonnely-releases/releases/latest/download"
 
 export type DesktopOs = "windows" | "mac" | "linux"
 
@@ -13,3 +13,4 @@ export const DESKTOP_DOWNLOADS: Record<DesktopOs, { name: string; href: string; 
   // Linux 는 크롬 앱 창을 띄우는 작은 묶음이에요 (desktop/linux)
   linux: { name: "Linux", href: `${RELEASES}/Sonnely-Linux.deb`, size: "16KB" },
 }
+

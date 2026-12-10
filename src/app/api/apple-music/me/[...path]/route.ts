@@ -21,8 +21,9 @@ const ME_LIMIT = { capacity: 120, refillPerSec: 2 }
 
 /**
  * 브라우저 → 우리 서버 → amp-api.music.apple.com/v1/me/...
- * MusicKit 공식 키로 보관함이 500일 때, 웹 플레이어 토큰으로 읽어요 (Cider와 같은 길).
- * Music-User-Token 헤더는 MusicKit authorize() 뒤 브라우저가 넣어요.
+ * 읽기는 클라이언트가 공식 MusicKit을 먼저 쓰고, 5xx 등일 때만 여기로 와요.
+ * 쓰기(DELETE/PATCH/PUT)는 공식 API에 없어 여기로만 와요.
+ * Music-User-Token 은 요청 처리 중에만 쓰고 저장·로그하지 않아요.
  */
 export async function GET(request: Request, context: Context) {
   return proxy(request, context, "GET")
@@ -83,24 +84,32 @@ async function proxy(request: Request, context: Context, method: "GET" | "DELETE
     if (!patch) return Response.json({ error: "곡 목록이 잘못됐어요" }, { status: 400 })
   }
 
+  const safeHeaders = {
+    "Cache-Control": "private, no-store",
+    Pragma: "no-cache",
+    "Referrer-Policy": "no-referrer",
+  } as const
+
   try {
     const upstream = await fetchAmpMe(path, musicUserToken, new URL(request.url).searchParams, method, patch)
-    if (upstream.status === 204) return new Response(null, { status: 204 })
+    if (upstream.status === 204) return new Response(null, { status: 204, headers: { ...safeHeaders } })
     const body = await upstream.text()
     if (!upstream.ok) {
-      // 보관함 PII가 섞일 수 있어서 응답 body는 로그에 안 남겨요
-      console.error(`[amp-me] ${method} ${upstream.status} ${path}`)
+      // 토큰·보관함 PII·라이브러리 id 경로를 로그에 남기지 않아요
+      console.error(`[amp-me] ${method} ${upstream.status}`)
     }
     return new Response(body, {
       status: upstream.status,
       headers: {
         "Content-Type": upstream.headers.get("Content-Type") ?? "application/json",
-        "Cache-Control": "private, no-store",
+        ...safeHeaders,
       },
     })
   } catch (error) {
-    // Music-User-Token 이 메시지에 섞일 수 있어서 문자열 전체는 안 남겨요
     console.error("[amp-me] proxy failed", error instanceof Error ? error.name : typeof error)
-    return Response.json({ error: "Apple Music 보관함을 프록시하지 못했어요" }, { status: 502 })
+    return Response.json(
+      { error: "Apple Music 보관함을 프록시하지 못했어요" },
+      { status: 502, headers: { ...safeHeaders } }
+    )
   }
 }

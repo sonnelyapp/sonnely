@@ -3,6 +3,8 @@
 Sonnely는 Apple의 MusicKit으로 Apple Music을 불러오고 재생해요.
 그러려면 Apple Developer Program 회원이 만든 **MusicKit 키**가 필요해요.
 
+공식 API와 amp 프록시의 차이는 [`docs/apple-api.md`](apple-api.md)를 보세요.
+
 > 키 파일(.p8)과 ID 값은 `.env.local`(과 Vercel 환경변수)에만 넣고, 채팅이나 GitHub에는 올리지 마세요.
 
 ## 1. Apple Developer Program 가입

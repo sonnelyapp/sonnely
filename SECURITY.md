@@ -33,5 +33,7 @@ Out of scope (unless you found a bug in *our* handling):
 ## Maintainer notes
 
 - Apple Music developer keys (`APPLE_*`) stay in server env only — never `NEXT_PUBLIC_`.
+- **Music User Token** may hit `/api/apple-music/me` for library write/fallback reads. Never log it, never store it, never put it in analytics. Prefer official MusicKit for reads (`src/lib/apple/me-client.ts`).
 - Updater signing private keys and `RELEASES_TOKEN` stay in GitHub Secrets / offline backup only.
 - Full Content-Security-Policy is not enabled yet: MusicKit and Widevine break easily. Frame embedding is blocked (`frame-ancestors 'none'`).
+- Unofficial amp-api usage: see [`docs/apple-api.md`](docs/apple-api.md).

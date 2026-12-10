@@ -24,7 +24,10 @@ export type ApiState<T> =
   | { status: "done"; data: T }
 
 
-/** /v1/me 는 amp 프록시, 그 외(카탈로그 등)는 MusicKit 공식 API */
+/**
+ * /v1/me 읽기는 fetchMeJson(공식 우선, 실패 시 amp 프록시).
+ * 카탈로그 등은 MusicKit 공식 API만 써요.
+ */
 async function appleGet<T>(
   music: MusicKitInstance,
   path: string,
@@ -209,7 +212,7 @@ export function useAppleApi<T>(
   return useAppleLoader(key, async (music) => appleGet<T>(music, path ?? "", query))
 }
 
-/** 여러 쪽으로 나뉜 목록을 maxItems 개까지 이어서 불러와요 (/v1/me 는 amp 프록시) */
+/** 여러 쪽으로 나뉜 목록을 maxItems 개까지 이어서 불러와요 (/v1/me 는 공식 우선) */
 export async function fetchAllPages<T>(
   music: MusicKitInstance,
   path: string,
@@ -226,7 +229,7 @@ export async function fetchAllPages<T>(
   return items
 }
 
-/** 단건 /v1/me 조회 (앨범 상세 등). amp 프록시를 써요 */
+/** 단건 /v1/me 조회 (앨범 상세 등). 공식 우선, 필요 시 amp 프록시 */
 export async function fetchMeResource<T>(
   music: MusicKitInstance,
   path: string,

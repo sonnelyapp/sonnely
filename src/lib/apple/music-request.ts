@@ -12,7 +12,7 @@ function errorText(error: unknown): string {
 }
 
 /** Apple 쪽 일시 장애. 잠깐 기다렸다 다시 부르면 될 때가 있어요 */
-function isTransientAppleError(error: unknown): boolean {
+export function isTransientAppleError(error: unknown): boolean {
   const name = errorName(error)
   if (name === "SERVER_ERROR" || name === "SERVICE_UNAVAILABLE" || name === "NETWORK_ERROR") return true
   return /\b(500|502|503|504)\b/.test(errorText(error))
@@ -57,7 +57,7 @@ export async function withAppleRetry<T>(run: () => Promise<T>): Promise<T> {
  */
 export async function probeLibraryAccess(music: MusicKitInstance): Promise<"ok" | "auth" | "server"> {
   try {
-    // 공식 MusicKit /v1/me 가 500이어도 amp 프록시로는 될 수 있어요
+    // fetchMeJson: 공식 우선, 500이면 amp 프록시
     await withAppleRetry(() => fetchMeJson(music, "/v1/me/library/songs", { limit: 1 }))
     return "ok"
   } catch (error) {

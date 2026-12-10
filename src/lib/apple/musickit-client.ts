@@ -125,6 +125,8 @@ type MusicKitGlobal = {
     developerToken: string
     app: { name: string; build: string }
     storefrontId?: string
+    /** 재생 오류 때 MusicKit이 화면 전체를 막는 자체 창을 띄우지 않게 해요 */
+    suppressErrorDialog?: boolean
   }): Promise<MusicKitInstance>
   getInstance(): MusicKitInstance
 }
@@ -177,6 +179,9 @@ export function loadMusicKit(): Promise<MusicKitInstance> {
       developerToken: token,
       app: { name: "Sonnely", build: "1.0.0" },
       storefrontId: STOREFRONT,
+      // 끄지 않으면 연결이 잠깐 끊겼을 때 "Failed to fetch" 창이 화면을 막아서, 닫기 전에는 아무것도 못 눌러요.
+      // 오류는 player-provider 가 mediaPlaybackError 로 받아 아래 알림으로 보여 줘요
+      suppressErrorDialog: true,
     })
     const music = MusicKit.getInstance()
     // 로그인 전에는 미리듣기만 틀어요. 안 그러면 MusicKit이 로그인 안 한 사람의 지역을 미국으로 보고,

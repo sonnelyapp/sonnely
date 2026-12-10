@@ -153,6 +153,10 @@ pnpm dev          # http://localhost:3000
 - **로그인 전에는 `music.previewOnly = true`로 둬요** (#55, `musickit-client.ts`). 안 그러면 MusicKit이 로그인 안 한 사람의 지역을 미국으로 보고 한국 스토어와 다르다며 `CONTENT_EQUIVALENT`로 재생을 막아요. 연결 상태가 바뀌면 자동으로 다시 맞춰요.
 - 미리듣기는 30초가 끝나도 MusicKit이 다음 곡으로 안 넘어가요. `player-provider.tsx`의 `onPreviewEnded`가 반복 설정에 맞춰 직접 다음 곡을 틀어요 (#56).
 - **곡을 누르고 소리가 나기까지** 처음 트는 곡은 2~7초 걸려요 (2026-12-10 측정). 대부분 Apple 쪽 시간이에요: 첫 재생 때 MusicKit 이 `/v1/me/account`를 확인하고, 그 곡 파일(aod-ssl)을 처음 받을 때 1~2초씩 걸려요. 계정 확인·연결을 미리 해 두는 건 효과가 없었어요. 그래서 누르면 바로 도는 표시(`loading`)를 보여 주고, 불러오는 중에 같은 곡·재생 버튼을 또 누르면 무시해요. 예전에는 그 두 번째 누름이 일시정지가 되어 "눌렀는데 멈춰 있는" 상태가 됐어요. 20초가 지나도 안 나오면 풀어요.
+  - **더 알아낸 것 (2026-12-10, CDP로 요청마다 잼):** 곡 하나를 틀 때 MusicKit은 `/v1/me/account`(첫 재생만) → `webPlayback`(재생 정보, 서버 약 0.9초) → `widevineCert`(첫 재생만, 약 0.7초) → `acquireWebPlaybackLicense`(약 0.75초) → 음악 파일 순서로 요청해요. Apple 서버 시간만 합쳐 1.5~2.5초가 바닥이에요.
+  - 이 집 인터넷에서는 `play.itunes.apple.com`·`aod-ssl.itunes.apple.com`과 **새 연결(TLS)을 맺는 데 2~5초**가 걸리거나 실패해요 (Windows curl·WSL openssl 둘 다. 다른 Apple 서버는 0.2초). 게다가 **10초쯤 조용하면 연결이 말없이 끊겨서**, 그다음 요청은 "Failed to fetch"로 실패해요.
+  - 그래서 `lib/apple/keep-warm.ts`가 5초마다 작은 요청(widevineCert GET, 쿠키 없이)을 보내 연결을 살려 둬요. 음악 파일 서버(aod-ssl) HEAD 는 차이가 없고 403 이 콘솔에 쌓여서 뺐어요. Apple Music 연결돼 있고 창이 보이거나 재생 중일 때만, 10분 넘게 가만히 있으면 멈춰요. 쿠키 없이(`credentials: "omit"`) 보내야 MusicKit 요청과 같은 연결을 써요. 루트 HEAD는 play 서버 연결을 살리지 못했어요.
+  - **MusicKit 자체 오류 창:** 재생 오류 때 MusicKit이 화면 전체를 막는 `#musickit-dialog`("Failed to fetch")를 띄워요. 닫기 전에는 아무것도 못 눌러요. `configure({ suppressErrorDialog: true })`로 꺼 두고, 오류는 `mediaPlaybackError`로 받아 우리 알림으로 보여 줘요.
 - **Linux 앱 시험**은 Windows의 WSL(Ubuntu)에서 했어요 (2026-12-10). WSL 안에 Google Chrome과 `sonnely` 패키지가 깔려 있어요 (시험용 크롬 프로필은 지웠어요).
   - `sudo`가 비밀번호를 물어서, 설치 같은 건 `wsl -d Ubuntu -u root`로 해요.
   - 화면 앱은 `wsl` 명령이 끝나면 WSL 이 꺼지면서 같이 죽어요. 백그라운드로 `wsl ... -- bash -lc 'exec sonnely --remote-debugging-port=9334'`처럼 띄워 둬요.

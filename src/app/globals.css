@@ -171,16 +171,6 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
   --ring: oklch(0.97 0 0 / 45%);
 }
 
-/* 모든 곡의 기본 배경: 커버 색을 화면 가득 */
-.np-bg {
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklch, var(--np-c1) 78%, black) 0%,
-    color-mix(in oklch, var(--np-c1) 38%, black) 50%,
-    color-mix(in oklch, var(--np-c1) 10%, black) 100%
-  );
-}
-
 /* 몰입 모드 커버: 끝이 길게 사라져 경계선처럼 안 보이게 */
 .np-cover-fade {
   mask-image: linear-gradient(180deg, #000 40%, transparent 100%);
@@ -355,6 +345,34 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
   .np-word[data-sung] {
     transform: none;
     filter: none;
+  }
+}
+
+/* 움직이는 배경: 커버 여러 장이 어긋나게 밀리며 색이 섞여요 */
+.np-motion-wash {
+  background:
+    linear-gradient(125deg, var(--np-mix-0, #1a1218) 0%, transparent 58%),
+    linear-gradient(300deg, var(--np-mix-1, #12181a) 8%, transparent 62%),
+    linear-gradient(210deg, var(--np-mix-2, #14121a) 0%, #050505 70%);
+  opacity: 0.85;
+}
+.np-motion-a {
+  transform: translate3d(var(--np-a-x, 0%), var(--np-a-y, 0%), 0)
+    scale(var(--np-a-z, 1.28)) rotate(var(--np-a-r, 0deg));
+}
+.np-motion-b {
+  transform: translate3d(var(--np-b-x, 0%), var(--np-b-y, 0%), 0)
+    scale(var(--np-b-z, 1.42)) rotate(var(--np-b-r, 0deg));
+}
+.np-motion-c {
+  transform: translate3d(var(--np-c-x, 0%), var(--np-c-y, 0%), 0)
+    scale(var(--np-c-z, 1.18)) rotate(var(--np-c-r, 0deg));
+}
+@media (prefers-reduced-motion: reduce) {
+  .np-motion-a,
+  .np-motion-b,
+  .np-motion-c {
+    transform: scale(1.25);
   }
 }
 

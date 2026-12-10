@@ -144,20 +144,23 @@ export function NowPlayingMenu({
   )
 }
 
-/** 앨범에 움직이는 커버가 있으면 그림 대신 영상으로 보여 줘요 (Cider의 애니메이션 아트워크) */
-function MotionArtworkToggle() {
-  const on = useMotionArtworkEnabled()
+function MenuSwitch({
+  on,
+  onToggle,
+  icon: Icon,
+  label,
+  title,
+}: {
+  on: boolean
+  onToggle: () => void
+  icon: typeof Clapperboard
+  label: string
+  title: string
+}) {
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      onClick={() => setMotionArtworkEnabled(!on)}
-      title="움직이는 커버가 있는 앨범은 영상으로 보여 줘요"
-      className={rowClass}
-    >
-      <Clapperboard className="text-muted-foreground" />
-      움직이는 커버
+    <button type="button" role="switch" aria-checked={on} onClick={onToggle} title={title} className={rowClass}>
+      <Icon className="text-muted-foreground" />
+      {label}
       <span
         aria-hidden
         className={cn(
@@ -173,6 +176,20 @@ function MotionArtworkToggle() {
         />
       </span>
     </button>
+  )
+}
+
+/** 앨범에 움직이는 커버가 있으면 그림 대신 영상으로 보여 줘요 (Cider의 애니메이션 아트워크) */
+function MotionArtworkToggle() {
+  const on = useMotionArtworkEnabled()
+  return (
+    <MenuSwitch
+      on={on}
+      onToggle={() => setMotionArtworkEnabled(!on)}
+      icon={Clapperboard}
+      label="움직이는 커버"
+      title="움직이는 커버가 있는 앨범은 영상으로 보여 줘요"
+    />
   )
 }
 

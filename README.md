@@ -1,45 +1,67 @@
 # Sonnely
 
-> 소리가 머무는 곳.
+> Where sound stays. / 소리가 머무는 곳.
 
-Apple Music을 연결해서 차트, 검색, 내 보관함을 예쁜 재생 화면으로 듣는 웹 음악 플레이어예요.
-(Cider처럼 Apple Music을 다른 모습으로 듣는 앱. Apple과 제휴한 서비스는 아니에요.)
+**An open-source Apple Music client for desktop** — lyrics that fill in word by word, immersive now-playing modes, your library, charts, radio, and a few-MB installer.
 
-## 기능
+Not affiliated with Apple. You need an [Apple Music](https://www.apple.com/apple-music/) subscription for full playback.
 
-- **홈**: 한국 Apple Music 인기 곡·앨범·플레이리스트, 연결하면 최근 재생
-- **차트**: 인기 곡 100
-- **검색**: 곡, 앨범, 아티스트, 플레이리스트
-- **앨범 · 아티스트 · 플레이리스트** 페이지
-- **보관함**: 최근 들은 곡, 내 플레이리스트, 앨범, 노래 (Apple ID 연결 필요)
-- **신곡 · 라디오**: Apple Music 신곡 플레이리스트와 최근 30일 신곡, 생방송·장르 스테이션
-- **곡 ⋯ 메뉴**: 보관함에 추가, 좋아요, 플레이리스트에 담기
-- **재생 화면 모드**: 기본 / 몰입 / 바이닐 / 가사
-- **가사**: 노래에 맞춰 단어마다 차오르는 가사 (LRCLIB), 싱크 조절
-- **잠금화면 · 이어폰 · 미디어 키** 조작
-- **화면 모드**: 시스템 / 라이트 / 다크
+[Website](https://sonnely.app) · [Download](https://sonnely.app) · [Releases](https://github.com/siregon72/sonnely-releases/releases/latest) · [한국어 소개](https://sonnely.app/ko)
 
-Apple ID를 연결하지 않으면 곡마다 30초 미리듣기만 돼요. 전곡 재생은 Apple Music 구독이 필요해요.
+<p align="center">
+  <a href="https://sonnely.app">
+    <img src="https://sonnely.app/opengraph-image" alt="Sonnely" width="640" />
+  </a>
+</p>
 
-## 기술 스택
+## Download
 
-| 영역 | 선택 |
-|---|---|
-| 웹 | Next.js + TypeScript |
-| 디자인 | Tailwind CSS + shadcn/ui |
-| 음악 | Apple MusicKit JS v3 + Apple Music API |
-| 배포 | Vercel |
+| Platform | Installer |
+| --- | --- |
+| **Windows** 10 / 11 | [Sonnely-Windows-Setup.exe](https://github.com/siregon72/sonnely-releases/releases/latest/download/Sonnely-Windows-Setup.exe) (~2MB) |
+| **Mac** (Apple Silicon & Intel) | [Sonnely-Mac.dmg](https://github.com/siregon72/sonnely-releases/releases/latest/download/Sonnely-Mac.dmg) (~5MB) |
+| **Linux** (.deb) | [Sonnely-Linux.deb](https://github.com/siregon72/sonnely-releases/releases/latest/download/Sonnely-Linux.deb) |
 
-## 시작하기
+First launch may show an unsigned-app warning (no paid code signing yet). Windows: *More info → Run anyway*. Mac: *Privacy & Security → Open Anyway*.
 
-1. `docs/setup-apple-music.md`대로 Apple Music 키를 만들어 `.env.local`에 넣어요.
-2. `pnpm install` 후 `pnpm dev`
+## Highlights
 
-## 라이선스
+- **Now playing modes** — classic, immersive, vinyl, shelf, lyrics
+- **Synced lyrics** — word-by-word fill (via [LRCLIB](https://lrclib.net)), delay adjust for Bluetooth
+- **Your library** — playlists, albums, songs, likes, add / remove / reorder
+- **Charts, new music, radio** — including live stations in the desktop app
+- **Desktop-first** — shortcuts, sleep timer, system tray option, auto-update
+- **Light footprint** — Windows/Mac use the OS webview (Tauri); Linux uses a Chrome app window
+
+Without signing in you get 30-second previews. Full songs need Apple Music connected in the app.
+
+## Stack
+
+| Area | Choice |
+| --- | --- |
+| Web player | Next.js, React, TypeScript, Tailwind |
+| Desktop | Tauri 2 (Windows · macOS), Chrome `--app` on Linux |
+| Music | Apple MusicKit JS + Apple Music API |
+| Hosting | Vercel (`sonnely.app` / `app.sonnely.app`) |
+
+Installers are published to the public [`sonnely-releases`](https://github.com/siregon72/sonnely-releases) repo so the code repo stays the place for issues and PRs.
+
+## Develop
+
+1. Follow [`docs/setup-apple-music.md`](docs/setup-apple-music.md) and put keys in `.env.local` (see `.env.example`).
+2. `pnpm install` then `pnpm dev` → http://localhost:3000
+3. Desktop app: see [`desktop/README.md`](desktop/README.md) (`cd desktop && npm install && npm run dev`)
+
+Never commit `.env.local` or Apple `.p8` keys.
+
+## Contributing
+
+Issues and PRs are welcome. One feature or fix per PR keeps review easy. Please keep UI copy in Korean 해요체 if you change player strings.
+
+## License
 
 [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only)
 
-자유롭게 쓰고 고치고 나눠도 돼요. 대신 고친 버전을 나눠 주거나 **서버로 운영해서 다른 사람이 쓰게 하면**,
-그 소스 코드도 같은 라이선스로 공개해야 해요.
+You can use, change, and share this project. If you distribute a modified version **or run it as a network service others can use**, you must publish that source under the same license.
 
-Apple, Apple Music, MusicKit은 Apple Inc.의 상표예요. Sonnely는 Apple과 관계없는 개인 프로젝트예요.
+Apple, Apple Music, and MusicKit are trademarks of Apple Inc. Sonnely is an independent personal project and is not endorsed by Apple.

@@ -259,9 +259,8 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
   letter-spacing: -0.02em;
 }
 /*
- * 지금 줄 뒤의 은은한 빛. 단어마다 같은 글자를 한 장 더 뒤에 깔아요 (data-glow).
- * filter: blur 는 맥에서 네모 박스로 보여서, text-shadow 만으로 번지게 해요.
- * (앞 글자는 background-clip 이라 text-shadow 를 못 써서, 뒤 장에만 그림자를 줘요)
+ * 지금 줄 뒤의 아주 약한 빛. 너무 세면 글자가 뿌옇게 보여서 거의 안 보이게 줄여 둬요.
+ * filter: blur 는 맥에서 네모 박스로 보여서 text-shadow 만 써요.
  */
 .np-glow {
   position: relative;
@@ -272,10 +271,8 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
   inset: 0;
   z-index: -1;
   white-space: nowrap;
-  color: color-mix(in oklch, var(--foreground) 14%, transparent);
-  text-shadow:
-    0 0 10px color-mix(in oklch, var(--foreground) 22%, transparent),
-    0 0 22px color-mix(in oklch, var(--foreground) 12%, transparent);
+  color: transparent;
+  text-shadow: 0 0 8px color-mix(in oklch, var(--foreground) 10%, transparent);
   pointer-events: none;
   animation: np-glow-in 0.55s ease both;
 }
@@ -284,10 +281,7 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
   letter-spacing: -0.03em;
 }
 .np-lyric-spotlight .np-glow::before {
-  color: color-mix(in oklch, var(--foreground) 18%, transparent);
-  text-shadow:
-    0 0 12px color-mix(in oklch, var(--foreground) 28%, transparent),
-    0 0 28px color-mix(in oklch, var(--foreground) 14%, transparent);
+  text-shadow: 0 0 10px color-mix(in oklch, var(--foreground) 14%, transparent);
 }
 @keyframes np-glow-in {
   from {
@@ -323,15 +317,16 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
   }
 }
 
-/* 가사: 지금 줄의 단어는 부른 만큼 왼쪽부터 하얗게 차올라요 (--lp = 부른 만큼, 경계는 부드럽게) */
+/* 가사: 지금 줄의 단어는 부른 만큼 왼쪽부터 하얗게 차올라요 (--lp = 부른 만큼).
+ * 안 부른 쪽도 너무 옅으면 뿌옇게 보여서, 경계만 짧게 두고 대비를 세워 둬요. */
 .np-word {
   --lp: -12%;
   display: inline-block;
   background: linear-gradient(
     90deg,
-    var(--foreground) calc(var(--lp) - 14%),
-    color-mix(in oklch, var(--foreground) 78%, transparent) calc(var(--lp) - 2%),
-    color-mix(in oklch, var(--foreground) 28%, transparent) calc(var(--lp) + 14%)
+    var(--foreground) calc(var(--lp) - 6%),
+    color-mix(in oklch, var(--foreground) 88%, transparent) calc(var(--lp) - 1%),
+    color-mix(in oklch, var(--foreground) 42%, transparent) calc(var(--lp) + 6%)
   );
   -webkit-background-clip: text;
   background-clip: text;

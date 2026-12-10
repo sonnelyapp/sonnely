@@ -23,6 +23,8 @@ pnpm dev
 
 Apple Music keys: [`docs/setup-apple-music.md`](docs/setup-apple-music.md). Desktop app: [`desktop/README.md`](desktop/README.md).
 
+Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 [AGPL-3.0](LICENSE)

@@ -18,6 +18,7 @@ const en = {
     /** 다른 말로 바꾸는 버튼 (그 말로 써요) */
     switchLabel: "한국어",
     switchAria: "한국어로 보기",
+    source: "Source code on GitHub",
   },
   hero: {
     title: ["Enjoy Apple Music", "even more"],
@@ -94,6 +95,7 @@ const en = {
     terms: "Terms",
     privacy: "Privacy",
     contact: "Contact",
+    source: "GitHub",
     notice: "Not affiliated with Apple. Apple Music is a trademark of Apple Inc.",
   },
 }
@@ -110,6 +112,7 @@ const ko: LandingCopy = {
     download: "다운로드",
     switchLabel: "English",
     switchAria: "View in English",
+    source: "GitHub에서 코드 보기",
   },
   hero: {
     title: ["Apple Music을", "더 즐겁게"],
@@ -181,6 +184,7 @@ const ko: LandingCopy = {
     terms: "이용약관",
     privacy: "개인정보처리방침",
     contact: "문의",
+    source: "GitHub",
     notice: "Apple과 제휴하지 않은 서비스예요. Apple Music은 Apple Inc.의 상표예요.",
   },
 }

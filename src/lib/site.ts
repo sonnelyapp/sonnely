@@ -23,6 +23,9 @@ export const LANDING_HOST = "sonnely.app"
 export const LANDING_ORIGIN = `https://${LANDING_HOST}`
 export const APP_HOST = "app.sonnely.app"
 
+/** 공개 코드 저장소 (소개 페이지 위·아래에 링크) */
+export const SOURCE_URL = "https://github.com/sonnelyapp/sonnely"
+
 /** 컴퓨터 앱이 처음 열 때 붙이는 표시(?from=desktop)를 받으면 이 쿠키를 남겨요 */
 export const DESKTOP_COOKIE = "sonnely-desktop"
 

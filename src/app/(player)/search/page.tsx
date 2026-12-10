@@ -5,7 +5,7 @@ import { CatalogUnavailable } from "@/components/apple/catalog-unavailable"
 import { ArtistCard, CollectionCard } from "@/components/collection/collection-card"
 import { ShelfSection } from "@/components/collection/shelf-section"
 import { SearchBox } from "@/components/search-box"
-import { TrackRow } from "@/components/track/track-row"
+import { SearchTracks } from "@/components/search-tracks"
 import { searchCatalog } from "@/lib/apple/catalog"
 import { artistToSummary, songsToTracks, toCollections } from "@/lib/apple/convert"
 import { SEARCH_MAX_LENGTH } from "@/lib/search"
@@ -82,16 +82,7 @@ async function SearchResults({ query }: { query: string }) {
         </p>
       )}
 
-      {tracks.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-bold">곡</h2>
-          <ul className="grid grid-cols-1 gap-x-10 lg:grid-cols-2">
-            {tracks.map((t) => (
-              <TrackRow key={t.id} track={t} queue={tracks} showAlbum={false} />
-            ))}
-          </ul>
-        </section>
-      )}
+      {tracks.length > 0 && <SearchTracks tracks={tracks} />}
 
       {artists.length > 0 && (
         <ShelfSection title="아티스트" size="round">

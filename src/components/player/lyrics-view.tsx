@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -306,6 +307,8 @@ export function LyricsView({
         onScroll={keepLeft}
         className={cn(
           "min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none]",
+          // 지금 줄의 빛·커지는 글자가 칸 양옆 경계에서 잘리지 않게, 칸을 양옆으로 넓히고 그만큼 안쪽 여백을 둬요
+          "-mx-6 px-6",
           // 위아래 대칭으로 가장자리만 부드럽게 가려요
           "[mask-image:linear-gradient(180deg,transparent 0%,#000_12%,#000_88%,transparent_100%)]"
         )}
@@ -392,7 +395,8 @@ export function LyricsView({
               }
 
               const cls = cn(
-                "np-lyric-line block tracking-tight break-keep will-change-transform",
+                // will-change-transform 은 쓰지 않아요. 쓰면 1배 크기로 그린 글자를 늘려서 커진 줄이 뿌옇게 보여요
+                "np-lyric-line relative block tracking-tight break-keep",
                 LINE_MAX_WIDTH[variant],
                 focus ? "origin-center text-center" : "origin-left text-left",
                 "motion-reduce:transition-none motion-reduce:!translate-y-0 motion-reduce:!scale-100",
@@ -403,14 +407,17 @@ export function LyricsView({
                 role === "upcoming" && Math.abs(distance) === 1 && "np-lyric-next",
                 !synced && "opacity-90"
               )
+              // 지금 줄은 단어마다 뒤에 흐린 같은 글자(data-glow)를 깔아 은은한 빛을 줘요 (globals.css .np-glow)
               const content = on
                 ? words.map((w, j) => (
-                    <span key={j}>
+                    <Fragment key={j}>
                       {j > 0 && " "}
-                      <span data-w className="np-word">
-                        {w.text}
+                      <span className="np-glow" data-glow={w.text}>
+                        <span data-w className="np-word">
+                          {w.text}
+                        </span>
                       </span>
-                    </span>
+                    </Fragment>
                   ))
                 : line.text
               return synced && line.time !== null ? (

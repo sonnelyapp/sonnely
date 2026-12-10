@@ -245,17 +245,41 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
   transition:
     opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.78s cubic-bezier(0.16, 1, 0.3, 1),
-    filter 0.7s cubic-bezier(0.22, 1, 0.36, 1),
-    text-shadow 0.55s ease;
+    filter 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .np-lyric-active {
   letter-spacing: -0.02em;
-  text-shadow: 0 1px 24px color-mix(in oklch, var(--foreground) 18%, transparent);
+}
+/*
+ * 지금 줄 뒤의 은은한 빛. 단어마다 같은 글자를 흐리게 한 장 더 뒤에 깔아요 (data-glow).
+ * text-shadow 로 하면 글자가 투명(단어가 차오르는 그라데이션)이라 빛이 글자 위를 덮어 뿌옇게 보여요.
+ */
+.np-glow {
+  position: relative;
+}
+.np-glow::before {
+  content: attr(data-glow);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  white-space: nowrap;
+  color: color-mix(in oklch, var(--foreground) 20%, transparent);
+  filter: blur(16px);
+  pointer-events: none;
+  animation: np-glow-in 0.55s ease both;
 }
 /* 가사 모드: 지금 한 줄만 더 또렷하게 */
 .np-lyric-spotlight {
   letter-spacing: -0.03em;
-  text-shadow: 0 2px 36px color-mix(in oklch, var(--foreground) 28%, transparent);
+}
+.np-lyric-spotlight .np-glow::before {
+  color: color-mix(in oklch, var(--foreground) 30%, transparent);
+  filter: blur(22px);
+}
+@keyframes np-glow-in {
+  from {
+    opacity: 0;
+  }
 }
 .np-lyric-next {
   transition-delay: 0.04s;
@@ -292,6 +316,9 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
     transition: none;
   }
   .np-disc {
+    animation: none;
+  }
+  .np-glow::before {
     animation: none;
   }
   .np-lyric-line,

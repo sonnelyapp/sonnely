@@ -12,6 +12,7 @@ import {
 
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { songToTrack, stationAsTrack } from "@/lib/apple/convert"
+import { keepPlaybackConnectionsWarm } from "@/lib/apple/keep-warm"
 import { isAppleAuthError } from "@/lib/apple/music-request"
 import { findSimilarTracks } from "@/lib/apple/similar-tracks"
 import {
@@ -267,6 +268,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     ] as const
     for (const [name, fn] of listeners) music.addEventListener(name, fn)
 
+    // Apple 재생 서버 연결을 살려 둬서 곡을 누르면 바로 나오게 해요 (lib/apple/keep-warm.ts)
+    const stopKeepWarm = keepPlaybackConnectionsWarm(music)
+
     setMusicVolume(music, DEFAULT_VOLUME)
     // 저장해 둔 셔플·반복을 걸고, 화면 버튼도 MusicKit 값에 맞춰요
     const saved = loadPlayModes()
@@ -275,6 +279,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     void Promise.resolve().then(syncModes)
 
     return () => {
+      stopKeepWarm()
       for (const [name, fn] of listeners) music.removeEventListener(name, fn)
     }
   }, [music])

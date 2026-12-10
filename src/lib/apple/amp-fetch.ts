@@ -1,5 +1,6 @@
 import "server-only"
 
+import { PLAYLIST_DESCRIPTION_MAX, PLAYLIST_NAME_MAX } from "./playlist-limits"
 import { getWebPlayerDeveloperToken } from "./web-player-token"
 
 const AMP_API = "https://amp-api.music.apple.com"
@@ -9,6 +10,25 @@ const DELETABLE = /^\/v1\/me\/library\/(songs|albums|playlists)\/[\w.-]+$/
 
 export function isDeletableMePath(path: string): boolean {
   return DELETABLE.test(path)
+}
+
+/** 고칠 수 있는 건 보관함 플레이리스트 하나의 이름·설명뿐이에요 */
+const EDITABLE = /^\/v1\/me\/library\/playlists\/[\w.-]+$/
+
+export function isEditableMePath(path: string): boolean {
+  return EDITABLE.test(path)
+}
+
+/** PATCH 로 보낼 수 있는 몸통만 골라 새로 만들어요. 이상하면 null */
+export function playlistEditBody(raw: unknown): { attributes: { name: string; description: string } } | null {
+  if (!raw || typeof raw !== "object") return null
+  const attributes = (raw as { attributes?: unknown }).attributes
+  if (!attributes || typeof attributes !== "object") return null
+  const { name, description } = attributes as { name?: unknown; description?: unknown }
+  if (typeof name !== "string" || typeof description !== "string") return null
+  const trimmed = name.trim()
+  if (!trimmed || trimmed.length > PLAYLIST_NAME_MAX || description.length > PLAYLIST_DESCRIPTION_MAX) return null
+  return { attributes: { name: trimmed, description: description.trim() } }
 }
 
 /** /v1/me 아래만 허용해요. 경로 조작은 막아요 */
@@ -28,7 +48,8 @@ export async function fetchAmpMe(
   path: string,
   musicUserToken: string,
   searchParams: URLSearchParams,
-  method: "GET" | "DELETE" = "GET"
+  method: "GET" | "DELETE" | "PATCH" = "GET",
+  body?: unknown
 ): Promise<Response> {
   const token = await getWebPlayerDeveloperToken()
   const url = new URL(path, AMP_API)
@@ -40,7 +61,9 @@ export async function fetchAmpMe(
 
   return fetch(url, {
     method,
+    body: body === undefined ? undefined : JSON.stringify(body),
     headers: {
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
       Authorization: `Bearer ${token}`,
       "Music-User-Token": musicUserToken,
       // 웹 플레이어도 쿠키로 같은 값을 보내요

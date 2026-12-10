@@ -62,7 +62,7 @@ export function CollectionHeader({
         )}
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <PlayAllButton tracks={tracks} />
-          {library && <LibraryActions target={library} name={title} detail={subtitle} />}
+          {library && <LibraryActions target={library} name={title} detail={subtitle} description={description} />}
         </div>
       </div>
     </section>

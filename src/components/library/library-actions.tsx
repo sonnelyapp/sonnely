@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Menu } from "@base-ui/react/menu"
-import { Check, Ellipsis, Plus, Trash2 } from "lucide-react"
+import { Check, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react"
 
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
+import { EditPlaylistDialog } from "@/components/library/edit-playlist-dialog"
 import { RemoveFromLibraryDialog } from "@/components/library/remove-from-library-dialog"
 import { usePlayer } from "@/components/player/player-provider"
 import { menuItemClass, menuPopupClass } from "@/components/track/track-menu"
@@ -32,17 +33,21 @@ const NOTE_OWN_PLAYLIST =
 /**
  * 앨범·플레이리스트 머리의 보관함 버튼. 연결했을 때만 보여요.
  * - 카탈로그 화면: "보관함에 추가" (이미 있으면 "보관함에 있음")
+ * - 내가 만든 플레이리스트면 ⋯ 메뉴에 "이름·설명 바꾸기"
  * - 보관함에 있으면 ⋯ 메뉴에 "보관함에서 삭제". 보관함 화면에서 지우면 보관함 목록으로 돌아가요.
  */
 export function LibraryActions({
   target,
   name,
   detail,
+  description,
   className,
 }: {
   target: LibraryTarget
   name: string
   detail?: string
+  /** 지금 설명 (이름·설명 바꾸기 창에 미리 채워요) */
+  description?: string
   className?: string
 }) {
   const { music, authorized, libraryVersion, libraryChanged } = useAppleMusic()
@@ -55,7 +60,9 @@ export function LibraryActions({
   // 방금 담은 항목. 보관함 반영이 늦어 다시 물어봤을 때 "없음"이 와도 담긴 걸로 보여요
   const [added, setAdded] = useState<string | null>(null)
   const [removing, setRemoving] = useState(false)
-  const removeAfterClose = useRef(false)
+  const [editing, setEditing] = useState(false)
+  /** 메뉴가 다 닫힌 뒤에 열 창 (메뉴가 포커스를 되돌리며 창을 덮지 않게) */
+  const afterClose = useRef<"remove" | "edit" | null>(null)
   const item = `${kind}:${catalogId ?? libraryId}`
   const key = `${item}:${libraryVersion}`
 
@@ -96,6 +103,8 @@ export function LibraryActions({
 
   const note = kind === "albums" ? NOTE_ALBUM : target.ownPlaylist ? NOTE_OWN_PLAYLIST : undefined
   const canRemove = inLibrary === true && target.canDelete !== false
+  // 이름은 내가 만든 보관함 플레이리스트만 바꿀 수 있어요
+  const canEdit = kind === "playlists" && !!libraryId && !!target.ownPlaylist && inLibrary === true
 
   return (
     <>
@@ -124,14 +133,13 @@ export function LibraryActions({
         </button>
       )}
 
-      {canRemove && (
+      {(canRemove || canEdit) && (
         <Menu.Root
           onOpenChangeComplete={(open) => {
-            // 메뉴가 다 닫힌 뒤에 창을 열어요 (메뉴가 포커스를 되돌리며 창을 덮지 않게)
-            if (!open && removeAfterClose.current) {
-              removeAfterClose.current = false
-              setRemoving(true)
-            }
+            if (open || !afterClose.current) return
+            if (afterClose.current === "edit") setEditing(true)
+            else setRemoving(true)
+            afterClose.current = null
           }}
         >
           <Menu.Trigger
@@ -143,19 +151,41 @@ export function LibraryActions({
           <Menu.Portal>
             <Menu.Positioner side="bottom" align="start" sideOffset={4} collisionPadding={8} className="z-50">
               <Menu.Popup className={menuPopupClass}>
-                <Menu.Item
-                  className={menuItemClass}
-                  onClick={() => {
-                    removeAfterClose.current = true
-                  }}
-                >
-                  <Trash2 />
-                  보관함에서 삭제
-                </Menu.Item>
+                {canEdit && (
+                  <Menu.Item
+                    className={menuItemClass}
+                    onClick={() => {
+                      afterClose.current = "edit"
+                    }}
+                  >
+                    <Pencil />
+                    이름·설명 바꾸기
+                  </Menu.Item>
+                )}
+                {canRemove && (
+                  <Menu.Item
+                    className={menuItemClass}
+                    onClick={() => {
+                      afterClose.current = "remove"
+                    }}
+                  >
+                    <Trash2 />
+                    보관함에서 삭제
+                  </Menu.Item>
+                )}
               </Menu.Popup>
             </Menu.Positioner>
           </Menu.Portal>
         </Menu.Root>
+      )}
+
+      {editing && libraryId && (
+        <EditPlaylistDialog
+          libraryId={libraryId}
+          name={name}
+          description={description}
+          onClose={() => setEditing(false)}
+        />
       )}
 
       {removing && (

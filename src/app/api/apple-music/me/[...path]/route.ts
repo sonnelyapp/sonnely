@@ -1,6 +1,12 @@
 import { connection } from "next/server"
 
-import { assertMePath, fetchAmpMe, isDeletableMePath } from "@/lib/apple/amp-fetch"
+import {
+  assertMePath,
+  fetchAmpMe,
+  isDeletableMePath,
+  isEditableMePath,
+  playlistEditBody,
+} from "@/lib/apple/amp-fetch"
 
 type Context = { params: Promise<{ path: string[] }> }
 
@@ -21,7 +27,12 @@ export async function DELETE(request: Request, context: Context) {
   return proxy(request, context, "DELETE")
 }
 
-async function proxy(request: Request, context: Context, method: "GET" | "DELETE") {
+/** 내 플레이리스트 이름·설명 바꾸기. 이것도 공식 API 에는 없어서 웹 플레이어처럼 amp-api 로 보내요 */
+export async function PATCH(request: Request, context: Context) {
+  return proxy(request, context, "PATCH")
+}
+
+async function proxy(request: Request, context: Context, method: "GET" | "DELETE" | "PATCH") {
   await connection()
   const musicUserToken = request.headers.get("Music-User-Token")?.trim()
   if (!musicUserToken) {
@@ -37,9 +48,15 @@ async function proxy(request: Request, context: Context, method: "GET" | "DELETE
   if (method === "DELETE" && !isDeletableMePath(path)) {
     return Response.json({ error: "지울 수 없는 경로예요" }, { status: 400 })
   }
+  let patch: unknown
+  if (method === "PATCH") {
+    if (!isEditableMePath(path)) return Response.json({ error: "고칠 수 없는 경로예요" }, { status: 400 })
+    patch = playlistEditBody(await request.json().catch(() => null))
+    if (!patch) return Response.json({ error: "이름·설명이 잘못됐어요" }, { status: 400 })
+  }
 
   try {
-    const upstream = await fetchAmpMe(path, musicUserToken, new URL(request.url).searchParams, method)
+    const upstream = await fetchAmpMe(path, musicUserToken, new URL(request.url).searchParams, method, patch)
     if (upstream.status === 204) return new Response(null, { status: 204 })
     const body = await upstream.text()
     if (!upstream.ok) {

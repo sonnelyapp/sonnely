@@ -27,6 +27,7 @@ Desktop app (Tauri): see [`desktop/README.md`](desktop/README.md).
 - Add a screenshot or short clip for anything visible.
 - Style: no semicolons, double quotes, keep lines under ~120 characters. Comments in English or Korean are both fine.
 - Never commit keys, tokens or `.env.local`.
+- Security bugs: email per [SECURITY.md](SECURITY.md). Don’t file a public issue.
 
 ## License
 

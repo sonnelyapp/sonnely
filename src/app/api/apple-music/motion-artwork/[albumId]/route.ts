@@ -2,6 +2,7 @@ import { connection } from "next/server"
 
 import { fetchAmpAlbumVideo } from "@/lib/apple/amp-fetch"
 import { clientIp, rateLimitResponse, takeToken } from "@/lib/apple/rate-limit"
+import { forbiddenOriginResponse, isAllowedAppRequest } from "@/lib/apple/request-origin"
 
 type EditorialVideo = Record<string, { video?: string } | undefined>
 type MotionArtwork = { video: string | null }
@@ -21,6 +22,7 @@ const MOTION_LIMIT = { capacity: 60, refillPerSec: 1 }
  */
 export async function GET(request: Request, context: { params: Promise<{ albumId: string }> }) {
   await connection()
+  if (!isAllowedAppRequest(request)) return forbiddenOriginResponse()
   if (!takeToken(`motion:${clientIp(request)}`, MOTION_LIMIT)) return rateLimitResponse()
 
   const { albumId } = await context.params
@@ -41,7 +43,7 @@ export async function GET(request: Request, context: { params: Promise<{ albumId
     setCached(albumId, value)
     return reply(value)
   } catch (error) {
-    console.error(error)
+    console.error("[motion-artwork] failed", error instanceof Error ? error.name : typeof error)
     return Response.json({ video: null }, { status: 502 })
   }
 }

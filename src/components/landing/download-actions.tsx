@@ -15,7 +15,7 @@ const primary = cn(bigButton, "bg-primary text-primary-foreground hover:bg-prima
 const secondary = cn(bigButton, "border bg-background hover:bg-muted")
 
 /** 첫 화면 버튼: 쓰는 컴퓨터에 맞는 설치 파일을 크게. 휴대폰·다른 기기면 두 가지를 다 보여 줘요 */
-export function HeroActions({ lang }: { lang: Lang }) {
+export function HeroActions({ lang, version }: { lang: Lang; version: string | null }) {
   const t = LANDING_COPY[lang].download
   const device = useDevice()
   const os: DesktopOs | null = device === "windows" || device === "mac" || device === "linux" ? device : null
@@ -52,7 +52,7 @@ export function HeroActions({ lang }: { lang: Lang }) {
           ? t.mobileNote
           : device === "linux"
             ? t.linuxNote
-            : t.note(os ? DESKTOP_DOWNLOADS[os].size : null)}
+            : t.note(os ? DESKTOP_DOWNLOADS[os].size : null, version)}
       </p>
     </div>
   )
@@ -64,28 +64,33 @@ const card = "flex flex-col gap-4 rounded-3xl border bg-card p-6"
 const picked = "border-foreground/60 ring-1 ring-foreground/60"
 
 /** 아래 다운로드 칸: Windows · Mac · Linux · 휴대폰(준비 중). 쓰는 기기 칸을 테두리로 표시해요 */
-export function DownloadCards({ lang }: { lang: Lang }) {
+export function DownloadCards({ lang, version }: { lang: Lang; version: string | null }) {
   const t = LANDING_COPY[lang].download
   const device = useDevice()
 
   return (
-    <div className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2">
-      {(Object.keys(DESKTOP_DOWNLOADS) as DesktopOs[]).map((os) => {
-        const d = DESKTOP_DOWNLOADS[os]
-        const Icon = OS_ICON[os]
-        return (
-          <div key={os} className={cn(card, device === os && picked)}>
-            <CardHead icon={<Icon className="size-5" aria-hidden />} title={d.name} sub={`${t.os[os].detail} · ${d.size}`} />
-            <a href={d.href} className={cn(device === os ? primary : secondary, "h-11 text-sm")}>
-              <Download className="size-4" aria-hidden />
-              {t.getFor(d.name)}
-            </a>
-            <p className="text-xs leading-relaxed text-muted-foreground">{t.os[os].firstRun}</p>
-          </div>
-        )
-      })}
-      <ComingSoonCard icon={Smartphone} copy={t.phone} picked={device === "mobile"} />
-    </div>
+    <>
+      {version && (
+        <p className="-mt-6 mb-6 text-center text-sm text-muted-foreground tabular-nums">{t.version(version)}</p>
+      )}
+      <div className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2">
+        {(Object.keys(DESKTOP_DOWNLOADS) as DesktopOs[]).map((os) => {
+          const d = DESKTOP_DOWNLOADS[os]
+          const Icon = OS_ICON[os]
+          return (
+            <div key={os} className={cn(card, device === os && picked)}>
+              <CardHead icon={<Icon className="size-5" aria-hidden />} title={d.name} sub={`${t.os[os].detail} · ${d.size}`} />
+              <a href={d.href} className={cn(device === os ? primary : secondary, "h-11 text-sm")}>
+                <Download className="size-4" aria-hidden />
+                {t.getFor(d.name)}
+              </a>
+              <p className="text-xs leading-relaxed text-muted-foreground">{t.os[os].firstRun}</p>
+            </div>
+          )
+        })}
+        <ComingSoonCard icon={Smartphone} copy={t.phone} picked={device === "mobile"} />
+      </div>
+    </>
   )
 }
 

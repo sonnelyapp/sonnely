@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { Expand, GalleryHorizontal, Keyboard, Library, MicVocal, Radio } from "lucide-react"
 
+import { latestDesktopVersion } from "@/lib/desktop-version"
 import { LANDING_ORIGIN } from "@/lib/site"
 
 import { LANDING_COPY, type Lang } from "./copy"
@@ -30,7 +31,9 @@ export function landingMetadata(lang: Lang): Metadata {
 }
 
 /** sonnely.app 첫 화면: 소개 + 컴퓨터 앱 받기. 영어(기본)와 한국어가 같은 틀을 써요 */
-export function LandingPage({ lang }: { lang: Lang }) {
+export async function LandingPage({ lang }: { lang: Lang }) {
+  // 지금 받을 수 있는 앱 버전. 새 버전을 내면 10분 안에 바뀌어요
+  const version = await latestDesktopVersion()
   const t = LANDING_COPY[lang]
   const other: Lang = lang === "en" ? "ko" : "en"
 
@@ -47,7 +50,7 @@ export function LandingPage({ lang }: { lang: Lang }) {
             {t.hero.title[1]}
           </h1>
           <p className="max-w-xl text-lg text-balance text-muted-foreground">{t.hero.sub}</p>
-          <HeroActions lang={lang} />
+          <HeroActions lang={lang} version={version} />
         </section>
 
         <section className="mx-auto max-w-5xl border-t px-5 py-24">
@@ -75,7 +78,7 @@ export function LandingPage({ lang }: { lang: Lang }) {
           <div className="mx-auto max-w-5xl px-5 py-20">
             <h2 className="text-center text-3xl font-extrabold tracking-tight">{t.download.title}</h2>
             <p className="mt-3 mb-10 text-center text-muted-foreground">{t.download.sub}</p>
-            <DownloadCards lang={lang} />
+            <DownloadCards lang={lang} version={version} />
           </div>
         </section>
 

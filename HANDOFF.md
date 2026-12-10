@@ -44,6 +44,8 @@ pnpm dev          # http://localhost:3000
   - **창을 닫으면 끄지 않고 트레이로 숨어요** (0.4.0부터). 음악은 계속 나와요. 트레이 아이콘: Windows 는 왼쪽 클릭으로 창 열기, 오른쪽 클릭으로 메뉴(열기·재생/일시정지·이전·다음·끄기). macOS 는 메뉴 막대 아이콘을 누르면 메뉴, Dock 아이콘을 누르면 창이 다시 떠요.
     - 재생 메뉴는 웹에 `sonnely:media` 이벤트(`toggle`·`next`·`previous`)를 보내고 `player-provider.tsx`가 받아요.
   - 앱은 페이지마다 `window.__SONNELY__ = { url, platform, version }`을 넣어요. 설정 맨 아래 "Sonnely Windows 앱 · 버전 0.4.1"이 이걸 읽어요 (`settings/app-version.tsx`). `version`은 0.4.1부터라, 그 전 앱이면 "버전 0.4.0 이하"로 보여요.
+  - 같은 줄의 **"업데이트 확인"** 버튼은 앱 명령 `check_update`(새 버전 번호 또는 null)·`install_update`(받아서 설치하고 다시 켜기)를 불러요 (`update.rs`). 원격 페이지가 부르려면 `build.rs`의 `AppManifest` 명령 목록과 `capabilities/remote.json`의 `allow-check-update`·`allow-install-update`가 있어야 해요. 0.4.0 이하 앱·Linux 앱(크롬 창)은 버튼이 안 보여요.
+  - 시험할 때 "업데이트"를 누르면 진짜 설치 프로그램이 돌아서 이 PC에 설치된 Sonnely 를 바꿔요. 확인만 하려면 시험용 복사본의 버전을 낮춰 "업데이트 확인"까지만 눌러 보세요.
     - Windows 업데이트 설치는 창 닫기가 아니라 트레이 메뉴 "Sonnely 끄기" 때 돼요.
     - 이 PC에는 설치된 Sonnely 가 켜져 있을 수 있어요. 시험 빌드는 같은 아이디면 single-instance 로 그 앱에 넘어가고 꺼져요. 시험용 복사본에서만 `identifier`를 바꿔 빌드하세요.
 - 검사: `npx tsc --noEmit -p .` 와 `pnpm lint`. 테스트 코드는 없어요. **prettier는 안 써요** (전체 포맷 돌리지 마세요).

@@ -69,6 +69,8 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| tray::show_main(app)))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        // 설정의 "업데이트 확인" 버튼 (update.rs)
+        .invoke_handler(tauri::generate_handler![update::check_update, update::install_update])
         // 창을 닫으면 끄지 않고 숨겨요. 음악은 계속 나오고, 트레이 아이콘으로 다시 열거나 끌 수 있어요 (tray.rs)
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {

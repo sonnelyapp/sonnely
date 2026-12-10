@@ -23,7 +23,8 @@ export type LayoutProps = { track: Track; lyrics: LyricsState; onNavigate: () =>
 /** 기본: 왼쪽 큰 커버와 컨트롤, 오른쪽 다음 곡·곡 정보 */
 export function ClassicLayout({ track, lyrics, onNavigate }: LayoutProps) {
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto md:grid md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] md:gap-16 md:overflow-hidden md:px-14 md:pb-10 lg:gap-24">
+    // 좌·우 여백을 살짝 다르게 해서 전체 구성을 오른쪽으로 옮겨요
+    <div className="min-h-0 flex-1 overflow-y-auto md:grid md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] md:gap-16 md:overflow-hidden md:pr-8 md:pb-10 md:pl-24 lg:gap-24 lg:pr-10 lg:pl-28">
       <div className="flex flex-col gap-6 px-6 pt-4 md:justify-center md:px-0 md:pt-0">
         <div className="mx-auto aspect-square w-full max-w-[min(80vw,22rem)] md:mx-0 md:max-w-[min(100%,46vh)]">
           <CoverArt
@@ -239,13 +240,13 @@ export function CoverBackdrop({ track }: { track: Track }) {
         hue={track.coverHue}
         src={src}
         plain
-        // 오른쪽으로 살짝 튀는 세로 경계가 덜 보이게 커버만 아주 조금 왼쪽으로
-        className="np-cover-fade absolute top-0 left-0 h-[70%] w-full rounded-none md:h-full md:w-[min(72vw,52rem)] md:-translate-x-[3%]"
+        // 가사가 시작하는 곳까지 덮고, 마스크로 길게 스며들게 해요 (좁으면 끝에서 세로 선이 생겨요)
+        className="np-cover-fade absolute top-0 left-0 h-[70%] w-full rounded-none md:h-full md:w-[min(88vw,64rem)] md:-translate-x-[2%]"
       >
         <MotionArtwork track={track} />
       </CoverArt>
-      {/* 오른쪽 가사 쪽만 아주 부드럽게 어둡게. 가운데 띠(경계선처럼 보이는 것)는 쓰지 않아요 */}
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/0.15)_0%,transparent_35%,rgb(0_0_0/0.45)_100%)] md:bg-[linear-gradient(90deg,transparent_28%,rgb(0_0_0/0.25)_52%,rgb(0_0_0/0.62)_78%,rgb(0_0_0/0.78)_100%)]" />
+      {/* 오른쪽만 서서히 어둡게. 중간에서 농도 점프가 나면 경계선처럼 보여서 완만하게 가요 */}
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/0.15)_0%,transparent_35%,rgb(0_0_0/0.45)_100%)] md:bg-[linear-gradient(90deg,transparent_18%,rgb(0_0_0/0.12)_42%,rgb(0_0_0/0.4)_68%,rgb(0_0_0/0.68)_88%,rgb(0_0_0/0.8)_100%)]" />
     </div>
   )
 }

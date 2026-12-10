@@ -173,13 +173,30 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
 
 /* 몰입 모드 커버: 끝이 길게 사라져 경계선처럼 안 보이게 */
 .np-cover-fade {
-  mask-image: linear-gradient(180deg, #000 40%, transparent 100%);
-  -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 35%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, #000 35%, transparent 100%);
 }
 @media (width >= 48rem) {
+  /* 일찍부터 천천히 옅어지게. 한 지점에서 뚝 끊기면 세로 선처럼 보여요 */
   .np-cover-fade {
-    mask-image: linear-gradient(90deg, #000 0%, #000 38%, transparent 96%);
-    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 38%, transparent 96%);
+    mask-image: linear-gradient(
+      90deg,
+      #000 0%,
+      #000 18%,
+      rgb(0 0 0 / 0.92) 34%,
+      rgb(0 0 0 / 0.55) 52%,
+      rgb(0 0 0 / 0.22) 70%,
+      transparent 88%
+    );
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      #000 0%,
+      #000 18%,
+      rgb(0 0 0 / 0.92) 34%,
+      rgb(0 0 0 / 0.55) 52%,
+      rgb(0 0 0 / 0.22) 70%,
+      transparent 88%
+    );
   }
 }
 

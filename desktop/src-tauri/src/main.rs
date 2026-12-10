@@ -82,10 +82,12 @@ fn main() {
             let handle = app.handle().clone();
 
             // 시작 화면(dist/index.html)이 서버에 닿는지 보고 나서 웹으로 넘어가요. 못 닿으면 안내를 보여 줘요
+            // version: 설정 화면에 앱 버전을 보여 줘요 (0.4.1부터)
             let config = format!(
-                "window.__SONNELY__ = {{ url: {}, platform: {} }};\n",
+                "window.__SONNELY__ = {{ url: {}, platform: {}, version: {} }};\n",
                 js_string(target.as_str()),
                 js_string(platform()),
+                js_string(&app.package_info().version.to_string()),
             );
 
             let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))

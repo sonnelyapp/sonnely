@@ -3,7 +3,7 @@
 // - Windows: 제목 표시줄이 없어서 오른쪽 위에 창 버튼(최소화·최대화·닫기)을 그려요.
 //   끌기는 웹의 `app-region: drag`(globals.css)를 WebView2가 그대로 처리해요
 // - macOS: WKWebView는 `app-region`을 몰라서, data-drag 영역을 누르면 직접 창을 끌어요
-// window.__SONNELY__ = { url, platform } 는 main.rs가 앞에 붙여 줘요.
+// window.__SONNELY__ = { url, platform, version } 는 main.rs가 앞에 붙여 줘요.
 ;(() => {
   if (window.top !== window || window.__sonnelyBridge) return
   window.__sonnelyBridge = true

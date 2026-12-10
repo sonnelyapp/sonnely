@@ -221,10 +221,10 @@ function lineMotion(role: LineRole, distance: number, big: boolean, focus = fals
   if (role === "plain") return {}
   if (role === "active") {
     const scale = focus ? 1.5 : big ? 1.38 : 1.3
+    // filter/translate3d 는 맥에서 가사 뒤에 네모 레이어가 보여서 쓰지 않아요
     return {
       opacity: 1,
-      transform: `translate3d(0, 0, 0) scale(${scale})`,
-      filter: "blur(0px)",
+      transform: `scale(${scale})`,
       zIndex: 2,
     }
   }
@@ -234,8 +234,7 @@ function lineMotion(role: LineRole, distance: number, big: boolean, focus = fals
   if (steps >= hideAfter) {
     return {
       opacity: 0,
-      transform: role === "past" ? "translate3d(0, -0.5em, 0)" : "translate3d(0, 0.6em, 0)",
-      filter: "blur(3px)",
+      transform: role === "past" ? "translateY(-0.5em)" : "translateY(0.6em)",
       pointerEvents: "none",
       zIndex: 0,
     }
@@ -253,13 +252,10 @@ function lineMotion(role: LineRole, distance: number, big: boolean, focus = fals
           ? 0.22
           : 0.24
         : Math.max(0.08, 0.16 - (steps - 3) * 0.04)
-  const blur = focus
-    ? Math.min(2.8, steps * 0.9)
-    : Math.min(big ? 3.2 : 1.8, (steps - 1) * (big ? 0.85 : 0.5))
+  // 흐림(filter: blur)도 같은 네모 박스 원인이라 투명도만 써요
   return {
     opacity,
-    transform: "translate3d(0, 0, 0) scale(1)",
-    filter: blur > 0 ? `blur(${blur.toFixed(2)}px)` : undefined,
+    transform: "none",
     zIndex: 0,
     pointerEvents: opacity < 0.12 ? ("none" as const) : undefined,
   }
@@ -426,7 +422,7 @@ export function LyricsView({
 
               const cls = cn(
                 // will-change-transform 은 쓰지 않아요. 쓰면 1배 크기로 그린 글자를 늘려서 커진 줄이 뿌옇게 보여요
-                "np-lyric-line relative block tracking-tight break-keep",
+                "np-lyric-line relative block bg-transparent tracking-tight break-keep",
                 LINE_MAX_WIDTH[variant],
                 focus ? "origin-center text-center" : "origin-left text-left",
                 "motion-reduce:transition-none motion-reduce:!translate-y-0 motion-reduce:!scale-100",

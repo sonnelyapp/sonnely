@@ -247,19 +247,21 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
   mask-image: radial-gradient(circle, transparent 0 30%, #000 31%);
 }
 
-/* 가사 줄: 역할이 바뀔 때 이전 줄이 위로 밀려 올라가는 느낌이 나도록 */
+/* 가사 줄: 역할이 바뀔 때 이전 줄이 위로 밀려 올라가는 느낌이 나도록.
+ * filter 전환은 맥(WebKit)에서 글자 뒤 네모 레이어가 보여서 쓰지 않아요. */
 .np-lyric-line {
+  background: transparent;
   transition:
     opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.78s cubic-bezier(0.16, 1, 0.3, 1),
-    filter 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    transform 0.78s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .np-lyric-active {
   letter-spacing: -0.02em;
 }
 /*
- * 지금 줄 뒤의 은은한 빛. 단어마다 같은 글자를 흐리게 한 장 더 뒤에 깔아요 (data-glow).
- * text-shadow 로 하면 글자가 투명(단어가 차오르는 그라데이션)이라 빛이 글자 위를 덮어 뿌옇게 보여요.
+ * 지금 줄 뒤의 은은한 빛. 단어마다 같은 글자를 한 장 더 뒤에 깔아요 (data-glow).
+ * filter: blur 는 맥에서 네모 박스로 보여서, text-shadow 만으로 번지게 해요.
+ * (앞 글자는 background-clip 이라 text-shadow 를 못 써서, 뒤 장에만 그림자를 줘요)
  */
 .np-glow {
   position: relative;
@@ -270,8 +272,10 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
   inset: 0;
   z-index: -1;
   white-space: nowrap;
-  color: color-mix(in oklch, var(--foreground) 20%, transparent);
-  filter: blur(16px);
+  color: color-mix(in oklch, var(--foreground) 14%, transparent);
+  text-shadow:
+    0 0 10px color-mix(in oklch, var(--foreground) 22%, transparent),
+    0 0 22px color-mix(in oklch, var(--foreground) 12%, transparent);
   pointer-events: none;
   animation: np-glow-in 0.55s ease both;
 }
@@ -280,8 +284,10 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
   letter-spacing: -0.03em;
 }
 .np-lyric-spotlight .np-glow::before {
-  color: color-mix(in oklch, var(--foreground) 30%, transparent);
-  filter: blur(22px);
+  color: color-mix(in oklch, var(--foreground) 18%, transparent);
+  text-shadow:
+    0 0 12px color-mix(in oklch, var(--foreground) 28%, transparent),
+    0 0 28px color-mix(in oklch, var(--foreground) 14%, transparent);
 }
 @keyframes np-glow-in {
   from {
@@ -330,14 +336,12 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  transition:
-    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.45s ease;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
-/* 지금 부르는 단어는 살짝 떠오르고, 부른 단어는 자리에 남아요 */
+/* 지금 부르는 단어는 살짝 떠오르고, 부른 단어는 자리에 남아요.
+ * drop-shadow 도 맥에서 네모 레이어가 보여서 쓰지 않아요. */
 .np-word[data-singing] {
   transform: translateY(-0.045em) scale(1.015);
-  filter: drop-shadow(0 0 10px color-mix(in oklch, var(--foreground) 28%, transparent));
 }
 .np-word[data-sung]:not([data-singing]) {
   transform: translateY(-0.015em);
@@ -361,7 +365,6 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
   .np-word[data-singing],
   .np-word[data-sung] {
     transform: none;
-    filter: none;
   }
 }
 

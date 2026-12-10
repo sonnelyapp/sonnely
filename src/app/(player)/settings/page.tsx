@@ -5,6 +5,7 @@ import { AutoplaySetting } from "@/components/player/autoplay"
 import { ShortcutsSetting } from "@/components/player/keyboard-shortcuts"
 import { SleepTimerSetting } from "@/components/player/sleep-timer"
 import { AppVersionSetting } from "@/components/settings/app-version"
+import { CloseToTraySetting } from "@/components/settings/close-to-tray"
 import { SettingsList } from "@/components/settings/settings-ui"
 import { ThemeSetting } from "@/components/theme/theme-setting"
 
@@ -19,6 +20,7 @@ export default function SettingsPage() {
       </SettingsList>
       <AutoplaySetting />
       <SleepTimerSetting />
+      <CloseToTraySetting />
       <AppleMusicSetting />
       <ShortcutsSetting />
       <AppVersionSetting />

@@ -145,7 +145,7 @@ jobs:
           cat out/latest.json
 
       - name: sonnely-releases 에 올리기
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           repository: siregon72/sonnely-releases
           token: ${{ secrets.RELEASES_TOKEN }}

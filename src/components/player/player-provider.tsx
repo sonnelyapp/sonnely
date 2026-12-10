@@ -407,6 +407,18 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     else void music.skipToPreviousItem()
   }, [music, live, station])
 
+  // 컴퓨터 앱 트레이 메뉴(재생·일시정지, 다음 곡, 이전 곡). 앱이 이 창에 sonnely:media 이벤트를 보내요 (desktop/src-tauri/src/tray.rs)
+  useEffect(() => {
+    const onMedia = (event: Event) => {
+      const action = (event as CustomEvent<string>).detail
+      if (action === "toggle") toggle()
+      else if (action === "next") next()
+      else if (action === "previous") prev()
+    }
+    window.addEventListener("sonnely:media", onMedia)
+    return () => window.removeEventListener("sonnely:media", onMedia)
+  }, [toggle, next, prev])
+
   const length = duration || current?.durationSec || 0
 
   const seek = useCallback(

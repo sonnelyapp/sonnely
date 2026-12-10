@@ -2,7 +2,8 @@
 //
 // 앱을 켜고 조금 뒤에 sonnely-releases 의 latest.json 을 확인해요. 새 버전이 있으면 뒤에서 받아 두고:
 // - macOS: 앱 파일을 바로 바꿔 둬요. 다음에 켤 때 새 버전이 열려요.
-// - Windows: 창을 닫을 때 조용히 설치해요 (켜 있는 동안에는 파일을 바꿀 수 없어서). 다음에 켜면 새 버전이에요.
+// - Windows: 앱을 완전히 끌 때(트레이 메뉴 "Sonnely 끄기") 조용히 설치해요 (켜 있는 동안에는 파일을 바꿀 수 없어서).
+//   창 닫기는 트레이로 숨기만 해서 설치하지 않아요. 다음에 켜면 새 버전이에요.
 // 받은 뒤에는 웹 화면에 작은 알림을 띄워요 (bridge.js 의 __sonnelyNotice).
 // 새 버전으로 처음 켜면 "업데이트됐어요" 알림을 한 번 띄워요 (remember_version, announce_updated).
 //
@@ -52,7 +53,7 @@ pub fn announce_updated<R: Runtime>(window: &WebviewWindow<R>) {
 /// 켜자마자 확인하면 첫 화면을 그리는 데 방해돼서 조금 기다려요
 const CHECK_DELAY: Duration = Duration::from_secs(8);
 
-/// Windows: 받아 두고 창을 닫을 때 설치할 업데이트
+/// Windows: 받아 두고 앱을 끌 때 설치할 업데이트
 #[derive(Default)]
 pub struct Pending(Mutex<Option<(Update, Vec<u8>)>>);
 
@@ -90,14 +91,14 @@ async fn check(app: &AppHandle) -> tauri_plugin_updater::Result<()> {
         if let Some(pending) = app.try_state::<Pending>() {
             *pending.0.lock().unwrap() = Some((update, bytes));
         }
-        notice(app, &format!("새 버전({version})을 받았어요. 창을 닫으면 설치돼요."));
+        notice(app, &format!("새 버전({version})을 받았어요. 트레이 아이콘에서 Sonnely를 끄면 설치돼요."));
     }
 
     Ok(())
 }
 
-/// Windows: 창을 닫을 때 받아 둔 업데이트가 있으면 설치하고 끝내요 (설치 후 앱을 다시 켜지 않아요)
-pub fn install_on_close(app: &AppHandle) {
+/// Windows: 앱을 끌 때 받아 둔 업데이트가 있으면 설치하고 끝내요 (설치 후 앱을 다시 켜지 않아요)
+pub fn install_pending(app: &AppHandle) {
     let Some(pending) = app.try_state::<Pending>() else { return };
     let Some((update, bytes)) = pending.0.lock().unwrap().take() else { return };
     // 성공하면 설치 프로그램을 띄우고 이 프로세스를 끝내요. 실패하면 그냥 닫혀요

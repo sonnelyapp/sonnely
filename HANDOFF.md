@@ -1,7 +1,7 @@
 # Sonnely 인수인계 (AI 작업자용)
 
 이 프로젝트를 이어서 작업하는 AI를 위한 문서예요. **코드를 고치기 전에 이 문서와 `AGENTS.md`를 끝까지 읽어 주세요.**
-마지막 정리: 2026-12-10 (PR #98까지 머지, 컴퓨터 앱 v0.3.1 배포. 아래 "7. 다음 할 일"을 보세요)
+마지막 정리: 2026-12-10 (PR #102까지 머지, 컴퓨터 앱 v0.3.2 배포 — Windows·Mac·Linux. 아래 "7. 다음 할 일"을 보세요)
 
 ---
 
@@ -18,6 +18,10 @@
     - 2026-12-10: 브라우저에서 듣기는 막고 컴퓨터 앱에서만 듣게 했어요 (#91). 휴대폰 앱은 사용자가 나중에 만들 예정이에요.
     - 2026-12-09: castlabs Electron → Tauri로 바꾸고 Electron·castlabs 관련은 모두 지웠어요 (사용자 요청, PR #90).
       Windows·macOS 둘 다 서명 없이 전곡 재생 확인 (Mac은 사용자 친구 Mac에서). `desktop/README.md`를 보세요.
+    - 2026-12-10: **Linux 앱**도 냈어요 (#101, v0.3.2). Tauri Linux 화면(WebKitGTK)은 Widevine 이 없어 전곡이 안 나와서,
+      Tauri 대신 컴퓨터에 깔린 Google Chrome(등 크롬 계열)을 앱 창(`--app`)으로 띄우는 작은 `.deb`예요 (`desktop/linux`).
+      Linux 크롬은 Widevine 이 들어 있어서 전곡이 돼요. 처음엔 "준비 중"으로 두기로 했다가(#97) 사용자가 "Linux도 앱으로"를 골랐어요.
+      Linux 앱은 따로 자동 업데이트가 없어요. 화면은 `app.sonnely.app`이라 웹을 배포하면 바로 바뀌고, 실행 스크립트를 바꿀 때만 `.deb`를 다시 받아야 해요.
   - **음악**: Apple MusicKit JS v3(브라우저) + Apple Music API
 - 배포: Vercel. 주소가 둘이에요 (2026-12-09, 사용자 결정). 순서는 `docs/deploy.md`에 있어요.
   - `sonnely.app`: 소개·다운로드 페이지 (`src/app/(site)/welcome`, 영어 기본 · `/ko` 한국어)와 약관. 다른 경로는 첫 화면으로 보내요.
@@ -127,6 +131,10 @@ pnpm dev          # http://localhost:3000
 - **로그인 전에는 `music.previewOnly = true`로 둬요** (#55, `musickit-client.ts`). 안 그러면 MusicKit이 로그인 안 한 사람의 지역을 미국으로 보고 한국 스토어와 다르다며 `CONTENT_EQUIVALENT`로 재생을 막아요. 연결 상태가 바뀌면 자동으로 다시 맞춰요.
 - 미리듣기는 30초가 끝나도 MusicKit이 다음 곡으로 안 넘어가요. `player-provider.tsx`의 `onPreviewEnded`가 반복 설정에 맞춰 직접 다음 곡을 틀어요 (#56).
 - **곡을 누르고 소리가 나기까지** 처음 트는 곡은 2~7초 걸려요 (2026-12-10 측정). 대부분 Apple 쪽 시간이에요: 첫 재생 때 MusicKit 이 `/v1/me/account`를 확인하고, 그 곡 파일(aod-ssl)을 처음 받을 때 1~2초씩 걸려요. 계정 확인·연결을 미리 해 두는 건 효과가 없었어요. 그래서 누르면 바로 도는 표시(`loading`)를 보여 주고, 불러오는 중에 같은 곡·재생 버튼을 또 누르면 무시해요. 예전에는 그 두 번째 누름이 일시정지가 되어 "눌렀는데 멈춰 있는" 상태가 됐어요. 20초가 지나도 안 나오면 풀어요.
+- **Linux 앱 시험**은 Windows의 WSL(Ubuntu)에서 했어요 (2026-12-10). WSL 안에 Google Chrome과 `sonnely` 패키지가 깔려 있어요 (시험용 크롬 프로필은 지웠어요).
+  - `sudo`가 비밀번호를 물어서, 설치 같은 건 `wsl -d Ubuntu -u root`로 해요.
+  - 화면 앱은 `wsl` 명령이 끝나면 WSL 이 꺼지면서 같이 죽어요. 백그라운드로 `wsl ... -- bash -lc 'exec sonnely --remote-debugging-port=9334'`처럼 띄워 둬요.
+  - 원격 디버깅 포트는 Windows 쪽에서 안 열려요. WSL 안에서 파이썬으로 CDP 에 붙어서 확인했어요.
 - **자동 재생**은 Apple 추천 API(`/v1/me/...`)가 로그인해야 돼서, 개발자 토큰으로 되는 `artists/{id}?views=similar-artists,top-songs` → `artists?ids=…&views=top-songs` 두 번으로 비슷한 아티스트의 인기곡을 골라요. 이미 목록에 있는 곡은 빼고, 아티스트가 번갈아 나오게 섞어요. 라디오·반복 중에는 안 붙여요. 붙인 곡의 마지막에 오면 그 곡을 씨앗으로 또 붙여요. 미리듣기에서도 돼요.
 - 다음에/나중에 재생은 공개 API `playNext`/`playLater`를 써요. 다음 곡 빼기·순서 바꾸기는 문서에 없는 `queue.splice`를 써요 (`queue.remove`는 deprecated). 라디오를 듣는 중에는 다음 곡을 정할 수 없어요.
 - 다음 곡 목록의 순서 바꾸기는 HTML5 드래그 앤 드롭이에요. 자동화 도구의 마우스 끌기로는 안 움직여서, 테스트할 때는 `DragEvent`를 직접 보내야 해요.
@@ -180,7 +188,9 @@ pnpm dev          # http://localhost:3000
 - **컴퓨터 앱 v0.3.1 첫 배포** (`siregon72/sonnely-releases`). Windows에서 실제 Release로 자동 업데이트 확인 — 2026-12-10
 - 소개 페이지: 가짜 재생 화면 빼기(#93), 영어 기본 + 오른쪽 위 한국어 버튼(#94), 탭 제목 "Sonnely"만(#95), 공유 그림은 로고와 이름만(#96), Linux "준비 중" 칸(#97), 공유 그림 운영 500 고침(#98) — 2026-12-10
 - 자동 재생: 다음 곡이 다 떨어지면 비슷한 곡 이어 틀기(#100) — 2026-12-10
-- Linux 앱: Tauri 대신 크롬 앱 창(`desktop/linux`, `.deb`), 컴퓨터 앱 버전 0.3.2 — 2026-12-10. 머지한 뒤 `v0.3.2` 태그를 올려야 받기 버튼이 살아나요
+- Linux 앱: Tauri 대신 크롬 앱 창(`desktop/linux`, `.deb`) (#101) — 2026-12-10. WSL Ubuntu에서 로그인 후 전곡 재생·자동 재생·다음 곡 넘어가기 확인
+- **컴퓨터 앱 v0.3.2 배포** (Windows exe, Mac dmg, Linux deb). 소개 페이지 받기 칸 Linux가 살아남 — 2026-12-10
+- 곡을 누르면 바로 불러오는 중 표시, 불러오는 중에 또 눌러도 일시정지 안 되게(#102) — 2026-12-10
 
 ## 7. 다음 할 일 (사용자가 정한 순서)
 
@@ -194,7 +204,7 @@ pnpm dev          # http://localhost:3000
 
 0-1. **남은 것 (2026-12-10 기준)**
    - 사용자가 할 것
-     - Mac(친구 Mac)에서 0.3.1 화면 확인: 창 위 신호등 버튼 위치, 창 끌기. 다음 버전이 나오면 Mac 자동 업데이트(`download_and_install`, 다음에 켤 때 바뀜)도 확인. **Mac 자동 업데이트는 아직 아무도 확인하지 않았어요.**
+     - Mac(친구 Mac)에서 화면 확인: 창 위 신호등 버튼 위치, 창 끌기. 그리고 Mac 자동 업데이트(0.3.1 → 0.3.2, `download_and_install`, 다음에 켤 때 바뀜) 확인. **Mac 자동 업데이트는 아직 아무도 확인하지 않았어요.**
    - 사용자에게 먼저 물어볼 것
      - 코드 서명 (Windows SmartScreen 경고, macOS "그래도 열기" 없애기). 돈이 들어요.
 

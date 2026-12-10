@@ -1,6 +1,6 @@
 # Sonnely
 
-**작업을 시작하기 전에 `HANDOFF.md`를 먼저 읽으세요** (공개 저장소에는 없고 이 컴퓨터에만 있어요. `.gitignore`에 넣어 뒀어요). 프로젝트 설명, 켜는 법, 코드 지도, Apple Music API 함정, 사용자와 정한 작업 규칙(한국어로만 답하기, 기능마다 PR, 머지는 요청할 때만, 비밀값 금지), 다음 할 일이 정리돼 있어요.
+Before you start, read [README.md](README.md) and [CONTRIBUTING.md](CONTRIBUTING.md). If a `HANDOFF.md` exists next to this file, read it first: it's the maintainer's local notes (code map, Apple Music API pitfalls, working rules) and isn't in the public repo.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

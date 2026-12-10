@@ -48,6 +48,8 @@ Sonnely를 인터넷에 공개하는 순서예요. 처음에는 Vercel이 무료
 
 ## 알아둘 것
 
+- **비밀 키 백업:** GitHub Secrets의 `TAURI_SIGNING_PRIVATE_KEY`와 로컬 `~/.tauri/sonnely-updater.key`는 같은 키예요. 잃어버리면 이미 설치한 앱이 업데이트를 못 받아요. 오프라인에도 한 부 보관하세요 (`RELEASES_TOKEN`도 Actions에만).
+- **보안 헤더:** `next.config.ts`에 HSTS·Permissions-Policy 등이 있어요. MusicKit 때문에 전체 CSP는 아직 안 넣었어요.
 - **Vercel Hobby(무료)는 비상업용**이에요. 광고나 결제 등으로 돈을 벌기 시작하면 Pro(월 $20)로 바꿔야 해요.
 - `main`에 머지할 때마다 Vercel이 자동으로 다시 배포해요. PR을 열면 미리보기 주소도 따로 만들어줘요.
 - Apple Music 개발자 토큰은 30일마다 서버가 알아서 새로 만들어요. Apple Developer Program 회원 자격(1년)이 끝나면 키도 멈춰요.

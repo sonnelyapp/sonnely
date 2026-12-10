@@ -25,6 +25,8 @@ Apple Music keys: [`docs/setup-apple-music.md`](docs/setup-apple-music.md). Desk
 
 Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+Security reports: [SECURITY.md](SECURITY.md) (please email, don’t open a public issue).
+
 ## License
 
 [AGPL-3.0](LICENSE)

@@ -3,3 +3,6 @@ contact_links:
   - name: Download Sonnely
     url: https://sonnely.app
     about: Installers for Windows, Mac and Linux
+  - name: Report a security issue
+    url: https://github.com/sonnelyapp/sonnely/blob/main/SECURITY.md
+    about: Email help@sonnely.app — please don’t open a public issue for vulnerabilities

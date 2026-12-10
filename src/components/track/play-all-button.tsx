@@ -1,6 +1,6 @@
 "use client"
 
-import { Pause, Play } from "lucide-react"
+import { LoaderCircle, Pause, Play } from "lucide-react"
 
 import { usePlayer } from "@/components/player/player-provider"
 import { isPlayable, type Track } from "@/lib/types"
@@ -14,7 +14,7 @@ export function PlayAllButton({
   tracks: Track[]
   className?: string
 }) {
-  const { current, isPlaying, play, toggle } = usePlayer()
+  const { current, isPlaying, loading, play, toggle } = usePlayer()
   const playingThis = current !== null && tracks.some((t) => t.id === current.id)
   const first = tracks.find(isPlayable)
 
@@ -28,7 +28,12 @@ export function PlayAllButton({
         className
       )}
     >
-      {playingThis && isPlaying ? (
+      {playingThis && loading ? (
+        <>
+          <LoaderCircle className="size-4 animate-spin" />
+          불러오는 중
+        </>
+      ) : playingThis && isPlaying ? (
         <>
           <Pause className="size-4 fill-current" />
           일시정지

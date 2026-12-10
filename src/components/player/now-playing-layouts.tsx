@@ -3,7 +3,7 @@
 /** 재생 화면 모드마다 화면을 짜는 곳이에요. 공용 조각(제목·컨트롤·옆 칸)은 now-playing-parts.tsx에 있어요 */
 
 import { useState } from "react"
-import { ListMusic, MessageSquareQuote, Pause, Play, SkipBack, SkipForward } from "lucide-react"
+import { ListMusic, LoaderCircle, MessageSquareQuote, Pause, Play, SkipBack, SkipForward } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
 import { TrackMenu } from "@/components/track/track-menu"
@@ -112,7 +112,7 @@ export function ImmersiveLayout({ track, lyrics: { lyrics }, onNavigate }: Layou
 
 /** 커버 색이 비치는 밝은 유리 카드. 곡 이름과 재생 버튼, 재생 위치 */
 function ImmersiveCard({ track, onNavigate }: { track: Track; onNavigate: () => void }) {
-  const { isPlaying, station, toggle, next, prev } = usePlayer()
+  const { isPlaying, loading, station, toggle, next, prev } = usePlayer()
   const live = station?.isLive === true
   const button = "grid size-9 shrink-0 place-items-center rounded-full hover:bg-foreground/10 disabled:opacity-35"
 
@@ -125,8 +125,19 @@ function ImmersiveCard({ track, onNavigate }: { track: Track; onNavigate: () => 
         <button type="button" onClick={prev} disabled={live} aria-label="이전 곡" className={button}>
           <SkipBack className="size-4 fill-current" />
         </button>
-        <button type="button" onClick={toggle} aria-label={isPlaying ? "일시정지" : "재생"} className={button}>
-          {isPlaying ? <Pause className="size-5 fill-current" /> : <Play className="size-5 fill-current" />}
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={loading ? "불러오는 중" : isPlaying ? "일시정지" : "재생"}
+          className={button}
+        >
+          {loading ? (
+            <LoaderCircle className="size-5 animate-spin" />
+          ) : isPlaying ? (
+            <Pause className="size-5 fill-current" />
+          ) : (
+            <Play className="size-5 fill-current" />
+          )}
         </button>
         <button type="button" onClick={next} disabled={live} aria-label="다음 곡" className={button}>
           <SkipForward className="size-4 fill-current" />

@@ -46,8 +46,11 @@ export const PLAYBACK_PLAYING = 2
 /** 곡을 받는 중 (loading 1, waiting 8, stalled 9) */
 export const PLAYBACK_LOADING: readonly number[] = [1, 8, 9]
 
+/** 미리 준비해 둔 MusicKit 곡 객체 (lib/apple/prepare.ts). setQueue 에 그대로 넣어요 */
+export type PreparedMediaItem = { readonly isPreparedToPlay?: boolean; readonly __brand?: "prepared" }
+
 type SetQueueOptions =
-  | { items: MusicKitSong[]; startWith: number | string; startPlaying: boolean }
+  | { items: (MusicKitSong | PreparedMediaItem)[]; startWith: number | string; startPlaying: boolean }
   | { station: string; startPlaying: boolean }
 
 export type MusicKitInstance = {

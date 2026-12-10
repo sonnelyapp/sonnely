@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
 
 import { CoverArt } from "@/components/cover-art"
 import { IntentLink } from "@/components/intent-link"
@@ -10,6 +10,9 @@ import { isPlayable, type Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { PlayOverlay } from "./play-overlay"
 import { TrackMenu } from "./track-menu"
+
+/** 이만큼 마우스를 올려 두면 미리 준비해요 */
+const HOVER_PREPARE_MS = 150
 
 export function ExplicitBadge({ className }: { className?: string }) {
   return (
@@ -60,7 +63,18 @@ export function TrackRow({
   /** 내 플레이리스트에서만: ⋯ 메뉴의 "이 플레이리스트에서 빼기" */
   onRemoveFromPlaylist?: () => void
 }) {
-  const { current, isPlaying, loading, play, queue: playing, queueIndex, shuffle } = usePlayer()
+  const { current, isPlaying, loading, play, prepare, queue: playing, queueIndex, shuffle } = usePlayer()
+  // 마우스를 잠깐 올려 두면 곡을 미리 준비해요. 목록을 훑고 지나갈 때마다 Apple에 묻지 않게 조금 기다려요
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const startPrepare = () => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current)
+    hoverTimer.current = setTimeout(() => prepare(track), HOVER_PREPARE_MS)
+  }
+  const cancelPrepare = () => {
+    if (hoverTimer.current) clearTimeout(hoverTimer.current)
+    hoverTimer.current = null
+  }
+  useEffect(() => cancelPrepare, [])
   // 같은 곡이 목록에 두 번 있으면 지금 틀고 있는 자리만 강조해요.
   // 재생 목록 자리가 이 목록과 안 맞으면(다른 목록에서 틀었거나, 섞기·다음에 재생으로 바뀌었으면) 예전처럼 곡으로만 봐요
   const active =
@@ -75,6 +89,9 @@ export function TrackRow({
 
   return (
     <li
+      onPointerEnter={startPrepare}
+      onPointerLeave={cancelPrepare}
+      onFocus={startPrepare}
       className={cn(
         "group/track flex w-full items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted/60",
         (active || highlight) && "bg-muted/60",

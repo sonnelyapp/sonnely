@@ -45,7 +45,7 @@ pnpm dev          # http://localhost:3000
 | 위치 | 하는 일 |
 |---|---|
 | `src/app/(player)/*` | 플레이어 화면. 홈 `/`, 신곡 `/new`, 라디오 `/radio`, 차트 `/chart`, 검색, 앨범·아티스트·플레이리스트, 보관함 `/library`, 설정. 틀(왼쪽 메뉴·재생 막대·MusicKit)은 `(player)/layout.tsx`, 없는 주소는 `[...missing]`이 틀 안 404로 보여요 |
-| `src/app/(site)/*`, `src/components/landing/*` | 소개·다운로드 페이지와 약관 `/privacy`·`/terms`(`(site)/(legal)`, 한국어만). 소개 페이지는 **영어가 기본**(`/welcome`, 운영 `sonnely.app`)이고 오른쪽 위 버튼으로 한국어(`/welcome/ko`, 운영 `sonnely.app/ko`)로 바꿔요. 문구는 `landing/copy.ts`에 두 말로 있어요. 쓰는 컴퓨터(Windows·Mac)에 맞는 받기 버튼을 크게 보여 줘요 (`landing/device.ts`). 받기 칸은 2×2로 Windows·Mac·Linux(준비 중)·휴대폰(준비 중)이에요. 탭 제목은 두 말 모두 "Sonnely"만 써요. 플레이어 아래 약관 링크는 `sonnely.app`으로 가요 (앱에서는 기본 브라우저로 열림) |
+| `src/app/(site)/*`, `src/components/landing/*` | 소개·다운로드 페이지와 약관 `/privacy`·`/terms`(`(site)/(legal)`, 한국어만). 소개 페이지는 **영어가 기본**(`/welcome`, 운영 `sonnely.app`)이고 오른쪽 위 버튼으로 한국어(`/welcome/ko`, 운영 `sonnely.app/ko`)로 바꿔요. 문구는 `landing/copy.ts`에 두 말로 있어요. 쓰는 컴퓨터(Windows·Mac·Linux)에 맞는 받기 버튼을 크게 보여 줘요 (`landing/device.ts`). 받기 칸은 2×2로 Windows·Mac·Linux·휴대폰(준비 중)이에요. 탭 제목은 두 말 모두 "Sonnely"만 써요. 플레이어 아래 약관 링크는 `sonnely.app`으로 가요 (앱에서는 기본 브라우저로 열림) |
 | `src/proxy.ts`, `src/lib/site.ts` | 주소 나누기와 플레이어를 앱에서만 열기 (`LANDING_HOST`, `APP_HOST`, `DESKTOP_COOKIE`, `landingHref`) |
 | `src/app/opengraph-image.tsx`, `assets/fonts/` | 링크 공유 미리보기 그림 (로고 + "Sonnely"만). 글꼴은 `assets/fonts`에서 읽어요 (아래 함정 참고) |
 | `src/lib/downloads.ts` | 설치 파일 링크: 공개 저장소 `siregon72/sonnely-releases`의 최신 Release (코드 저장소는 비공개라서) |
@@ -77,6 +77,7 @@ pnpm dev          # http://localhost:3000
 | `src/components/intent-link.tsx` | 마우스를 올리거나 손가락을 댈 때 앨범·플레이리스트·아티스트 화면을 데이터까지 미리 받아 두는 링크. 카드와 곡 줄의 링크가 써요 |
 | `src/components/sidebar/*` | 컴퓨터 화면 왼쪽 메뉴 (Apple Music 클래식 배치) |
 | `src/components/bottom-tabs*.tsx` | 휴대폰 아래 탭: 홈·신곡·라디오·검색·보관함 |
+| `desktop/linux/` | Linux 앱: 크롬 계열 브라우저를 앱 창(`--app`)으로 띄우는 스크립트·바로가기와 `.deb` 만들기. Tauri Linux 화면(WebKitGTK)은 Widevine 이 없어서예요 (`desktop/README.md`의 "Linux") |
 | `desktop/` | Tauri 앱 (`src-tauri/src/main.rs` 창·링크, `update.rs` 자동 업데이트, `bridge.js` 창 버튼·끌기·알림, `dist/index.html` 시작·오프라인 화면, `SONNELY_URL`로 띄울 주소) |
 | `docs/` | `setup-apple-music.md`(키 만들기), `deploy.md`(배포) |
 
@@ -177,6 +178,8 @@ pnpm dev          # http://localhost:3000
 - `sonnely.app` 소개·다운로드 페이지, 플레이어는 `app.sonnely.app`, 플레이어는 컴퓨터 앱 안에서만 열기(#91), 컴퓨터 앱 자동 업데이트(#92) — 2026-12-10
 - **컴퓨터 앱 v0.3.1 첫 배포** (`siregon72/sonnely-releases`). Windows에서 실제 Release로 자동 업데이트 확인 — 2026-12-10
 - 소개 페이지: 가짜 재생 화면 빼기(#93), 영어 기본 + 오른쪽 위 한국어 버튼(#94), 탭 제목 "Sonnely"만(#95), 공유 그림은 로고와 이름만(#96), Linux "준비 중" 칸(#97), 공유 그림 운영 500 고침(#98) — 2026-12-10
+- 자동 재생: 다음 곡이 다 떨어지면 비슷한 곡 이어 틀기(#100) — 2026-12-10
+- Linux 앱: Tauri 대신 크롬 앱 창(`desktop/linux`, `.deb`), 컴퓨터 앱 버전 0.3.2 — 2026-12-10. 머지한 뒤 `v0.3.2` 태그를 올려야 받기 버튼이 살아나요
 
 ## 7. 다음 할 일 (사용자가 정한 순서)
 
@@ -193,7 +196,6 @@ pnpm dev          # http://localhost:3000
      - Mac(친구 Mac)에서 0.3.1 화면 확인: 창 위 신호등 버튼 위치, 창 끌기. 다음 버전이 나오면 Mac 자동 업데이트(`download_and_install`, 다음에 켤 때 바뀜)도 확인. **Mac 자동 업데이트는 아직 아무도 확인하지 않았어요.**
    - 사용자에게 먼저 물어볼 것
      - 코드 서명 (Windows SmartScreen 경고, macOS "그래도 열기" 없애기). 돈이 들어요.
-     - Linux 앱: 소개 페이지에 "준비 중"으로만 있어요. Linux 웹뷰(WebKitGTK)에서 Apple Music 전곡 재생(Widevine)이 되는지 아무도 확인하지 않았어요. 만들기 전에 그것부터 봐야 해요.
 
 1. ~~전체 점검(QA)~~: #49에서 끝냈어요. 모든 화면을 휴대폰(390px)·컴퓨터(1280px) 너비로 봤고 콘솔 오류는 없었어요. 연결 안 한 상태의 점검도 끝냈어요 (#56, #57에서 고침).
 2. ~~홈 추천·최근 재생에 라디오 스테이션 보이기~~: #50에서 끝냈어요. 보관함 > 최근 추가된 항목은 아직 스테이션을 걸러내요.

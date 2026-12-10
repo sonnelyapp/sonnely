@@ -1,6 +1,7 @@
 # Sonnely 컴퓨터 앱
 
 웹 Sonnely 화면을 창 하나로 띄우는 Windows·macOS 앱이에요. [Tauri](https://tauri.app) 2로 만들어요.
+Linux 앱은 Tauri 가 아니라 크롬 앱 창이에요 (아래 "Linux").
 
 운영체제에 든 웹 엔진을 써요: Windows는 WebView2(Edge), macOS는 WKWebView(Safari). 그래서 설치 파일이 몇 MB예요.
 
@@ -12,6 +13,20 @@
 
 예전에는 castlabs Electron으로 만들었어요 (설치 파일 120MB, 전곡 재생에 castlabs VMP 서명 필요). 2026-12-09에 Tauri로 바꾸면서 지웠어요.
 필요하면 git 기록에서 찾을 수 있어요 (PR #90 이전의 `desktop/`).
+
+## Linux
+
+Tauri 의 Linux 화면(WebKitGTK)은 Apple Music 보호 음원(Widevine)을 못 풀어서 전곡이 안 나와요.
+그래서 Linux 앱은 컴퓨터에 있는 크롬 계열 브라우저를 주소창 없는 앱 창(`--app`)으로 띄우는 작은 묶음이에요 (`linux/`).
+
+- `linux/sonnely`: 실행 스크립트. Google Chrome → Edge → Brave → Vivaldi → Chromium 순서로 찾아서 `app.sonnely.app/?from=desktop`을 띄워요.
+  브라우저 프로필은 `~/.config/sonnely/browser`에 따로 둬요 (snap 브라우저는 `~/snap/<이름>/common/sonnely`). 크롬이 없으면 안내 창을 띄워요.
+- `linux/sonnely.desktop`: 앱 메뉴 바로가기. 아이콘은 `src-tauri/icons`를 같이 써요.
+- `linux/build-deb.sh 버전 결과파일`: `.deb`를 만들어요 (약 16KB, 모든 CPU 공통). CI 가 `Sonnely-Linux.deb`로 Release에 같이 올려요.
+- 2026-12-10 WSL Ubuntu 26.04 + Google Chrome 159 에서 확인: `.deb` 설치 → 앱 메뉴/`sonnely` 실행 → 플레이어가 앱 창으로 열림, Widevine 사용 가능.
+  Linux 크롬에서 music.apple.com 로그인 후 30초를 넘겨 전곡이 재생되는 것도 확인했어요.
+- 자동 업데이트는 없어요. 화면은 서버에서 와서 늘 최신이고, 스크립트를 바꿨을 때만 새 `.deb`를 받으면 돼요.
+- Chromium(배포판 패키지)은 Widevine 이 없는 경우가 있어서 맨 뒤에 둬요. 그때는 30초 미리듣기만 나올 수 있어요.
 
 ## 구조
 

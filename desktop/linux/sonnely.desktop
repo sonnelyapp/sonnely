@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Sonnely
+GenericName=Music Player
+Comment=Listen to Apple Music
+Comment[ko]=Apple Music을 들어요
+Exec=sonnely
+Icon=sonnely
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=music;apple music;player;
+StartupWMClass=Sonnely

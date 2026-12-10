@@ -331,7 +331,8 @@ export function LyricsView({
         onKeyDown={blockArrowScroll}
         onScroll={keepLeft}
         className={cn(
-          "min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none]",
+          // np-lyrics-box: 지난 줄은 숨겼다가 마우스를 올리면 보여 줘요 (globals.css)
+          "np-lyrics-box min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none]",
           // 지금 줄의 빛·커지는 글자가 칸 양옆 경계에서 잘리지 않게, 칸을 양옆으로 넓히고 그만큼 안쪽 여백을 둬요
           "-mx-6 px-6",
           // 위아래 대칭으로 가장자리만 부드럽게 가려요

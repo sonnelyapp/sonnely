@@ -284,6 +284,13 @@ html[data-desktop="darwin"] .desktop-traffic-inset {
 .np-lyric-next {
   transition-delay: 0.04s;
 }
+/* 지난 가사(반주 점 포함)는 숨겨 두고, 가사 칸에 마우스를 올리면 흐리게 다시 보여요 */
+@media (hover: hover) {
+  .np-lyrics-box:not(:hover) [data-role="past"] {
+    opacity: 0 !important;
+    pointer-events: none;
+  }
+}
 
 /* 가사: 반주 구간의 점 세 개. --df(0~1)만큼 밝아지고 살짝 커져요 */
 .np-dot {

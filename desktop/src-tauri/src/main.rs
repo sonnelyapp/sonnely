@@ -12,6 +12,7 @@ use tauri::webview::{Color, NewWindowResponse, PageLoadEvent};
 use tauri::{AppHandle, Manager, Theme, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 
+mod prefs;
 mod tray;
 mod update;
 
@@ -69,13 +70,25 @@ fn main() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| tray::show_main(app)))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        // 설정의 "업데이트 확인" 버튼 (update.rs)
-        .invoke_handler(tauri::generate_handler![update::check_update, update::install_update])
-        // 창을 닫으면 끄지 않고 숨겨요. 음악은 계속 나오고, 트레이 아이콘으로 다시 열거나 끌 수 있어요 (tray.rs)
+        // 설정의 "업데이트 확인"·"트레이로 숨기기" (update.rs, prefs.rs)
+        .invoke_handler(tauri::generate_handler![
+            update::check_update,
+            update::install_update,
+            prefs::get_close_to_tray,
+            prefs::set_close_to_tray,
+        ])
+        // 기본은 창을 닫으면 앱도 끝나요. 설정에서 켜면 트레이로 숨겨요 (prefs.rs)
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                api.prevent_close();
-                let _ = window.hide();
+                let app = window.app_handle();
+                if prefs::close_to_tray(app) {
+                    api.prevent_close();
+                    let _ = window.hide();
+                } else {
+                    // 트레이가 있으면 창만 닫혀도 프로세스가 남을 수 있어서, 우리가 끝나요
+                    api.prevent_close();
+                    tray::quit_app(app);
+                }
             }
         })
         .setup(|app| {
@@ -157,6 +170,7 @@ fn main() {
             };
             let _ = window.set_background_color(Some(background));
 
+            prefs::init(&handle);
             tray::create(&handle)?;
             update::remember_version(&handle);
             update::start(&handle);

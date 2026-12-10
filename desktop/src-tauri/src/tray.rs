@@ -1,6 +1,6 @@
 // 트레이 아이콘 (Windows 작업 표시줄 오른쪽 아래, macOS 메뉴 막대)
 //
-// 창을 닫아도 앱은 꺼지지 않고 숨기만 해요. 음악은 계속 나와요 (main.rs 의 CloseRequested).
+// 설정에서 "창을 닫을 때 트레이로 숨기기"를 켠 때만 창 닫기가 숨기기가 돼요 (prefs.rs, main.rs).
 // - 아이콘을 누르면(Windows) 창을 다시 보여 줘요. macOS 는 누르면 메뉴가 떠요.
 // - 메뉴: 열기, 재생·일시정지, 이전 곡, 다음 곡, 끄기.
 // 재생 버튼은 웹 화면에 sonnely:media 이벤트를 보내요. 웹(player-provider.tsx)이 받아서 처리해요.
@@ -88,7 +88,8 @@ fn media(app: &AppHandle, action: &str) {
 }
 
 /// 앱을 완전히 꺼요. Windows 는 받아 둔 업데이트가 있으면 설치하면서 끝나요
-fn quit_app(app: &AppHandle) {
+/// (트레이 메뉴 "Sonnely 끄기"와, 트레이 숨기기가 꺼진 채로 창을 닫을 때)
+pub fn quit_app(app: &AppHandle) {
     if cfg!(windows) {
         update::install_pending(app);
     }

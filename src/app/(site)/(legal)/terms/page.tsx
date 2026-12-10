@@ -24,7 +24,7 @@ export default function TermsPage() {
         <Items ordered>
           <li>
             서비스는 Apple의 MusicKit과 Apple Music API를 이용해 Apple Music의 차트, 검색, 앨범,
-            아티스트, 플레이리스트를 보여 주고 재생하는 웹 플레이어입니다.
+            아티스트, 플레이리스트를 보여 주고 재생하는 웹·데스크톱 클라이언트입니다.
           </li>
           <li>
             서비스는 Apple Inc.가 만들거나 보증하는 서비스가 아니며, 운영자는 Apple과 제휴 관계가
@@ -35,9 +35,13 @@ export default function TermsPage() {
             연결하지 않으면 곡마다 미리듣기만 재생됩니다.
           </li>
           <li>
+            보관함 일부 기능(특히 공식 API에 없는 수정·삭제)은 운영자 서버가 요청을 Apple 쪽으로
+            중계할 수 있습니다. 자세한 처리는 개인정보처리방침을 따릅니다.
+          </li>
+          <li>
             Apple Music 구독, 결제, 해지, Apple ID 관리는 Apple이 제공하며 Apple의 약관(
             <Ext href="https://www.apple.com/kr/legal/internet-services/itunes/kr/terms.html" />
-            )을 따릅니다.
+            )을 따릅니다. 이용자는 Apple의 이용 조건도 함께 지켜야 합니다.
           </li>
         </Items>
       </Clause>
@@ -70,8 +74,9 @@ export default function TermsPage() {
 
       <Clause title="제6조 (서비스의 변경과 중단)">
         <p>
-          서비스는 Apple의 MusicKit과 Apple Music API에 기대어 동작하므로, Apple의 정책이나 기술이
-          바뀌면 기능 일부가 바뀌거나 중단될 수 있습니다.
+          서비스는 Apple의 MusicKit·Apple Music API 및 이와 관련된 인터페이스에 기대어 동작하므로,
+          Apple의 정책이나 기술이 바뀌면 기능 일부가 바뀌거나 중단될 수 있습니다. 운영자 계정·키가
+          제한되면 서비스 전체가 멈출 수도 있습니다.
         </p>
       </Clause>
 

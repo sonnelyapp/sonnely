@@ -94,6 +94,7 @@ export function isValidMusicUserToken(token: string): boolean {
 /**
  * Apple 웹 플레이어와 같은 호스트·Origin으로 /v1/me 요청을 보내요.
  * musicUserToken은 브라우저 MusicKit 로그인에서 받은 값이에요.
+ * 호출부에서 토큰을 저장·로그하지 마세요. 경계 설명: docs/apple-api.md
  */
 export async function fetchAmpMe(
   path: string,

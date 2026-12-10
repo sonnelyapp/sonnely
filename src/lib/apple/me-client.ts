@@ -1,3 +1,4 @@
+import { isAppleAuthError, isTransientAppleError } from "./music-request"
 import type { MusicKitInstance } from "./musickit-client"
 
 /** MusicKit MKError와 비슷한 이름으로, useAppleLoader가 auth/server를 가리게 해요 */
@@ -96,13 +97,28 @@ export async function writeMe(
   if (!res.ok) throw new MeApiError(res.status)
 }
 
-/** /v1/me/... 경로를 우리 amp 프록시로 불러와요 */
+/**
+ * /v1/me/... 읽기.
+ * 1) 공식 MusicKit(브라우저→Apple)을 먼저 써요. 토큰이 우리 서버를 안 거칩니다.
+ * 2) 공식 API가 5xx·일시 장애일 때만 amp 프록시로 넘어가요 (토큰이 짧은 요청 동안 서버를 거쳐요).
+ * 쓰기(DELETE/PATCH/PUT)는 공식에 없어서 deleteMe / writeMe 만 프록시를 써요.
+ */
 export async function fetchMeJson<T>(
   music: MusicKitInstance,
   path: string,
   query?: Record<string, string | number>
 ): Promise<T> {
-  const normalized = path.replace(/^\/?v1\/me\/?/, "")
+  const apiPath = path.startsWith("/") ? path : `/${path}`
+  try {
+    const result = await music.api.music<T>(apiPath, query)
+    return result.data
+  } catch (error) {
+    if (isAppleAuthError(error)) throw error
+    if (!isTransientAppleError(error)) throw error
+    // 공식 /v1/me 가 500 나는 경우가 있어 amp 로 한 번 더 시도해요
+  }
+
+  const normalized = apiPath.replace(/^\/?v1\/me\/?/, "")
   const qs = new URLSearchParams()
   if (query) {
     for (const [key, value] of Object.entries(query)) {

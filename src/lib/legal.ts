@@ -10,20 +10,21 @@ export const LEGAL = {
   privacyOfficer: "최시훈",
   /** 문의를 받을 이메일. Cloudflare 이메일 라우팅으로 운영자 메일함에 전달돼요 */
   contactEmail: "help@sonnely.app",
-  /** 시행일: 정식 공개(배포)하는 날 */
-  effectiveDate: "2026년 12월 9일",
+  /** 시행일: 정식 공개(배포)하는 날. 방침·약관이 바뀌면 이 날짜도 맞춰 주세요 */
+  effectiveDate: "2026년 12월 11일",
 }
 
 /**
  * 개인정보 처리를 맡기는(국외로 옮겨지는) 업체. 실제로 쓰는 업체만 남겨 주세요.
- * Sonnely는 회원 정보를 따로 저장하지 않아서, 사이트를 띄워 주는 업체만 있어요.
+ * Sonnely는 회원 DB를 두지 않지만, 보관함 프록시 요청은 호스팅을 잠깐 거칩니다.
  */
 export const PROCESSORS = [
   {
     name: "Vercel Inc.",
     country: "미국 등 Vercel 데이터센터",
-    task: "웹사이트 호스팅",
-    items: "접속 기록 (IP 주소, 브라우저 정보, 접속 일시)",
+    task: "웹사이트 호스팅 및 Apple Music 보관함 요청 중계(프록시)",
+    items:
+      "접속 기록(IP 주소, 브라우저 정보, 접속 일시); 보관함 관련 요청 처리 중 잠시 전달되는 Music User Token·요청 경로(서버에 보관하지 않음)",
     privacyUrl: "https://vercel.com/legal/privacy-policy",
   },
 ] as const

@@ -165,23 +165,13 @@ export async function searchCatalog(term: string) {
   return safeGet<AmSearchResponse>(catalog(`/search?${q}`))
 }
 
-export async function getAlbum(id: string) {
-  const res = await safeGet<AmList<AmAlbum>>(catalog(`/albums/${encodeURIComponent(id)}`))
-  return { ...res, data: res.data?.data[0] ?? null }
-}
+/** 카탈로그 수록곡·플레이리스트 곡은 100곡씩 와요. 앞 1,000곡까지 이어서 받아요 */
+const TRACK_PAGES = 10
 
-/** 플레이리스트 곡은 100곡씩 나눠 와요. 너무 길면 앞 300곡까지만 */
-const PLAYLIST_PAGES = 3
-
-export async function getPlaylist(id: string) {
-  const res = await safeGet<AmList<AmPlaylist>>(catalog(`/playlists/${encodeURIComponent(id)}`))
-  const playlist = res.data?.data[0] ?? null
-  const tracks = playlist?.relationships?.tracks
-  if (!playlist || !tracks) return { ...res, data: playlist }
-
-  const all: AmSong[] = [...tracks.data]
-  let next = tracks.next
-  for (let page = 1; next && page < PLAYLIST_PAGES; page++) {
+async function followTrackPages(first: { data: AmSong[]; next?: string }): Promise<AmSong[]> {
+  const all: AmSong[] = [...first.data]
+  let next = first.next
+  for (let page = 1; next && page < TRACK_PAGES; page++) {
     // next가 절대 URL이어도 api.music.apple.com 만 따라가요 (fetchApple 안에서 검사)
     if (!catalogRequestPath(next)) break
     const more = await safeGet<AmList<AmSong>>(next)
@@ -189,6 +179,32 @@ export async function getPlaylist(id: string) {
     all.push(...more.data.data)
     next = more.data.next
   }
+  return all
+}
+
+export async function getAlbum(id: string) {
+  const res = await safeGet<AmList<AmAlbum>>(
+    catalog(`/albums/${encodeURIComponent(id)}?include=tracks`)
+  )
+  const album = res.data?.data[0] ?? null
+  const tracks = album?.relationships?.tracks
+  if (!album || !tracks) return { ...res, data: album }
+  const all = await followTrackPages(tracks)
+  return {
+    ...res,
+    data: {
+      ...album,
+      relationships: { ...album.relationships, tracks: { data: all } },
+    } satisfies AmAlbum,
+  }
+}
+
+export async function getPlaylist(id: string) {
+  const res = await safeGet<AmList<AmPlaylist>>(catalog(`/playlists/${encodeURIComponent(id)}`))
+  const playlist = res.data?.data[0] ?? null
+  const tracks = playlist?.relationships?.tracks
+  if (!playlist || !tracks) return { ...res, data: playlist }
+  const all = await followTrackPages(tracks)
   return {
     ...res,
     data: { ...playlist, relationships: { tracks: { data: all } } } satisfies AmPlaylist,

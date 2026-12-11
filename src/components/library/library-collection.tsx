@@ -11,8 +11,8 @@ import { PlaylistView } from "@/components/collection/playlist-view"
 import { buttonVariants } from "@/components/ui/button"
 import type { AmAlbum, AmList, AmPlaylist, AmSong } from "@/lib/apple/types"
 
-/** 내 플레이리스트는 길 수 있어서 1,000곡까지 불러와요 */
-const MAX_PLAYLIST_TRACKS = 1000
+/** 내 플레이리스트·큰 앨범은 길 수 있어서 1,000곡까지 불러와요 */
+const MAX_COLLECTION_TRACKS = 1000
 
 function LoadError({ retry }: { retry: () => void }) {
   const { reconnect } = useAppleMusic()
@@ -44,14 +44,25 @@ function AuthExpired() {
   )
 }
 
-/** 보관함 앨범 (l.xxx) */
+/** 보관함 앨범 (l.xxx). include=tracks 는 첫 페이지만이라 /tracks 를 이어서 받아요 */
 export function LibraryAlbum({ id }: { id: string }) {
   const song = useSearchParams().get("song") ?? undefined
   const state = useAppleLoader(`album:${id}`, async (music) => {
-    const list = await fetchMeResource<AmList<AmAlbum>>(music, `/v1/me/library/albums/${id}`, {
-      include: "tracks",
-    })
-    return list.data[0] ?? null
+    const [list, tracks] = await Promise.all([
+      fetchMeResource<AmList<AmAlbum>>(music, `/v1/me/library/albums/${id}`),
+      fetchAllPages<AmSong>(
+        music,
+        `/v1/me/library/albums/${id}/tracks`,
+        { limit: 100 },
+        MAX_COLLECTION_TRACKS
+      ).catch(() => [] as AmSong[]),
+    ])
+    const album = list.data[0]
+    if (!album) return null
+    return {
+      ...album,
+      relationships: { ...album.relationships, tracks: { data: tracks } },
+    } satisfies AmAlbum
   })
 
   if (state.status === "loading") return <CollectionSkeleton />
@@ -71,7 +82,7 @@ export function LibraryPlaylist({ id }: { id: string }) {
         music,
         `/v1/me/library/playlists/${id}/tracks`,
         { limit: 100 },
-        MAX_PLAYLIST_TRACKS
+        MAX_COLLECTION_TRACKS
       ).catch(() => [] as AmSong[]),
     ])
     const playlist = list.data[0]

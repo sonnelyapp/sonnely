@@ -116,6 +116,16 @@
 }
 
 /*
+ * macOS(Safari·앱 WKWebView): 링크·이미지를 끌면 제목 아래 주소(app.sonnely.app)가 같이 나와요.
+ * 플레이리스트·곡 카드를 잡을 때 그게 뜨지 않게 기본 끌기를 막아 둬요.
+ * (플레이리스트 순서 바꾸기는 손잡이·자체 DnD라 여기와 상관없어요)
+ */
+a,
+img {
+  -webkit-user-drag: none;
+}
+
+/*
  * 컴퓨터 앱(desktop 폴더, Tauri)에서 띄웠을 때. 앱이 <html data-desktop="win32|darwin"> 를 붙여요.
  * - 제목 표시줄이 없어서, data-drag 가 붙은 곳(헤더 등)을 잡고 창을 옮겨요. 버튼·입력칸은 빼요
  *   (Windows는 WebView2가 app-region 을 처리하고, macOS는 앱의 bridge.js 가 처리해요)

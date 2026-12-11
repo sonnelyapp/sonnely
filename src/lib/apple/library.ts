@@ -6,7 +6,8 @@
 
 import type { Track } from "@/lib/types"
 import { songToTrack } from "./convert"
-import { deleteMe, fetchMeJson, MeApiError, writeMe } from "./me-client"
+import { deleteMe, fetchMeJson, writeMe } from "./me-client"
+import { isAppleNotFoundError } from "./music-request"
 import type { MusicKitInstance } from "./musickit-client"
 import { STOREFRONT } from "./storefront"
 import type { AmList, AmPlaylist, AmSong } from "./types"
@@ -36,6 +37,15 @@ function send(music: MusicKitInstance, path: string, method: string, body?: unkn
 const justAdded = new Set<string>()
 /** 이번에 지운 항목들. 지우고 나서도 Apple 카탈로그는 한동안 "보관함에 있음"이라고 답해요 (2026-12-10 확인) */
 const justRemoved = new Set<string>()
+/** 이번에 지운 보관함 앨범·플레이리스트 아이디 (l.xxx, p.xxx). 보관함 목록·왼쪽 메뉴에서 바로 숨겨요 */
+const removedLibraryIds = new Set<string>()
+
+/** 계정 전환·연결 해제 때 담기/삭제 임시 기억을 비워요 */
+export function clearLibrarySessionHints() {
+  justAdded.clear()
+  justRemoved.clear()
+  removedLibraryIds.clear()
+}
 
 export async function addToLibrary(music: MusicKitInstance, kind: LibraryKind, id: string) {
   await send(music, `/v1/me/library?ids[${kind}]=${encodeURIComponent(id)}`, "POST")
@@ -87,9 +97,6 @@ export async function removeTrackFromLibrary(music: MusicKitInstance, track: Tra
 export function wasRemovedFromLibrary(track: Track) {
   return justRemoved.has(`songs:${track.id}`)
 }
-
-/** 이번에 지운 보관함 앨범·플레이리스트 아이디 (l.xxx, p.xxx). 보관함 목록·왼쪽 메뉴에서 바로 숨겨요 */
-const removedLibraryIds = new Set<string>()
 
 export function wasRemovedFromLibraryId(libraryId: string) {
   return removedLibraryIds.has(libraryId)
@@ -202,7 +209,8 @@ async function fetchPlaylistItems(music: MusicKitInstance, playlistId: string): 
         { limit: 100, offset }
       )
     } catch (error) {
-      if (error instanceof MeApiError && error.status === 404 && offset === 0) return []
+      // 빈 플레이리스트는 공식 MusicKit·amp 모두 404. MeApiError만 보면 공식 쪽을 놓쳐요
+      if (offset === 0 && isAppleNotFoundError(error)) return []
       throw error
     }
     items.push(...page.data)

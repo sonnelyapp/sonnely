@@ -34,6 +34,14 @@ export function proxy(request: NextRequest) {
       return response
     }
     if (!request.cookies.has(DESKTOP_COOKIE)) {
+      // 앱 스플래시(dist/index.html)가 no-cors 로 살아 있는지 볼 때:
+      // 랜딩(sonnely.app)으로 307 하면 CSP connect-src 에 랜딩이 없어 fetch 가 실패하고
+      // "Sonnely에 연결할 수 없어요"에 갇혀요 (Windows·Mac 둘 다). HTML 문서 이동만 보내요.
+      const accept = request.headers.get("accept") ?? ""
+      const mode = request.headers.get("sec-fetch-mode")?.toLowerCase()
+      if (mode === "no-cors" || !accept.includes("text/html")) {
+        return new NextResponse(null, { status: 204 })
+      }
       return NextResponse.redirect(LANDING_ORIGIN + (LANDING_PATHS.includes(pathname) ? pathname : "/"))
     }
   }

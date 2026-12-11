@@ -77,12 +77,13 @@ export function useAppleLoader<T>(
       .catch((error: unknown) => {
         warnLoadError(error)
         if (!alive) return
-        if (hadCache) return
+        // 만료된 토큰은 옛 목록을 붙잡고 있지 않아요
         if (isAppleAuthError(error)) {
           setResult({ key, attempt, state: { status: "auth-expired" } })
           reportAuthError()
           return
         }
+        if (hadCache) return
         setResult({ key, attempt, state: { status: "error", retry } })
       })
     return () => {
@@ -140,12 +141,14 @@ export function useAppleProgressiveLoader<T>(
       })
       .catch((error: unknown) => {
         warnLoadError(error)
-        if (!alive || sawData) return
+        if (!alive) return
+        // 만료된 토큰은 앞 페이지만 받아 둔 옛 목록을 붙잡고 있지 않아요
         if (isAppleAuthError(error)) {
           setResult({ key, attempt, state: { status: "auth-expired" } })
           reportAuthError()
           return
         }
+        if (sawData) return
         setResult({ key, attempt, state: { status: "error", retry } })
       })
 

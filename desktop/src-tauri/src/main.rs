@@ -45,6 +45,22 @@ fn platform() -> &'static str {
     }
 }
 
+/// 첫 창 크기 (논리 픽셀). 모니터보다 크게 잡히지 않게, 작업 영역의 약 82% 를 넘지 않아요.
+fn initial_window_size(app: &AppHandle) -> (f64, f64) {
+    const PREFERRED_W: f64 = 1100.0;
+    const PREFERRED_H: f64 = 700.0;
+    let Ok(Some(monitor)) = app.primary_monitor() else {
+        return (PREFERRED_W, PREFERRED_H);
+    };
+    let scale = monitor.scale_factor().max(1.0);
+    let size = monitor.size();
+    let avail_w = size.width as f64 / scale;
+    let avail_h = size.height as f64 / scale;
+    let max_w = (avail_w * 0.82).max(800.0);
+    let max_h = (avail_h * 0.82).max(520.0);
+    (PREFERRED_W.min(max_w), PREFERRED_H.min(max_h))
+}
+
 fn is_auth_url(url: &Url) -> bool {
     url.scheme() == "https"
         && url
@@ -105,10 +121,12 @@ fn main() {
                 js_string(&app.package_info().version.to_string()),
             );
 
+            let (width, height) = initial_window_size(app.handle());
             let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("Sonnely")
-                .inner_size(1280.0, 820.0)
-                .min_inner_size(940.0, 600.0)
+                .inner_size(width, height)
+                .min_inner_size(800.0, 520.0)
+                .center()
                 .visible(false)
                 // 창을 내려도 음악·진행 시간이 멈추지 않게 해요
                 .background_throttling(BackgroundThrottlingPolicy::Disabled)

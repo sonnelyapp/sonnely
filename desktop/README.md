@@ -37,6 +37,7 @@ Tauri 의 Linux 화면(WebKitGTK)은 Apple Music 보호 음원(Widevine)을 못 
 | `dist/index.html` | 켜면 먼저 뜨는 화면. 서버에 닿으면 웹으로 넘어가고, 못 닿으면 안내와 "다시 시도" |
 | `src-tauri/capabilities/` | 웹이 부를 수 있는 앱 기능. 창 버튼·창 끌기만 열어 뒀어요 |
 | `src-tauri/icons/` | 앱 아이콘. Windows는 꽉 찬 로고, macOS(`icon.icns`)는 규격대로 여백을 둔 로고(`icon-mac.png`) |
+| `src-tauri/dmg/` | Mac 설치 창(DMG) 배경. `background.png` + 다시 그리는 `render-background.py` |
 
 웹 쪽은 `src/app/globals.css`의 `html[data-desktop]` 부분이 창 모양을 맞춰요.
 
@@ -60,6 +61,8 @@ npm run build:win  # Windows 설치 파일: src-tauri/target/release/bundle/nsis
 - 플레이어는 앱 안에서만 열려요. `dist/index.html`이 `?from=desktop`을 붙여 열면 서버(`src/proxy.ts`)가 쿠키를 남겨요.
 - macOS dmg는 Mac에서 `npm run build:mac`, 또는 GitHub Actions(`.github/workflows/desktop.yml`)가 만들어요.
   **Actions → 컴퓨터 앱 빌드 → Run workflow**, 결과는 Artifacts `sonnely-windows`·`sonnely-mac`. Mac은 Apple Silicon·Intel 겸용이에요.
+  DMG를 열면 앱과 Applications 폴더가 보이고, 배경에 “끌어다 놓으세요” 안내가 나와요 (`src-tauri/dmg/`, `tauri.conf.json`의 `bundle.macOS.dmg`).
+  배경을 다시 그릴 때: `python src-tauri/dmg/render-background.py` (Pillow 필요).
 
 **Windows에서 MinGW(gnu) Rust를 쓴다면**: 프로젝트 경로에 한글이 있으면 링커·`windres`가 파일을 못 열어요.
 영문 경로로 복사해서 빌드하거나, Visual Studio Build Tools(MSVC) Rust를 써요. GitHub Actions는 MSVC라 괜찮아요.

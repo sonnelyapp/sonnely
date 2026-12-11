@@ -93,7 +93,7 @@ export function TrackRow({
       onPointerLeave={cancelPrepare}
       onFocus={startPrepare}
       className={cn(
-        "group/track flex w-full items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted/60",
+        "group/track flex w-full select-none items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted/60",
         (active || highlight) && "bg-muted/60",
         !isPlayable(track) && "opacity-50",
         dragging && "relative z-10 bg-muted shadow-lg ring-1 ring-border"

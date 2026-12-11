@@ -33,6 +33,7 @@ export function CoverArt({
           alt=""
           loading="lazy"
           decoding="async"
+          draggable={false}
           className="absolute inset-0 size-full object-cover"
         />
       ) : plain ? null : (

@@ -154,14 +154,20 @@ export function setLoved(music: MusicKitInstance, track: Track, loved: boolean) 
     : send(music, path, "DELETE")
 }
 
-/** 곡을 넣을 수 있는 내 플레이리스트 (남이 만든 걸 담아 둔 건 빼요) */
+/** 곡을 넣을 수 있는 내 플레이리스트 (남이 만든 걸 담아 둔 건 빼요). 100개씩 이어서 최대 500개 */
 export async function getEditablePlaylists(music: MusicKitInstance) {
-  const data = await fetchMeJson<AmList<AmPlaylist>>(music, "/v1/me/library/playlists", {
-    limit: 100,
-  })
-  return data.data.flatMap((p) =>
-    p.attributes?.canEdit ? [{ id: p.id, name: p.attributes.name }] : []
-  )
+  const out: { id: string; name: string }[] = []
+  for (let offset = 0; offset < 500; offset += 100) {
+    const page = await fetchMeJson<AmList<AmPlaylist>>(music, "/v1/me/library/playlists", {
+      limit: 100,
+      offset,
+    })
+    for (const p of page.data) {
+      if (p.attributes?.canEdit) out.push({ id: p.id, name: p.attributes.name })
+    }
+    if (!page.next || page.data.length < 100) break
+  }
+  return out
 }
 
 export function addToPlaylist(music: MusicKitInstance, playlistId: string, tracks: Track[]) {
@@ -177,7 +183,7 @@ export function editPlaylist(music: MusicKitInstance, libraryId: string, name: s
   })
 }
 
-/** 화면에서 본 곡 목록과 Apple 쪽 목록이 달라서(다른 기기에서 바꿨거나 1,000곡이 넘어서) 고치지 않았어요 */
+/** 화면에서 본 앞쪽 곡 목록과 Apple 쪽 목록이 달라서(다른 기기에서 바꿨을 때) 고치지 않았어요 */
 export class PlaylistChangedError extends Error {
   constructor() {
     super("플레이리스트가 다른 곳에서 바뀌었어요")
@@ -207,10 +213,10 @@ async function fetchPlaylistItems(music: MusicKitInstance, playlistId: string): 
 
 /**
  * 내 플레이리스트의 곡을 빼거나 순서를 바꿔요. 공식 API 에는 없어서 amp 프록시로 목록을 통째로 PUT 해요.
- * - shownIds: 화면에 보이던 곡들의 보관함 아이디 (지금 Apple 쪽 목록과 같아야 고쳐요)
+ * - shownIds: 화면에 보이던 곡들의 보관함 아이디 (앞쪽 N곡. 화면은 1,000곡까지만 불러와요)
  * - order: 새 순서. shownIds 의 자리 번호를 새 순서대로 (뺀 곡은 넣지 않아요)
- * 화면에 안 보이는 항목(뮤직비디오 등)은 원래 자리 근처에 그대로 둬요.
- * 통째로 바꾸는 거라, 보이던 목록과 Apple 쪽 목록이 다르면 곡을 잃지 않게 PlaylistChangedError 를 던져요.
+ * 화면에 안 보이는 항목(뮤직비디오·1,000곡 넘는 뒷부분)은 그대로 남겨 둬요.
+ * 앞쪽 목록이 Apple 과 다르면 곡을 잃지 않게 PlaylistChangedError 를 던져요.
  */
 export async function editPlaylistTracks(
   music: MusicKitInstance,
@@ -219,20 +225,34 @@ export async function editPlaylistTracks(
   order: readonly number[]
 ): Promise<void> {
   const items = await fetchPlaylistItems(music, playlistId)
-  const shown = items.filter((item) => songToTrack(item) !== null)
-  if (shown.length !== shownIds.length || shown.some((item, i) => item.id !== shownIds[i])) {
+  const songs = items.filter((item) => songToTrack(item) !== null)
+  // 화면은 앞쪽만 보여줄 수 있어요. 앞 N곡이 shownIds 와 같으면 뒤는 손대지 않아요
+  if (shownIds.length > songs.length || songs.some((item, i) => i < shownIds.length && item.id !== shownIds[i])) {
     throw new PlaylistChangedError()
   }
-  if (order.some((i) => !Number.isInteger(i) || i < 0 || i >= shown.length) || new Set(order).size !== order.length) {
+  const head = songs.slice(0, shownIds.length)
+  if (
+    order.some((i) => !Number.isInteger(i) || i < 0 || i >= head.length) ||
+    new Set(order).size !== order.length
+  ) {
     throw new Error("잘못된 순서예요")
   }
 
-  // 보이던 곡 자리에 새 순서대로 채우고, 남는 자리(뺀 곡 수만큼)는 버려요
   const next: AmSong[] = []
-  let k = 0
+  let songOrdinal = 0
+  let orderPos = 0
   for (const item of items) {
-    if (songToTrack(item) === null) next.push(item)
-    else if (k < order.length) next.push(shown[order[k++]])
+    if (songToTrack(item) === null) {
+      next.push(item)
+      continue
+    }
+    if (songOrdinal < head.length) {
+      if (orderPos < order.length) next.push(head[order[orderPos++]])
+      songOrdinal++
+    } else {
+      next.push(item)
+      songOrdinal++
+    }
   }
   await writeMe(music, "PUT", `/v1/me/library/playlists/${encodeURIComponent(playlistId)}/tracks`, {
     data: next.map((item) => ({ id: item.id, type: item.type })),

@@ -32,6 +32,15 @@ export function isAppleAuthError(error: unknown): boolean {
   return /\b(401|403)\b/.test(errorText(error))
 }
 
+/** 빈 플레이리스트 tracks 처럼 Apple 이 없는 목록에 404를 줄 때 */
+export function isAppleNotFoundError(error: unknown): boolean {
+  if (error && typeof error === "object" && "status" in error && (error as { status: unknown }).status === 404) {
+    return true
+  }
+  if (errorName(error) === "NOT_FOUND") return true
+  return /\b404\b/.test(errorText(error))
+}
+
 function wait(ms: number) {
   return new Promise((resolve) => window.setTimeout(resolve, ms))
 }

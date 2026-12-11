@@ -77,12 +77,14 @@ export function useAppleLoader<T>(
       .catch((error: unknown) => {
         warnLoadError(error)
         if (!alive) return
-        if (hadCache) return
         if (isAppleAuthError(error)) {
-          setResult({ key, attempt, state: { status: "auth-expired" } })
+          // probe 로 진짜 만료일 때만 연결을 내려요. 캐시가 있으면 그동안 목록은 유지해요
           reportAuthError()
+          if (hadCache) return
+          setResult({ key, attempt, state: { status: "auth-expired" } })
           return
         }
+        if (hadCache) return
         setResult({ key, attempt, state: { status: "error", retry } })
       })
     return () => {
@@ -140,12 +142,15 @@ export function useAppleProgressiveLoader<T>(
       })
       .catch((error: unknown) => {
         warnLoadError(error)
-        if (!alive || sawData) return
+        if (!alive) return
         if (isAppleAuthError(error)) {
-          setResult({ key, attempt, state: { status: "auth-expired" } })
+          // probe 로 진짜 만료일 때만 연결을 내려요. 이미 그린 목록은 유지해요
           reportAuthError()
+          if (sawData) return
+          setResult({ key, attempt, state: { status: "auth-expired" } })
           return
         }
+        if (sawData) return
         setResult({ key, attempt, state: { status: "error", retry } })
       })
 

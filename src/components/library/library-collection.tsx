@@ -9,10 +9,22 @@ import { AlbumView } from "@/components/collection/album-view"
 import { CollectionSkeleton } from "@/components/collection/collection-header"
 import { PlaylistView } from "@/components/collection/playlist-view"
 import { buttonVariants } from "@/components/ui/button"
+import { isAppleNotFoundError } from "@/lib/apple/music-request"
+import type { MusicKitInstance } from "@/lib/apple/musickit-client"
 import type { AmAlbum, AmList, AmPlaylist, AmSong } from "@/lib/apple/types"
 
 /** 내 플레이리스트·큰 앨범은 길 수 있어서 1,000곡까지 불러와요 */
 const MAX_COLLECTION_TRACKS = 1000
+
+/** 빈 플레이리스트는 Apple 이 tracks 에 404를 줘요. 그 외 오류는 로더가 다시 시도하게 올려요 */
+async function loadCollectionTracks(music: MusicKitInstance, path: string): Promise<AmSong[]> {
+  try {
+    return await fetchAllPages<AmSong>(music, path, { limit: 100 }, MAX_COLLECTION_TRACKS)
+  } catch (error) {
+    if (isAppleNotFoundError(error)) return []
+    throw error
+  }
+}
 
 function LoadError({ retry }: { retry: () => void }) {
   const { reconnect } = useAppleMusic()
@@ -50,12 +62,7 @@ export function LibraryAlbum({ id }: { id: string }) {
   const state = useAppleLoader(`album:${id}`, async (music) => {
     const [list, tracks] = await Promise.all([
       fetchMeResource<AmList<AmAlbum>>(music, `/v1/me/library/albums/${id}`),
-      fetchAllPages<AmSong>(
-        music,
-        `/v1/me/library/albums/${id}/tracks`,
-        { limit: 100 },
-        MAX_COLLECTION_TRACKS
-      ).catch(() => [] as AmSong[]),
+      loadCollectionTracks(music, `/v1/me/library/albums/${id}/tracks`),
     ])
     const album = list.data[0]
     if (!album) return null
@@ -78,12 +85,7 @@ export function LibraryPlaylist({ id }: { id: string }) {
   const state = useAppleLoader(`playlist:${id}`, async (music) => {
     const [list, tracks] = await Promise.all([
       fetchMeResource<AmList<AmPlaylist>>(music, `/v1/me/library/playlists/${id}`),
-      fetchAllPages<AmSong>(
-        music,
-        `/v1/me/library/playlists/${id}/tracks`,
-        { limit: 100 },
-        MAX_COLLECTION_TRACKS
-      ).catch(() => [] as AmSong[]),
+      loadCollectionTracks(music, `/v1/me/library/playlists/${id}/tracks`),
     ])
     const playlist = list.data[0]
     if (!playlist) return null

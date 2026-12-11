@@ -129,16 +129,6 @@ function splitRepeats(queue: PlayableTrack[]): PlayableTrack[][] {
   return runs
 }
 
-/** 목록 어디에든 같은 playParams.id 가 두 번 있으면 MusicKit setQueue 가 하나를 빼요 */
-function queueHasRepeats(queue: PlayableTrack[]) {
-  const seen = new Set<string>()
-  for (const t of queue) {
-    if (seen.has(t.playParams.id)) return true
-    seen.add(t.playParams.id)
-  }
-  return false
-}
-
 /** 재생 목록을 MusicKit에 넘길 모양으로 바꿔요. 누른 곡을 미리 준비해 뒀으면 그걸 넣어 바로 틀어요 */
 function withPrepared(queue: PlayableTrack[], index: number) {
   return queue.map((t, i) => (i === index && takePrepared(t)) || toQueueItem(t))
@@ -325,8 +315,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       // 재생 목록에는 틀 수 있는 곡만 들어가서, 누른 줄 앞의 틀 수 있는 곡 수가 곧 자리예요
       const clicked = position !== undefined && list[position] != null && sameSong(list[position]) && isPlayable(track)
       let index = clicked ? list.slice(0, position).filter(isPlayable).length : playable.findIndex(sameSong)
-      // 누른 곡이 목록에 여러 번일 때만 같은 자리 여부를 따져요 (멈춤/재생)
-      const clickedRepeated = index >= 0 && playable.filter(sameSong).length > 1
+      const repeated = index >= 0 && playable.filter(sameSong).length > 1
 
       // 지금 곡을 다시 누르면 멈춤/재생. 같은 곡이 목록에 여러 번이면, 지금 틀고 있는 그 자리를 눌렀을 때만이에요
       const sameSpot = mk.queue.position === index && mk.queue.length === playable.length
@@ -334,7 +323,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         // 아직 불러오는 중에 한 번 더 누른 거예요. 여기서 멈추면 소리가 나기도 전에 일시정지돼서 그냥 기다려요
         return
       }
-      if (current?.id === track.id && mk.nowPlayingItem && (!clickedRepeated || sameSpot)) {
+      if (current?.id === track.id && mk.nowPlayingItem && (!repeated || sameSpot)) {
         if (mk.isPlaying) mk.pause()
         else void mk.play()
         return
@@ -360,8 +349,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       setNotice(null)
       startLoading()
       // startWith는 숫자 인덱스보다 아이디가 안정적이에요 (MusicKit이 목록을 다시 잡을 때).
-      // 같은 곡이 어디든 두 번 있으면 MusicKit이 하나를 빼서, 묶음으로 나눠 넣어요
-      const loaded = queueHasRepeats(queue)
+      // 같은 곡이 여러 번이면 MusicKit이 하나를 빼서, 묶음으로 나눠 넣어요
+      const loaded = repeated
         ? setQueueWithRepeats(mk, splitRepeats(queue), index)
         : mk.setQueue({ items: withPrepared(queue, index), startWith: track.playParams.id, startPlaying: true })
       loaded.catch((error: unknown) => {

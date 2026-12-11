@@ -24,10 +24,15 @@ const MANUAL_SCROLL_PAUSE_MS = 3000
 
 /** MusicKit이 소리를 내는 오디오 요소 (MusicKit 내부 이름이라 바뀌면 대신 정수 초를 써요) */
 const MEDIA_ELEMENT_ID = "apple-music-player"
-const TICK_MS = 100
 
 /** 줄이 바뀔 때 스크롤·페이드가 같이 느껴지게 */
 const LINE_SCROLL_MS = 780
+
+/** 첫 가사 전 반주가 이보다 길면 맨 위에 점 세 개를 보여 줘요 */
+const INTRO_DOTS_SEC = 2.2
+
+/** 0~1 사이로 */
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
 
 /** 오디오 요소의 재생 위치 (초, 소수점까지). MusicKit 값과 크게 다르면(곡이 막 바뀜) 버려요 */
 function mediaTime(fallback: number): number {
@@ -36,68 +41,132 @@ function mediaTime(fallback: number): number {
   return t !== null && Math.abs(t - fallback) < 2 ? t : fallback
 }
 
-/**
- * 재생 위치 (초, 소수점까지). 지금 몇 번째 줄인지 정할 때 써요.
- * MusicKit이 알려주는 위치는 정수 초라서 가사가 최대 1초까지 늦게 넘어가요.
- * 가사를 보는 동안만 오디오 요소의 위치를 0.1초마다 읽어요.
- */
-function usePrecisePosition(fallback: number, playing: boolean): number {
-  const [precise, setPrecise] = useState(fallback)
-
-  useEffect(() => {
-    const read = () => setPrecise(mediaTime(fallback))
-    read()
-    if (!playing) return
-    const timer = window.setInterval(read, TICK_MS)
-    return () => window.clearInterval(timer)
-    // 멈춘 동안 위치를 옮기면(fallback이 바뀌면) 한 번 다시 읽어요
-  }, [playing, fallback])
-
-  return Math.abs(precise - fallback) < 2 ? precise : fallback
-}
-
 /** 단어 하나를 얼마나 불렀는지 → 글자 색이 차오른 정도 (부드러운 경계까지 포함해 -12% ~ 112%) */
 function fillOf(word: TimedWord, t: number): string {
   const p = Math.min(1, Math.max(0, (t - word.start) / Math.max(0.05, word.end - word.start)))
   return `${(p * 124 - 12).toFixed(1)}%`
 }
 
+function paintWordFill(box: HTMLElement | null, lineIndex: number, words: TimedWord[], t: number) {
+  if (!box || lineIndex < 0 || words.length === 0) return
+  const spans = box.querySelectorAll<HTMLElement>(`[data-line="${lineIndex}"] [data-w]`)
+  spans.forEach((span, i) => {
+    const word = words[i]
+    if (!word) return
+    span.style.setProperty("--lp", fillOf(word, t))
+    const singing = t >= word.start && t < word.end
+    const sung = t >= word.end
+    span.toggleAttribute("data-sung", sung || singing)
+    span.toggleAttribute("data-singing", singing)
+  })
+}
+
+/** 반주·간주 점의 --df 만 DOM에서 고쳐요. React setState로 돌리면 가사가 뚝뚝 끊겨요 */
+function paintInterludeDots(box: HTMLElement | null, t: number) {
+  if (!box) return
+  for (const group of box.querySelectorAll<HTMLElement>("[data-dots-from]")) {
+    const from = Number(group.dataset.dotsFrom)
+    const until = Number(group.dataset.dotsUntil)
+    if (!Number.isFinite(from) || !Number.isFinite(until) || until <= from) continue
+    const progress = clamp01((t - from) / (until - from))
+    group.querySelectorAll<HTMLElement>(".np-dot").forEach((dot, k) => {
+      dot.style.setProperty("--df", String(clamp01(progress * 3 - k)))
+    })
+  }
+}
+
 /**
- * 지금 줄의 단어 색을 소리에 맞춰 채워요.
- * React로 다시 그리면 0.1초마다 끊겨 보여서, 화면이 그려질 때마다 단어의 --lp만 직접 바꿔요.
+ * 가사 시계: 매 프레임은 DOM만 고치고, 줄 번호가 바뀔 때만 React로 다시 그려요.
+ * 예전에 0.1초마다 setState 하면 단어 채움·줄 전환이 끊겨 보였어요.
  */
-function useWordFill(
-  box: RefObject<HTMLDivElement | null>,
-  lineIndex: number,
-  words: TimedWord[],
+function useLyricsClock(
+  boxRef: RefObject<HTMLDivElement | null>,
+  lines: Lyrics["lines"],
+  synced: boolean,
   roughPosition: number,
   playing: boolean,
-  delay: number
-) {
-  // 처음 그릴 때 깜빡이지 않게 그리기 전에 한 번 채워요. 멈춘 동안 위치를 옮기면 다시 채워요
+  delay: number,
+  songLength: number,
+  startAt: number | null
+): { active: number; introNear: boolean } {
+  const [active, setActive] = useState(-1)
+  const [introNear, setIntroNear] = useState(false)
+  const roughRef = useRef(roughPosition)
+  const delayRef = useRef(delay)
+  const linesRef = useRef(lines)
+  const songLengthRef = useRef(songLength)
+  const startAtRef = useRef(startAt)
+  const activeRef = useRef(active)
+  const introNearRef = useRef(introNear)
+  const wordsRef = useRef<TimedWord[]>([])
+  roughRef.current = roughPosition
+  delayRef.current = delay
+  linesRef.current = lines
+  songLengthRef.current = songLength
+  startAtRef.current = startAt
+  activeRef.current = active
+  introNearRef.current = introNear
+
+  // 줄이 바뀌면 단어 시간표를 맞추고, 그리기 전에 한 번 채워 깜빡임을 줄여요
   useLayoutEffect(() => {
-    const spans = box.current?.querySelectorAll<HTMLElement>(`[data-line="${lineIndex}"] [data-w]`)
-    if (!spans || spans.length === 0) return
-    const paint = () => {
-      const t = mediaTime(roughPosition) - delay
-      spans.forEach((span, i) => {
-        const word = words[i]
-        if (!word) return
-        span.style.setProperty("--lp", fillOf(word, t))
-        const singing = t >= word.start && t < word.end
-        const sung = t >= word.end
-        span.toggleAttribute("data-sung", sung || singing)
-        span.toggleAttribute("data-singing", singing)
-      })
+    wordsRef.current = active >= 0 ? timeWords(lines, active, songLength) : []
+    const t = mediaTime(roughRef.current) - delayRef.current
+    paintWordFill(boxRef.current, active, wordsRef.current, t)
+    paintInterludeDots(boxRef.current, t)
+  }, [active, lines, songLength, boxRef])
+
+  useEffect(() => {
+    if (!synced) {
+      setActive(-1)
+      setIntroNear(false)
+      return
     }
-    paint()
+
+    const tick = () => {
+      const t = mediaTime(roughRef.current) - delayRef.current
+      const next = activeLineIndex(linesRef.current, t)
+      const start = startAtRef.current
+      const near = next < 0 && start !== null && start - t <= INTRO_DOTS_SEC
+
+      paintWordFill(boxRef.current, activeRef.current, wordsRef.current, t)
+      paintInterludeDots(boxRef.current, t)
+
+      if (next !== activeRef.current) {
+        activeRef.current = next
+        setActive(next)
+      }
+      if (near !== introNearRef.current) {
+        introNearRef.current = near
+        setIntroNear(near)
+      }
+    }
+
+    tick()
     if (!playing) return
-    let frame = requestAnimationFrame(function loop() {
-      paint()
+    let frame = 0
+    const loop = () => {
+      tick()
       frame = requestAnimationFrame(loop)
-    })
+    }
+    frame = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(frame)
-  }, [box, lineIndex, words, playing, roughPosition, delay])
+    // lines·startAt이 바뀌면(다음 곡) 시계를 다시 맞춰요
+  }, [synced, playing, boxRef, lines, startAt])
+
+  // 일시정지 중 시크하면 MusicKit 정수 초가 바뀌어요. 그때 한 번 맞춰요
+  useEffect(() => {
+    if (!synced || playing) return
+    const t = mediaTime(roughPosition) - delay
+    const next = activeLineIndex(lines, t)
+    const near = next < 0 && startAt !== null && startAt - t <= INTRO_DOTS_SEC
+    wordsRef.current = next >= 0 ? timeWords(lines, next, songLength) : []
+    paintWordFill(boxRef.current, next, wordsRef.current, t)
+    paintInterludeDots(boxRef.current, t)
+    setActive(next)
+    setIntroNear(near)
+  }, [synced, playing, roughPosition, delay, lines, songLength, startAt, boxRef])
+
+  return { active, introNear }
 }
 
 /** expo-out. 줄이 올라갈 때 끝에서 부드럽게 멈추는 느낌 */
@@ -176,28 +245,30 @@ function firstLyricTime(lines: Lyrics["lines"]): number | null {
   return null
 }
 
-/** 첫 가사 전 반주가 이보다 길면 맨 위에 점 세 개를 보여 줘요 */
-const INTRO_DOTS_SEC = 2.2
-
-/** 0~1 사이로 */
-const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
-
 /**
- * 반주 구간의 점 세 개 (Apple Music 가사처럼). progress(0~1)만큼 왼쪽부터 하나씩 밝아져요.
- * 지금 구간이면(live) 천천히 숨 쉬듯 커졌다 작아져요
+ * 반주 구간의 점 세 개 (Apple Music 가사처럼).
+ * 차오르는 양은 data-dots-from/until 을 RAF가 직접 고쳐요 (progress prop으로 setState 안 함).
  */
-function InterludeDots({ progress, big, live }: { progress: number; big: boolean; live: boolean }) {
+function InterludeDots({
+  from,
+  until,
+  big,
+  live,
+}: {
+  from: number
+  until: number
+  big: boolean
+  live: boolean
+}) {
   return (
     <span
       className={cn("np-dots inline-flex items-center", big ? "gap-2.5 md:gap-3.5" : "gap-2", live && "np-dots-live")}
+      data-dots-from={from}
+      data-dots-until={until}
       aria-hidden
     >
       {[0, 1, 2].map((k) => (
-        <span
-          key={k}
-          className={cn("np-dot rounded-full bg-foreground", big ? "size-3 md:size-4" : "size-2.5")}
-          style={{ "--df": clamp01(progress * 3 - k) } as CSSProperties}
-        />
+        <span key={k} className={cn("np-dot rounded-full bg-foreground", big ? "size-3 md:size-4" : "size-2.5")} />
       ))}
     </span>
   )
@@ -277,8 +348,6 @@ export function LyricsView({
 }) {
   const { current, isPlaying, position: roughPosition, duration, seek } = usePlayer()
   const delay = useLyricsDelay()
-  // 싱크 조절만큼 가사 시계를 늦춰요
-  const position = usePrecisePosition(roughPosition, isPlaying) - delay
   const boxRef = useRef<HTMLDivElement>(null)
   const manualUntil = useRef(0)
   // DRM을 못 쓰는 브라우저는 30초 미리듣기만 나와요. 곡 중간부터라 가사 시간이 안 맞아서 줄글로 보여줘요
@@ -286,18 +355,25 @@ export function LyricsView({
   const preview = duration > 0 && songLength - duration > 5
   const lines = lyrics.lines
   const synced = lyrics.synced && !preview
-  const active = synced ? activeLineIndex(lines, position) : -1
   const startAt = useMemo(() => firstLyricTime(lines), [lines])
+  const { active, introNear } = useLyricsClock(
+    boxRef,
+    lines,
+    synced,
+    roughPosition,
+    isPlaying,
+    delay,
+    songLength,
+    startAt
+  )
   // 첫 가사 전 긴 반주: 맨 위에 점 세 개가 차오르고, 가사는 아래에 흐리게 기다려요 (점만 있으면 가사가 없는 줄 알아요).
   // 가사가 시작돼도 점은 지난 줄처럼 위로 밀려 올라가게 남겨 둬요 (빼면 줄들이 한 번에 튀어요)
   const introDots = synced && startAt !== null && startAt > INTRO_DOTS_SEC
-  const introNear = synced && active < 0 && startAt !== null && startAt - position <= INTRO_DOTS_SEC
   const words = useMemo(
     () => (active >= 0 ? timeWords(lines, active, songLength) : []),
     [lines, active, songLength]
   )
 
-  useWordFill(boxRef, active, words, roughPosition, isPlaying, delay)
   useActiveLineScroll(boxRef, active, manualUntil)
 
   const pauseAutoScroll = () => {
@@ -364,11 +440,7 @@ export function LyricsView({
               role="img"
               aria-label="반주 중"
             >
-              <InterludeDots
-                progress={clamp01(position / Math.max(0.1, (startAt ?? 0) - 0.3))}
-                big={big}
-                live={active < 0}
-              />
+              <InterludeDots from={0} until={Math.max(0.1, (startAt ?? 0) - 0.3)} big={big} live={active < 0} />
             </div>
           )}
           {lines.map((line, i) => {
@@ -383,7 +455,9 @@ export function LyricsView({
                 const gap = big ? "h-10 md:h-14" : "h-7"
                 const from = line.time ?? 0
                 const until = lines[i + 1]?.time ?? from
-                const progress = until > from ? clamp01((position - from) / (until - from - 0.3)) : 0
+                // 지난·다음 간주는 점이 안 차오르게 from=until, 지금 구간만 RAF가 채워요
+                const dotsFrom = on ? from : 0
+                const dotsUntil = on && until > from ? until - 0.3 : 0
                 return synced && line.time !== null ? (
                   <button
                     key={i}
@@ -405,7 +479,7 @@ export function LyricsView({
                     aria-current={on ? "true" : undefined}
                   >
                     <span className={cn("transition-opacity duration-500", on ? "opacity-100" : "opacity-25")}>
-                      <InterludeDots progress={on ? progress : 0} big={big} live={on} />
+                      <InterludeDots from={dotsFrom} until={dotsUntil} big={big} live={on} />
                     </span>
                   </button>
                 ) : (

@@ -328,9 +328,10 @@ html[data-desktop] [data-player-bar] {
   --df: 0;
   opacity: calc(0.28 + var(--df) * 0.72);
   transform: scale(calc(0.82 + var(--df) * 0.18));
+  /* RAF가 --df를 매 프레임 고쳐서, 긴 transition이면 점이 늦게 따라와요 */
   transition:
-    opacity 0.35s linear,
-    transform 0.35s linear;
+    opacity 0.08s linear,
+    transform 0.08s linear;
 }
 .np-dots-live {
   animation: np-dots-breathe 2.4s ease-in-out infinite;

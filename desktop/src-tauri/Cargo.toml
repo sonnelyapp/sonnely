@@ -1,6 +1,6 @@
 [package]
 name = "sonnely"
-version = "0.4.2"
+version = "0.4.3"
 description = "Sonnely 컴퓨터 앱"
 license = "AGPL-3.0-only"
 edition = "2021"

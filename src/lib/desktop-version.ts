@@ -8,7 +8,7 @@ import { RELEASES } from "@/lib/downloads"
 const LATEST_JSON = `${RELEASES}/latest.json`
 
 /**
- * 지금 받을 수 있는 컴퓨터 앱 버전 ("0.4.1"). 다운로드 화면에 보여 줘요.
+ * 지금 받을 수 있는 컴퓨터 앱 버전 (latest.json). 다운로드 화면에 보여 줘요.
  * 10분마다 다시 읽어서 새 버전을 내면 따로 배포하지 않아도 바뀌어요. 못 읽으면 null (버전 표시만 빠져요)
  */
 export async function latestDesktopVersion(): Promise<string | null> {

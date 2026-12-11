@@ -137,6 +137,23 @@ export async function getNewReleases() {
 /** 한국 음악 스테이션 (K-Pop, K-Pop 명곡, 한국 드라마 OST) */
 const KOREAN_STATIONS = ["ra.992731732", "ra.1579092934", "ra.1231273095"]
 
+/** 카탈로그 수록곡·뷰·관계 목록은 100개씩 와요. 앞쪽만 이어서 받아요 */
+const REL_PAGES = 10
+
+async function followRelPages<T>(first: { data: T[]; next?: string }, maxPages = REL_PAGES): Promise<T[]> {
+  const all: T[] = [...first.data]
+  let next = first.next
+  for (let page = 1; next && page < maxPages; page++) {
+    // next가 절대 URL이어도 api.music.apple.com 만 따라가요 (fetchApple 안에서 검사)
+    if (!catalogRequestPath(next)) break
+    const more = await safeGet<AmList<T>>(next)
+    if (!more.data) break
+    all.push(...more.data.data)
+    next = more.data.next
+  }
+  return all
+}
+
 /** 라디오 화면: 생방송 + 한국 음악 + 장르별 스테이션. 장르는 한 번에 스테이션까지 붙여 받아요 */
 export async function getRadio() {
   const [live, korean, genres] = await Promise.all([
@@ -145,11 +162,19 @@ export async function getRadio() {
     safeGet<AmList<AmStationGenre>>(catalog(`/station-genres?include=stations&limit=50`)),
   ])
   if (!genres.data) return { data: null, failed: genres.failed }
+  const genresWithStations = await Promise.all(
+    genres.data.data.map(async (genre) => {
+      const stations = genre.relationships?.stations
+      if (!stations?.next) return genre
+      const all = await followRelPages(stations, 3)
+      return { ...genre, relationships: { stations: { data: all } } } satisfies AmStationGenre
+    })
+  )
   return {
     data: {
       live: live.data?.data ?? [],
       korean: korean.data?.data ?? [],
-      genres: genres.data.data,
+      genres: genresWithStations,
     },
     failed: false,
   }
@@ -165,23 +190,6 @@ export async function searchCatalog(term: string) {
   return safeGet<AmSearchResponse>(catalog(`/search?${q}`))
 }
 
-/** 카탈로그 수록곡·플레이리스트 곡은 100곡씩 와요. 앞 1,000곡까지 이어서 받아요 */
-const TRACK_PAGES = 10
-
-async function followTrackPages(first: { data: AmSong[]; next?: string }): Promise<AmSong[]> {
-  const all: AmSong[] = [...first.data]
-  let next = first.next
-  for (let page = 1; next && page < TRACK_PAGES; page++) {
-    // next가 절대 URL이어도 api.music.apple.com 만 따라가요 (fetchApple 안에서 검사)
-    if (!catalogRequestPath(next)) break
-    const more = await safeGet<AmList<AmSong>>(next)
-    if (!more.data) break
-    all.push(...more.data.data)
-    next = more.data.next
-  }
-  return all
-}
-
 export async function getAlbum(id: string) {
   const res = await safeGet<AmList<AmAlbum>>(
     catalog(`/albums/${encodeURIComponent(id)}?include=tracks`)
@@ -189,7 +197,7 @@ export async function getAlbum(id: string) {
   const album = res.data?.data[0] ?? null
   const tracks = album?.relationships?.tracks
   if (!album || !tracks) return { ...res, data: album }
-  const all = await followTrackPages(tracks)
+  const all = await followRelPages(tracks)
   return {
     ...res,
     data: {
@@ -204,7 +212,7 @@ export async function getPlaylist(id: string) {
   const playlist = res.data?.data[0] ?? null
   const tracks = playlist?.relationships?.tracks
   if (!playlist || !tracks) return { ...res, data: playlist }
-  const all = await followTrackPages(tracks)
+  const all = await followRelPages(tracks)
   return {
     ...res,
     data: { ...playlist, relationships: { tracks: { data: all } } } satisfies AmPlaylist,
@@ -215,5 +223,24 @@ export async function getArtist(id: string) {
   const res = await safeGet<AmList<AmArtist>>(
     catalog(`/artists/${encodeURIComponent(id)}?views=top-songs,latest-release,full-albums,singles`)
   )
-  return { ...res, data: res.data?.data[0] ?? null }
+  const artist = res.data?.data[0] ?? null
+  if (!artist?.views) return { ...res, data: artist }
+  const views = artist.views
+  const [topSongs, fullAlbums, singles] = await Promise.all([
+    views["top-songs"] ? followRelPages(views["top-songs"], 3) : Promise.resolve(undefined),
+    views["full-albums"] ? followRelPages(views["full-albums"], 5) : Promise.resolve(undefined),
+    views.singles ? followRelPages(views.singles, 5) : Promise.resolve(undefined),
+  ])
+  return {
+    ...res,
+    data: {
+      ...artist,
+      views: {
+        ...views,
+        ...(topSongs ? { "top-songs": { data: topSongs } } : null),
+        ...(fullAlbums ? { "full-albums": { data: fullAlbums } } : null),
+        ...(singles ? { singles: { data: singles } } : null),
+      },
+    } satisfies AmArtist,
+  }
 }

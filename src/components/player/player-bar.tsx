@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import { LoaderCircle, Maximize2, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
@@ -31,6 +31,15 @@ export function PlayerBar() {
   const live = station?.isLive === true
   const [expanded, setExpanded] = useState(false)
   const close = useCallback(() => setExpanded(false), [])
+  const barRef = useRef<HTMLDivElement>(null)
+
+  // Tauri WebView: fixed + backdrop-blur 막대가 첫 재생에 안 그려질 때가 있어요.
+  // 창 모드↔전체 화면으로 리사이즈하면 돌아오는 것과 같이, 나타날 때 리플로우로 깨워요.
+  useLayoutEffect(() => {
+    const el = barRef.current
+    if (!current || !el) return
+    void el.offsetHeight
+  }, [current?.id])
 
   if (!current) return <PlayerNotice />
 
@@ -44,8 +53,9 @@ export function PlayerBar() {
         컴퓨터: 왼쪽 메뉴(15rem) 오른쪽 본문 위에 둥글게 떠 있는 막대.
       */}
       <div
+        ref={barRef}
         data-player-bar
-        className="fixed inset-x-0 bottom-[var(--tabbar-h)] z-40 animate-in border-t bg-card/90 backdrop-blur-xl duration-300 slide-in-from-bottom md:bottom-4 md:left-[calc(15rem+1.25rem)] md:right-5 md:overflow-hidden md:rounded-2xl md:border md:shadow-2xl md:shadow-black/30"
+        className="fixed inset-x-0 bottom-[var(--tabbar-h)] z-40 border-t bg-card/95 backdrop-blur-xl md:bottom-4 md:left-[calc(15rem+1.25rem)] md:right-5 md:overflow-hidden md:rounded-2xl md:border md:shadow-2xl md:shadow-black/30"
       >
         <div className="grid h-20 grid-cols-[1fr_auto] items-center gap-4 px-4 md:h-[4.75rem] md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] md:px-3">
           <button

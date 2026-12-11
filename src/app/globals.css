@@ -147,6 +147,11 @@ html[data-desktop="win32"] .desktop-caption-inset {
 html[data-desktop="darwin"] .desktop-traffic-inset {
   padding-top: 2.25rem;
 }
+/* WebView에서 하단 재생 막대(fixed+blur)가 첫 페인트에 빠지지 않게 레이어를 고정해요 */
+html[data-desktop] [data-player-bar] {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
 
 /*
  * 지금 재생 중 화면.

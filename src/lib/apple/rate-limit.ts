@@ -1,5 +1,7 @@
 import "server-only"
 
+export { clientIp } from "./client-ip"
+
 type Bucket = { tokens: number; updated: number }
 
 const buckets = new Map<string, Bucket>()
@@ -31,16 +33,6 @@ export function takeToken(
   if (bucket.tokens < 1) return false
   bucket.tokens -= 1
   return true
-}
-
-/** 프록시 뒤 클라이언트 IP. 없으면 unknown */
-export function clientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for")
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim()
-    if (first) return first
-  }
-  return request.headers.get("x-real-ip")?.trim() || "unknown"
 }
 
 export function rateLimitResponse(): Response {

@@ -2,8 +2,9 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 
+import { clearLibrarySessionHints } from "@/lib/apple/library"
 import { prefetchLibraryWarm } from "@/lib/apple/library-prefetch"
-import { clearMeCache } from "@/lib/apple/me-cache"
+import { clearMeCache, setMeCacheUser } from "@/lib/apple/me-cache"
 import {
   clearRememberedMusicUserToken,
   rememberMusicUserToken,
@@ -53,13 +54,17 @@ const AppleMusicContext = createContext<AppleMusicValue | null>(null)
 async function hasUsableAuth(music: MusicKitInstance): Promise<boolean> {
   if (!music.isAuthorized) {
     clearRememberedMusicUserToken()
+    setMeCacheUser(null)
     return false
   }
   try {
-    rememberMusicUserToken(await resolveMusicUserToken(music))
+    const token = await resolveMusicUserToken(music)
+    rememberMusicUserToken(token)
+    setMeCacheUser(token)
     return true
   } catch {
     clearRememberedMusicUserToken()
+    setMeCacheUser(null)
     return false
   }
 }
@@ -68,7 +73,9 @@ async function revokeIfAuthBroken(music: MusicKitInstance): Promise<boolean> {
   const access = await probeLibraryAccess(music)
   if (access !== "auth") return false
   clearRememberedMusicUserToken()
+  clearLibrarySessionHints()
   clearMeCache({ forgetDevice: true })
+  setMeCacheUser(null)
   await music.unauthorize()
   return true
 }
@@ -193,17 +200,23 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
     }
     if (!music.isAuthorized) {
       clearRememberedMusicUserToken()
+      setMeCacheUser(null)
       setAuthorized(false)
       return
     }
+    let token: string
     try {
-      rememberMusicUserToken(await resolveMusicUserToken(music))
+      token = await resolveMusicUserToken(music)
+      rememberMusicUserToken(token)
     } catch {
       clearRememberedMusicUserToken()
+      setMeCacheUser(null)
       setAuthorized(false)
       return
     }
     // probe는 뒤에서. 화면·보관함 예열을 막지 않아요
+    clearLibrarySessionHints()
+    setMeCacheUser(token)
     setAuthorized(true)
     setConnectionLost(false)
     writeWasConnected(true)
@@ -219,6 +232,9 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
     leavingRef.current = true
     music.stop()
     clearRememberedMusicUserToken()
+    clearLibrarySessionHints()
+    clearMeCache({ forgetDevice: true })
+    setMeCacheUser(null)
     try {
       await music.unauthorize()
     } catch {
@@ -238,7 +254,9 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
     leavingRef.current = true
     music.stop()
     clearRememberedMusicUserToken()
+    clearLibrarySessionHints()
     clearMeCache({ forgetDevice: true })
+    setMeCacheUser(null)
     try {
       await music.unauthorize()
     } finally {

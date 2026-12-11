@@ -4,6 +4,7 @@
  * 다 받은 목록은 기기(localStorage)에도 남겨서, 새로고침하거나 앱을 다시 열어도 바로 보여 줘요.
  * 기기에서 꺼낸 목록은 오래된 것으로 보고 늘 다시 받아요.
  * libraryVersion이 바뀌면(담기·플레이리스트 만들기) 메모리는 버리고, 연결을 해제하면 기기 것까지 지워요.
+ * 디스크 키에 사용자 지문을 붙여서, 계정을 바꿔도 이전 사람 보관함이 안 나와요.
  */
 
 /** 사이드바·보관함 플레이리스트 탭이 같은 캐시를 써요 */
@@ -25,13 +26,71 @@ type Entry = {
 
 const store = new Map<string, Entry>()
 
+type Inflight = {
+  promise: Promise<void>
+  listeners: Set<(data: unknown) => void>
+  latest?: unknown
+  /** 연결 직후 예열처럼 첫 페이지만 받는 요청이에요 */
+  partial: boolean
+}
+
+/** 같은 key로 동시에 두 번 받지 않게 해요 (사이드바+보관함 탭) */
+const inflight = new Map<string, Inflight>()
+
 const DISK_PREFIX = "sonnely:me-cache:"
 /** 이보다 큰 목록은 기기에 남기지 않아요 (localStorage는 보통 5MB까지예요) */
 const DISK_MAX_CHARS = 1_500_000
 
-function readDisk(key: string): unknown {
+/** 지금 연결된 Apple 계정의 디스크 구역. 비어 있으면 디스크에 안 읽어요 */
+let diskScope = ""
+
+/** Music User Token → localStorage 키용 짧은 지문 (토큰 원문은 안 남겨요) */
+export function meCacheUserFingerprint(token: string): string {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < token.length; i++) {
+    hash ^= token.charCodeAt(i)
+    hash = Math.imul(hash, 0x01000193)
+  }
+  return (hash >>> 0).toString(36)
+}
+
+/** 예전에 계정 구분 없이 쓰던 키는 지워요 (다른 사람 목록이 남을 수 있어요) */
+function purgeLegacyUnscopedDisk() {
   try {
-    const raw = window.localStorage.getItem(DISK_PREFIX + key)
+    for (const key of Object.keys(window.localStorage)) {
+      if (!key.startsWith(DISK_PREFIX)) continue
+      const rest = key.slice(DISK_PREFIX.length)
+      if (!rest.includes(":")) window.localStorage.removeItem(key)
+    }
+  } catch {
+    // 지울 수 없으면 그대로 둬요
+  }
+}
+
+/**
+ * 연결한 계정에 맞춰 캐시 구역을 정해요.
+ * 계정이 바뀌면 메모리만 비우고, 이전 계정 디스크는 그대로 둬서 다시 로그인하면 바로 보여 줘요.
+ * token이 없으면 구역을 비워요 (디스크 읽기·쓰기 안 함).
+ */
+export function setMeCacheUser(token: string | null | undefined) {
+  const next = token?.trim() ? meCacheUserFingerprint(token.trim()) : ""
+  if (next === diskScope) return
+  store.clear()
+  inflight.clear()
+  diskScope = next
+  if (next && typeof window !== "undefined") purgeLegacyUnscopedDisk()
+}
+
+function diskKey(key: string): string | null {
+  if (!diskScope) return null
+  return `${DISK_PREFIX}${diskScope}:${key}`
+}
+
+function readDisk(key: string): unknown {
+  const full = diskKey(key)
+  if (!full) return undefined
+  try {
+    const raw = window.localStorage.getItem(full)
     return raw === null ? undefined : JSON.parse(raw)
   } catch {
     return undefined
@@ -39,10 +98,12 @@ function readDisk(key: string): unknown {
 }
 
 function writeDisk(key: string, data: unknown) {
+  const full = diskKey(key)
+  if (!full) return
   try {
     const raw = JSON.stringify(data)
-    if (raw.length > DISK_MAX_CHARS) window.localStorage.removeItem(DISK_PREFIX + key)
-    else window.localStorage.setItem(DISK_PREFIX + key, raw)
+    if (raw.length > DISK_MAX_CHARS) window.localStorage.removeItem(full)
+    else window.localStorage.setItem(full, raw)
   } catch {
     // 저장이 막혔거나 가득 차면 메모리에만 둬요
   }
@@ -70,17 +131,6 @@ function entryFor(key: string, version: number): Entry | undefined {
   return restored
 }
 
-type Inflight = {
-  promise: Promise<void>
-  listeners: Set<(data: unknown) => void>
-  latest?: unknown
-  /** 연결 직후 예열처럼 첫 페이지만 받는 요청이에요 */
-  partial: boolean
-}
-
-/** 같은 key로 동시에 두 번 받지 않게 해요 (사이드바+보관함 탭) */
-const inflight = new Map<string, Inflight>()
-
 function inflightId(key: string, version: number) {
   return `${key}@${version}`
 }
@@ -107,7 +157,10 @@ export function writeMeCache(key: string, version: number, data: unknown, comple
 export function clearMeCache({ forgetDevice = false }: { forgetDevice?: boolean } = {}) {
   store.clear()
   inflight.clear()
-  if (forgetDevice) clearDisk()
+  if (forgetDevice) {
+    clearDisk()
+    diskScope = ""
+  }
 }
 
 /**

@@ -108,11 +108,11 @@ export type AmArtist = {
     editorialNotes?: AmNotes
   }
   views?: {
-    "top-songs"?: { data: AmSong[] }
-    "similar-artists"?: { data: AmArtist[] }
-    "full-albums"?: { data: AmAlbum[] }
-    singles?: { data: AmAlbum[] }
-    "latest-release"?: { data: AmAlbum[] }
+    "top-songs"?: Rel<AmSong>
+    "similar-artists"?: Rel<AmArtist>
+    "full-albums"?: Rel<AmAlbum>
+    singles?: Rel<AmAlbum>
+    "latest-release"?: Rel<AmAlbum>
   }
   /** 보관함 아티스트(r.xxx)를 include=catalog 로 부르면 카탈로그 아티스트가 붙어요 */
   relationships?: { catalog?: Rel<AmArtist> }

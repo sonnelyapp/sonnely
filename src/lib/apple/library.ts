@@ -98,21 +98,32 @@ export function wasRemovedFromLibraryId(libraryId: string) {
 /** 앨범·플레이리스트를 가리키는 아이디. 카탈로그 화면은 catalogId, 보관함 화면은 libraryId 가 있어요 */
 export type CollectionRef = { kind: "albums" | "playlists"; catalogId?: string; libraryId?: string }
 
+/** 보관함 앨범의 곡을 전부 받아요 (한 페이지 100곡이라 여러 번 받아요) */
+async function fetchAlbumLibraryTracks(music: MusicKitInstance, libraryAlbumId: string): Promise<AmSong[]> {
+  const items: AmSong[] = []
+  const path = `/v1/me/library/albums/${encodeURIComponent(libraryAlbumId)}/tracks`
+  for (let offset = 0; offset < 10_000; offset += 100) {
+    const page = await fetchMeJson<AmList<AmSong>>(music, path, { limit: 100, offset })
+    items.push(...page.data)
+    if (!page.next || page.data.length < 100) break
+  }
+  return items
+}
+
 /**
  * 앨범·플레이리스트를 내 보관함에서 지워요 (amp 프록시, music.apple.com 과 같은 길).
  * - 플레이리스트는 DELETE 한 번이면 돼요.
  * - 앨범은 DELETE 가 204 를 줘도 안 지워져요 (2026-12-10 확인). 그래서 앨범 안의 보관함 곡을 하나씩 지워요.
- *   곡이 다 빠지면 앨범도 보관함에서 사라져요.
+ *   곡이 다 빠지면 앨범도 보관함에서 사라져요. (예전엔 첫 100곡만 지워서 큰 앨범이 다시 살아났어요)
  */
 export async function removeCollectionFromLibrary(music: MusicKitInstance, ref: CollectionRef) {
   const libraryId = ref.libraryId ?? (ref.catalogId ? await libraryIdOf(music, ref.kind, ref.catalogId) : null)
   if (!libraryId) throw new Error("보관함에서 찾지 못했어요")
-  const id = encodeURIComponent(libraryId)
   if (ref.kind === "playlists") {
-    await deleteMe(music, `/v1/me/library/playlists/${id}`)
+    await deleteMe(music, `/v1/me/library/playlists/${encodeURIComponent(libraryId)}`)
   } else {
-    const { data } = await fetchMeJson<AmList<AmSong>>(music, `/v1/me/library/albums/${id}/tracks`, { limit: 100 })
-    for (const song of data) {
+    const tracks = await fetchAlbumLibraryTracks(music, libraryId)
+    for (const song of tracks) {
       await deleteMe(music, `/v1/me/library/songs/${encodeURIComponent(song.id)}`)
       // 보관함 노래 목록에서도 바로 빠지게 (곡 아이디는 카탈로그 아이디가 있으면 그걸 써요)
       justRemoved.add(`songs:${song.attributes?.playParams?.catalogId ?? song.id}`)

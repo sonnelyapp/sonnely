@@ -6,6 +6,7 @@ import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { usePlayer } from "@/components/player/player-provider"
 import { SettingsSheet } from "@/components/settings/settings-ui"
 import { Button } from "@/components/ui/button"
+import { MeApiError } from "@/lib/apple/me-client"
 import type { MusicKitInstance } from "@/lib/apple/musickit-client"
 
 /** 곡·앨범·플레이리스트를 보관함에서 지울지 한 번 더 물어봐요. 뜨자마자 열려요 */
@@ -50,7 +51,11 @@ export function RemoveFromLibraryDialog({
       console.error(error)
       // 앨범은 곡을 하나씩 지우다 멈췄을 수 있어서, 보관함 목록을 새로 받아 둬요
       libraryChanged()
-      notify("보관함에서 삭제하지 못했어요. 잠시 후 다시 해 주세요.")
+      const message =
+        error instanceof MeApiError && (error.status === 401 || error.status === 403)
+          ? "Apple Music 연결을 다시 한 뒤 삭제해 주세요."
+          : "보관함에서 삭제하지 못했어요. 잠시 후 다시 해 주세요."
+      notify(message)
       setRemoving(false)
     }
   }

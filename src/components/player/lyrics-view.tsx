@@ -99,74 +99,91 @@ function useLyricsClock(
   const activeRef = useRef(active)
   const introNearRef = useRef(introNear)
   const wordsRef = useRef<TimedWord[]>([])
-  roughRef.current = roughPosition
-  delayRef.current = delay
-  linesRef.current = lines
-  songLengthRef.current = songLength
-  startAtRef.current = startAt
-  activeRef.current = active
-  introNearRef.current = introNear
+
+  // render 중 ref 갱신은 react-hooks/refs에 걸려서 layout에서 맞춰요
+  useLayoutEffect(() => {
+    roughRef.current = roughPosition
+    delayRef.current = delay
+    linesRef.current = lines
+    songLengthRef.current = songLength
+    startAtRef.current = startAt
+    activeRef.current = active
+    introNearRef.current = introNear
+  }, [roughPosition, delay, lines, songLength, startAt, active, introNear])
 
   // 줄이 바뀌면 단어 시간표를 맞추고, 그리기 전에 한 번 채워 깜빡임을 줄여요
   useLayoutEffect(() => {
+    if (!synced) return
     wordsRef.current = active >= 0 ? timeWords(lines, active, songLength) : []
     const t = mediaTime(roughRef.current) - delayRef.current
     paintWordFill(boxRef.current, active, wordsRef.current, t)
     paintInterludeDots(boxRef.current, t)
-  }, [active, lines, songLength, boxRef])
+  }, [synced, active, lines, songLength, boxRef])
 
-  useEffect(() => {
-    if (!synced) {
-      setActive(-1)
-      setIntroNear(false)
-      return
-    }
+  const tickRefs = useRef({
+    boxRef,
+    setActive,
+    setIntroNear,
+  })
+  useLayoutEffect(() => {
+    tickRefs.current = { boxRef, setActive, setIntroNear }
+  }, [boxRef])
 
-    const tick = () => {
+  const runTick = useRef(() => {})
+  useLayoutEffect(() => {
+    runTick.current = () => {
       const t = mediaTime(roughRef.current) - delayRef.current
       const next = activeLineIndex(linesRef.current, t)
       const start = startAtRef.current
       const near = next < 0 && start !== null && start - t <= INTRO_DOTS_SEC
+      const { boxRef: box, setActive: setA, setIntroNear: setNear } = tickRefs.current
 
-      paintWordFill(boxRef.current, activeRef.current, wordsRef.current, t)
-      paintInterludeDots(boxRef.current, t)
+      paintWordFill(box.current, activeRef.current, wordsRef.current, t)
+      paintInterludeDots(box.current, t)
 
       if (next !== activeRef.current) {
         activeRef.current = next
-        setActive(next)
+        setA(next)
       }
       if (near !== introNearRef.current) {
         introNearRef.current = near
-        setIntroNear(near)
+        setNear(near)
       }
     }
+  })
 
-    tick()
-    if (!playing) return
+  // 재생 중: 매 프레임 DOM만. roughPosition이 초 단위로 바뀌어도 루프를 다시 안 켜요
+  useEffect(() => {
+    if (!synced || !playing) return
     let frame = 0
+    let alive = true
     const loop = () => {
-      tick()
+      if (!alive) return
+      runTick.current()
       frame = requestAnimationFrame(loop)
     }
     frame = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(frame)
-    // lines·startAt이 바뀌면(다음 곡) 시계를 다시 맞춰요
-  }, [synced, playing, boxRef, lines, startAt])
+    return () => {
+      alive = false
+      cancelAnimationFrame(frame)
+    }
+  }, [synced, playing, lines, startAt])
 
-  // 일시정지 중 시크하면 MusicKit 정수 초가 바뀌어요. 그때 한 번 맞춰요
+  // 일시정지·시크: MusicKit 정수 초가 바뀔 때 한 프레임 뒤에 맞춰요
   useEffect(() => {
     if (!synced || playing) return
-    const t = mediaTime(roughPosition) - delay
-    const next = activeLineIndex(lines, t)
-    const near = next < 0 && startAt !== null && startAt - t <= INTRO_DOTS_SEC
-    wordsRef.current = next >= 0 ? timeWords(lines, next, songLength) : []
-    paintWordFill(boxRef.current, next, wordsRef.current, t)
-    paintInterludeDots(boxRef.current, t)
-    setActive(next)
-    setIntroNear(near)
-  }, [synced, playing, roughPosition, delay, lines, songLength, startAt, boxRef])
+    let alive = true
+    const frame = requestAnimationFrame(() => {
+      if (alive) runTick.current()
+    })
+    return () => {
+      alive = false
+      cancelAnimationFrame(frame)
+    }
+  }, [synced, playing, roughPosition, delay, lines, startAt])
 
-  return { active, introNear }
+  // 싱크 없는 가사는 줄 강조를 쓰지 않아요 (state는 다음 싱크 곡에서 덮어써요)
+  return { active: synced ? active : -1, introNear: synced ? introNear : false }
 }
 
 /** expo-out. 줄이 올라갈 때 끝에서 부드럽게 멈추는 느낌 */

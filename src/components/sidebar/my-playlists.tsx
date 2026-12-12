@@ -3,39 +3,21 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
-import { loadMePages, useAppleProgressiveLoader } from "@/components/apple/use-apple-api"
+import { useAppleProgressiveLoader } from "@/components/apple/use-apple-api"
 import { CoverArt } from "@/components/cover-art"
-import { toCollections } from "@/lib/apple/convert"
+import { loadLibraryPlaylists } from "@/components/library/load-library-playlists"
 import { wasRemovedFromLibraryId } from "@/lib/apple/library"
 import { LIBRARY_PLAYLISTS_KEY } from "@/lib/apple/me-cache"
-import type { AmPlaylist } from "@/lib/apple/types"
 import type { Collection } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 import { SideHeading } from "./side-nav"
 
-function appendById(prev: Collection[], next: Collection[]): Collection[] {
-  if (next.length === 0) return prev
-  const seen = new Set(prev.map((item) => item.id))
-  const extra = next.filter((item) => !seen.has(item.id))
-  return extra.length === 0 ? prev : [...prev, ...extra]
-}
-
 /** 왼쪽 메뉴 아래: 내 Apple Music 플레이리스트 */
 export function MyPlaylists() {
   const pathname = usePathname()
   // 보관함 플레이리스트 탭과 같은 키·로더라 한 번 받으면 서로 바로 보여요
-  const state = useAppleProgressiveLoader<Collection[]>(LIBRARY_PLAYLISTS_KEY, (music, push) =>
-    loadMePages<AmPlaylist, Collection[]>(music, push, {
-      path: "/v1/me/library/playlists",
-      firstPageSize: 25,
-      pageSize: 100,
-      maxItems: 500,
-      map: (items) => toCollections(items, "내 플레이리스트"),
-      merge: appendById,
-      empty: [],
-    })
-  )
+  const state = useAppleProgressiveLoader<Collection[]>(LIBRARY_PLAYLISTS_KEY, loadLibraryPlaylists)
 
   // 연결 전에는 아래쪽 계정 칸의 "Apple Music 연결" 버튼이 안내를 맡아요
   if (state.status === "signed-out") return null

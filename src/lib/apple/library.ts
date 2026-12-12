@@ -105,16 +105,31 @@ export function wasRemovedFromLibraryId(libraryId: string) {
 /** 앨범·플레이리스트를 가리키는 아이디. 카탈로그 화면은 catalogId, 보관함 화면은 libraryId 가 있어요 */
 export type CollectionRef = { kind: "albums" | "playlists"; catalogId?: string; libraryId?: string }
 
-/** 보관함 앨범의 곡을 전부 받아요 (한 페이지 100곡이라 여러 번 받아요) */
-async function fetchAlbumLibraryTracks(music: MusicKitInstance, libraryAlbumId: string): Promise<AmSong[]> {
+/** 보관함 곡 목록을 100곡씩 이어서 받아요. 빈 플레이리스트의 첫 404만 빈 목록으로 봐요 */
+async function fetchLibraryTrackPages(
+  music: MusicKitInstance,
+  path: string,
+  emptyOnNotFound = false
+): Promise<AmSong[]> {
   const items: AmSong[] = []
-  const path = `/v1/me/library/albums/${encodeURIComponent(libraryAlbumId)}/tracks`
   for (let offset = 0; offset < 10_000; offset += 100) {
-    const page = await fetchMeJson<AmList<AmSong>>(music, path, { limit: 100, offset })
+    let page: AmList<AmSong>
+    try {
+      page = await fetchMeJson<AmList<AmSong>>(music, path, { limit: 100, offset })
+    } catch (error) {
+      // 빈 플레이리스트는 공식 MusicKit·amp 모두 404. MeApiError만 보면 공식 쪽을 놓쳐요
+      if (emptyOnNotFound && offset === 0 && isAppleNotFoundError(error)) return []
+      throw error
+    }
     items.push(...page.data)
     if (!page.next || page.data.length < 100) break
   }
   return items
+}
+
+/** 보관함 앨범의 곡을 전부 받아요 (한 페이지 100곡이라 여러 번 받아요) */
+async function fetchAlbumLibraryTracks(music: MusicKitInstance, libraryAlbumId: string): Promise<AmSong[]> {
+  return fetchLibraryTrackPages(music, `/v1/me/library/albums/${encodeURIComponent(libraryAlbumId)}/tracks`)
 }
 
 /**
@@ -199,24 +214,11 @@ export class PlaylistChangedError extends Error {
 
 /** 플레이리스트 곡 목록 전체를 원래 종류(곡·뮤직비디오)까지 그대로 받아요. 곡이 없으면 Apple 이 404를 줘요 */
 async function fetchPlaylistItems(music: MusicKitInstance, playlistId: string): Promise<AmSong[]> {
-  const items: AmSong[] = []
-  for (let offset = 0; offset < 10_000; offset += 100) {
-    let page: AmList<AmSong>
-    try {
-      page = await fetchMeJson<AmList<AmSong>>(
-        music,
-        `/v1/me/library/playlists/${encodeURIComponent(playlistId)}/tracks`,
-        { limit: 100, offset }
-      )
-    } catch (error) {
-      // 빈 플레이리스트는 공식 MusicKit·amp 모두 404. MeApiError만 보면 공식 쪽을 놓쳐요
-      if (offset === 0 && isAppleNotFoundError(error)) return []
-      throw error
-    }
-    items.push(...page.data)
-    if (!page.next || page.data.length < 100) break
-  }
-  return items
+  return fetchLibraryTrackPages(
+    music,
+    `/v1/me/library/playlists/${encodeURIComponent(playlistId)}/tracks`,
+    true
+  )
 }
 
 /**

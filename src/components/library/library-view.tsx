@@ -5,15 +5,15 @@ import { useSearchParams } from "next/navigation"
 import { type ReactNode, useEffect, useState } from "react"
 
 import { ConnectPrompt } from "@/components/apple/connect-prompt"
-import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import {
   type ApiState,
   fetchMeResource,
   loadMePages,
   useAppleProgressiveLoader,
 } from "@/components/apple/use-apple-api"
-import { buttonVariants } from "@/components/ui/button"
 import { ArtistCard, CollectionCard } from "@/components/collection/collection-card"
+import { LibraryAuthExpired, LibraryLoadError } from "@/components/library/library-load-error"
+import { loadLibraryPlaylists } from "@/components/library/load-library-playlists"
 import {
   collectionSortKeys,
   type SortTab,
@@ -23,6 +23,7 @@ import {
 } from "@/components/library/library-sort"
 import { PlayAllButton } from "@/components/track/play-all-button"
 import { TrackRow } from "@/components/track/track-row"
+import { appendById } from "@/lib/append-by-id"
 import { artistToSummary, songsToTracks, toCollections } from "@/lib/apple/convert"
 import { wasRemovedFromLibrary, wasRemovedFromLibraryId } from "@/lib/apple/library"
 import {
@@ -61,13 +62,6 @@ const TRACK_RENDER_CHUNK = 80
 
 function toTab(value: string | null): Tab {
   return TABS.some((t) => t.id === value) ? (value as Tab) : "recent"
-}
-
-function appendById<T extends { id: string }>(prev: T[], next: T[]): T[] {
-  if (next.length === 0) return prev
-  const seen = new Set(prev.map((item) => item.id))
-  const extra = next.filter((item) => !seen.has(item.id))
-  return extra.length === 0 ? prev : [...prev, ...extra]
 }
 
 export function LibraryView() {
@@ -146,17 +140,7 @@ function LibrarySongs() {
 }
 
 function LibraryPlaylists() {
-  const state = useAppleProgressiveLoader<Collection[]>(LIBRARY_PLAYLISTS_KEY, (music, push) =>
-    loadMePages<AmPlaylist, Collection[]>(music, push, {
-      path: "/v1/me/library/playlists",
-      firstPageSize: FIRST_PAGE,
-      pageSize: PAGE_SIZE,
-      maxItems: MAX_ITEMS,
-      map: (items) => toCollections(items, "내 플레이리스트"),
-      merge: appendById,
-      empty: [],
-    })
-  )
+  const state = useAppleProgressiveLoader<Collection[]>(LIBRARY_PLAYLISTS_KEY, loadLibraryPlaylists)
   return <GridState state={state} empty={emptyText("playlists")} sortTab="playlists" />
 }
 
@@ -314,37 +298,9 @@ function CollectionGrid({ items }: { items: Collection[] }) {
 
 function Pending({ state, rows = false }: { state: ApiState<unknown>; rows?: boolean }) {
   if (state.status === "signed-out") return <ConnectPrompt />
-  if (state.status === "auth-expired") {
-    return (
-      <ConnectPrompt
-        title="Apple Music 연결이 끊겼어요"
-        description="다시 연결하면 보관함을 불러올 수 있어요."
-      />
-    )
-  }
-  if (state.status === "error") return <LibraryLoadError retry={state.retry} />
+  if (state.status === "auth-expired") return <LibraryAuthExpired />
+  if (state.status === "error") return <LibraryLoadError retry={state.retry} framed />
   return rows ? <LibrarySkeleton /> : <GridSkeleton />
-}
-
-function LibraryLoadError({ retry }: { retry: () => void }) {
-  const { reconnect } = useAppleMusic()
-  return (
-    <Empty>
-      <p>보관함을 불러오지 못했어요. 연결이 깨졌거나 Apple Music이 잠시 응답하지 않을 수 있어요.</p>
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-        <button type="button" onClick={retry} className={buttonVariants({ size: "sm", className: "rounded-full" })}>
-          다시 시도
-        </button>
-        <button
-          type="button"
-          onClick={() => void reconnect()}
-          className={buttonVariants({ size: "sm", variant: "outline", className: "rounded-full" })}
-        >
-          다시 연결
-        </button>
-      </div>
-    </Empty>
-  )
 }
 
 function Empty({ children }: { children: React.ReactNode }) {

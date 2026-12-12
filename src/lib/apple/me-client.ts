@@ -66,15 +66,25 @@ export async function resolveMusicUserToken(music: MusicKitInstance): Promise<st
   throw new MeApiError(401, "Apple Music에 연결돼 있지 않아요")
 }
 
-/** 우리 amp 프록시로 보관함 항목 하나를 지워요 (/v1/me/library/songs/i.xxx 처럼) */
-export async function deleteMe(music: MusicKitInstance, path: string): Promise<void> {
-  const normalized = path.replace(/^\/?v1\/me\/?/, "")
+function meProxyPath(path: string) {
+  return path.replace(/^\/?v1\/me\/?/, "")
+}
+
+/** 사용자 토큰을 잠깐 실어 우리 amp 프록시로 보내요. 저장·로그하지 않아요 */
+async function fetchMeProxy(music: MusicKitInstance, path: string, init: RequestInit = {}): Promise<Response> {
   const userToken = await resolveMusicUserToken(music)
-  const res = await fetch(`/api/apple-music/me/${normalized}`, {
-    method: "DELETE",
-    headers: { "Music-User-Token": userToken },
+  const headers = new Headers(init.headers)
+  headers.set("Music-User-Token", userToken)
+  return fetch(`/api/apple-music/me/${meProxyPath(path)}`, {
+    ...init,
+    headers,
     cache: "no-store",
   })
+}
+
+/** 우리 amp 프록시로 보관함 항목 하나를 지워요 (/v1/me/library/songs/i.xxx 처럼) */
+export async function deleteMe(music: MusicKitInstance, path: string): Promise<void> {
+  const res = await fetchMeProxy(music, path, { method: "DELETE" })
   // 이미 없는 것(404)도 지운 걸로 쳐요
   if (!res.ok && res.status !== 404) throw new MeApiError(res.status)
 }
@@ -86,13 +96,10 @@ export async function writeMe(
   path: string,
   body: unknown
 ): Promise<void> {
-  const normalized = path.replace(/^\/?v1\/me\/?/, "")
-  const userToken = await resolveMusicUserToken(music)
-  const res = await fetch(`/api/apple-music/me/${normalized}`, {
+  const res = await fetchMeProxy(music, path, {
     method,
-    headers: { "Music-User-Token": userToken, "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-    cache: "no-store",
   })
   if (!res.ok) throw new MeApiError(res.status)
 }
@@ -118,19 +125,13 @@ export async function fetchMeJson<T>(
     // 공식 /v1/me 가 500 나는 경우가 있어 amp 로 한 번 더 시도해요
   }
 
-  const normalized = apiPath.replace(/^\/?v1\/me\/?/, "")
   const qs = new URLSearchParams()
   if (query) {
     for (const [key, value] of Object.entries(query)) {
       qs.set(key, String(value))
     }
   }
-  const url = `/api/apple-music/me/${normalized}${qs.size ? `?${qs}` : ""}`
-  const userToken = await resolveMusicUserToken(music)
-  const res = await fetch(url, {
-    headers: { "Music-User-Token": userToken },
-    cache: "no-store",
-  })
+  const res = await fetchMeProxy(music, `${meProxyPath(apiPath)}${qs.size ? `?${qs}` : ""}`)
   if (!res.ok) {
     let detail = String(res.status)
     try {

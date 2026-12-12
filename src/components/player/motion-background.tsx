@@ -20,8 +20,6 @@ export function MotionBackground({
   coverUrl?: string | null
   playing: boolean
   trackKey: string
-  /** 예전 몰입 오버레이용. 지금은 안 쓰지만 호출부 호환용으로 남겨 둬요 */
-  overlay?: boolean
   className?: string
 }) {
   const rootRef = useRef<HTMLDivElement>(null)

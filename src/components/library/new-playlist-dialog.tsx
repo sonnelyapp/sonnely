@@ -7,6 +7,7 @@ import { usePlayer } from "@/components/player/player-provider"
 import { SettingsSheet } from "@/components/settings/settings-ui"
 import { Button } from "@/components/ui/button"
 import { createPlaylist } from "@/lib/apple/library"
+import { PLAYLIST_NAME_MAX } from "@/lib/apple/playlist-limits"
 import type { Track } from "@/lib/types"
 
 /** 이름을 적고 만들면 tracks 를 담은 새 플레이리스트가 내 보관함에 생겨요. 뜨자마자 열려요 */
@@ -47,7 +48,7 @@ export function NewPlaylistDialog({ tracks, onClose }: { tracks: Track[]; onClos
           onChange={(e) => setName(e.target.value)}
           placeholder="플레이리스트 이름"
           aria-label="플레이리스트 이름"
-          maxLength={100}
+          maxLength={PLAYLIST_NAME_MAX}
           autoFocus
           className="h-11 w-full rounded-lg bg-muted px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />

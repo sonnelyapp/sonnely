@@ -57,7 +57,8 @@ export function prefetchLibraryWarm(music: MusicKitInstance, version: number) {
       version,
       "/v1/me/recent/played/tracks",
       songsToTracks,
-      { types: "songs,library-songs" },
+      // 보관함 최근 들은 곡과 같은 모양으로 받아요. catalog가 있어야 앨범·재생 아이디가 맞아요
+      { types: "songs,library-songs", include: "catalog" },
       30
     )
     void warmFirstPage<AmAlbum | AmPlaylist | AmStation, Collection[]>(

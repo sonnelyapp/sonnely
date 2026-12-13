@@ -19,6 +19,8 @@ const WAVES: [number, number, number][] = [
 ]
 /** 물결을 다 더했을 때 가장 큰 값. 이걸로 나눠 ±1 안으로 맞춰요 */
 const WAVE_MAX = WAVES.reduce((sum, [k]) => sum + 1 / k, 0)
+/** 커버 반지름 대비 캔버스 반 폭. 흰 띠가 바깥으로 가장 많이 부풀어도 들어가요 */
+const BOX = 1.42
 /** 고리 안쪽 가장자리를 몇 점으로 그릴지 */
 const STEPS = 180
 
@@ -60,7 +62,7 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
     if (!stage || !ring || !canvas || !ctx) return
 
     // 캔버스는 고리 크기만큼만 써요. 화면 전체 캔버스는 매 프레임 그리기엔 너무 무거워요
-    let outer = 0
+    let inner = 0
     const fit = () => {
       // 흰 고리는 가장자리가 부드러워서 고해상도가 필요 없어요. 1배로 그려 픽셀 수를 줄여요
       const dpr = 1
@@ -70,10 +72,11 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
       const basis = window.matchMedia("(min-width: 768px)").matches
         ? Math.min(height, width * 0.62)
         : Math.min(width, height)
-      outer = basis * 0.35
-      ring.style.width = `${outer * 2}px`
-      canvas.width = Math.round(outer * 2 * dpr)
-      canvas.height = Math.round(outer * 2 * dpr)
+      inner = basis * 0.27
+      const size = inner * 2 * BOX
+      ring.style.width = `${size}px`
+      canvas.width = Math.round(size * dpr)
+      canvas.height = Math.round(size * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
     fit()
@@ -112,41 +115,40 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
       energy += (target - energy) * 0.18
       if (!still) phase += dt * (1.4 + energy * 1.6)
 
-      const c = outer
+      const c = inner * BOX
       // 물결 위치는 시간에 따라 흐르고, 세기에 따라 크게 굽이쳐요
-      const amp = outer * (0.07 + energy * 0.13)
-      // 박자에 맞춰 흰 띠가 안쪽으로 살짝 밀려 들어와요
-      const base = outer * (0.78 - energy * 0.04)
+      const amp = inner * (0.07 + energy * 0.14)
+      // 박자에 맞춰 흰 띠가 바깥으로 살짝 부풀어요
+      const base = inner * (1.13 + energy * 0.05)
 
-      const inner = new Path2D()
+      const edge = new Path2D()
       for (let i = 0; i <= STEPS; i++) {
         const a = (i / STEPS) * Math.PI * 2
         let w = 0
         for (const [k, speed, offset] of WAVES) w += Math.sin(k * a + phase * speed * k + offset) / k
-        // ±1로 맞춰서 고리 바깥으로 넘치지 않게 해요
+        // ±1로 맞춰서 흰 띠가 커버를 덮거나 캔버스 밖으로 나가지 않게 해요
         const r = base + (w / WAVE_MAX) * amp
         const x = c + Math.cos(a) * r
         const y = c + Math.sin(a) * r
-        if (i === 0) inner.moveTo(x, y)
-        else inner.lineTo(x, y)
+        if (i === 0) edge.moveTo(x, y)
+        else edge.lineTo(x, y)
       }
-      inner.closePath()
-      const body = new Path2D()
-      body.arc(c, c, outer, 0, Math.PI * 2)
-      body.addPath(inner)
+      edge.closePath()
+      const body = new Path2D(edge)
+      body.arc(c, c, inner, 0, Math.PI * 2)
 
       ctx.clearRect(0, 0, c * 2, c * 2)
       ctx.fillStyle = "rgb(250 250 252)"
       ctx.fill(body, "evenodd")
-      // 안쪽 가장자리를 몇 번 겹쳐 그어 부드럽게 번지게 해요 (흐림 효과보다 훨씬 가벼워요)
+      // 바깥 가장자리를 몇 번 겹쳐 그어 부드럽게 번지게 해요 (흐림 효과보다 훨씬 가벼워요)
       ctx.strokeStyle = "rgb(255 255 255)"
       for (const [lw, alpha] of [
-        [0.06, 0.2],
-        [0.02, 0.45],
+        [0.08, 0.16],
+        [0.03, 0.4],
       ] as const) {
         ctx.globalAlpha = alpha
-        ctx.lineWidth = outer * lw
-        ctx.stroke(inner)
+        ctx.lineWidth = inner * lw
+        ctx.stroke(edge)
       }
       ctx.globalAlpha = 1
 
@@ -179,15 +181,16 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
         <div ref={ringRef} className="absolute top-1/2 left-1/2 aspect-square w-0 -translate-1/2 will-change-transform">
           <div
             ref={glowRef}
-            className="absolute inset-0 rounded-full shadow-[0_0_70px_18px_rgb(255_255_255/0.55)] will-change-[opacity]"
+            className="absolute top-1/2 left-1/2 size-[80%] -translate-1/2 rounded-full shadow-[0_0_80px_22px_rgb(255_255_255/0.5)] will-change-[opacity]"
             aria-hidden
           />
+          {/* 커버는 흰 띠 안쪽 원에 맞춰요 (흰 띠 아래로 살짝 들어가게 조금 크게) */}
           <CoverArt
             hue={track.coverHue}
             src={track.coverUrl}
-            className="absolute inset-[1%] size-[98%] rounded-full"
+            className="absolute top-1/2 left-1/2 size-[71%] -translate-1/2 rounded-full"
           />
-          {/* 고리는 커버 위에 그려요 */}
+          {/* 흰 띠는 커버 바깥에 그려요 */}
           <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 size-full" aria-hidden />
         </div>
       </div>

@@ -4,15 +4,17 @@ import { useEffect, useRef } from "react"
 
 import { CoverArt } from "@/components/cover-art"
 import { Controls, TrackInfo } from "../now-playing-parts"
+import { estimateTempo } from "@/lib/audio/tempo"
 import { readPlaybackSpectrum } from "../playback-energy"
+import { usePlayer } from "../player-provider"
 import type { ModeProps } from "./types"
 
 /** 안쪽 가장자리를 출렁이게 하는 물결들: [몇 번 굽이치나, 빠르기, 처음 위치] */
 const WAVES: [number, number, number][] = [
-  [2, 0.00041, 0.3],
-  [3, -0.00057, 1.9],
-  [4, 0.00073, 4.1],
-  [5, -0.00029, 2.7],
+  [2, 0.16, 0.3],
+  [3, -0.22, 1.9],
+  [4, 0.27, 4.1],
+  [5, -0.11, 2.7],
 ]
 /** 고리 안쪽 가장자리를 몇 점으로 그릴지 */
 const STEPS = 180
@@ -22,7 +24,27 @@ const STEPS = 180
  * 고리 안쪽 가장자리가 연기처럼 출렁이고, 음악이 세지면 더 크게 일렁여요.
  */
 export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
+  const { readPlaybackTime } = usePlayer()
   const stageRef = useRef<HTMLDivElement>(null)
+  const readTimeRef = useRef(readPlaybackTime)
+  const bpmRef = useRef<number | null>(null)
+  useEffect(() => {
+    readTimeRef.current = readPlaybackTime
+  }, [readPlaybackTime])
+
+  // 곡 빠르기는 미리듣기 파일로 한 번 재요 (재생 소리를 못 읽을 때 박자를 맞추려고)
+  useEffect(() => {
+    bpmRef.current = null
+    const url = track.previewUrl
+    if (!url) return
+    let alive = true
+    void estimateTempo(url).then((bpm) => {
+      if (alive) bpmRef.current = bpm
+    })
+    return () => {
+      alive = false
+    }
+  }, [track.previewUrl])
   const ringRef = useRef<HTMLDivElement>(null)
   const glowRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -56,6 +78,9 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
     const spectrum = new Float32Array(16)
     let energy = 0.3
     let frame = 0
+    // 물결 위치. 시간에 곱하지 않고 조금씩 더해 가야 세기가 바뀌어도 튀지 않아요
+    let phase = 0
+    let last = performance.now()
 
     const readEnergy = (now: number) => {
       if (!playing || still) return 0.2
@@ -65,26 +90,33 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
         for (let i = 0; i < spectrum.length; i++) sum += spectrum[i]! * (i < 5 ? 1.6 : 0.7)
         return Math.min(1, (sum / spectrum.length) * 1.3)
       }
-      // 소리를 못 읽을 때: 박자마다 부풀고 사이사이 출렁이는 가짜 세기
-      const kick = Math.exp(-(now % 480) / 150)
-      const swell = 0.5 + 0.5 * Math.sin(now / 1900)
-      return 0.2 + 0.5 * kick + 0.25 * swell
+      const bpm = bpmRef.current
+      if (bpm) {
+        // 곡 빠르기에 맞춰 박자마다 부드럽게 부풀었다 가라앉아요
+        const beat = (readTimeRef.current() * bpm) / 60
+        const bump = (0.5 + 0.5 * Math.cos(2 * Math.PI * (beat % 1))) ** 2
+        return 0.2 + 0.65 * bump
+      }
+      // 빠르기를 아직 모를 때: 천천히 숨 쉬듯
+      return 0.4 + 0.25 * Math.sin(now / 1100)
     }
 
     const draw = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
       const target = readEnergy(now)
-      energy += (target - energy) * (target > energy ? 0.3 : 0.07)
+      energy += (target - energy) * 0.18
+      if (!still) phase += dt * (0.6 + energy * 0.5)
 
       const c = outer
       // 물결 위치는 시간에 따라 흐르고, 세기에 따라 크게 굽이쳐요
-      const amp = outer * (0.05 + energy * 0.12)
-      const clock = still ? 0 : now * (0.8 + energy * 0.9)
+      const amp = outer * (0.05 + energy * 0.1)
 
       const inner = new Path2D()
       for (let i = 0; i <= STEPS; i++) {
         const a = (i / STEPS) * Math.PI * 2
         let w = 0
-        for (const [k, speed, phase] of WAVES) w += Math.sin(k * a + clock * speed * k + phase) / k
+        for (const [k, speed, offset] of WAVES) w += Math.sin(k * a + phase * speed * k + offset) / k
         // 물결 합은 대략 ±2.08 → ±1로 맞춰서 고리 바깥으로 넘치지 않게 해요
         const r = outer * 0.82 + (w / 2.08) * amp
         const x = c + Math.cos(a) * r

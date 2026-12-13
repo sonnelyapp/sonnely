@@ -22,9 +22,6 @@ import { usePlayer } from "./player-provider"
 /** 손으로 스크롤하면 잠깐 동안은 자동 스크롤을 멈춰요 */
 const MANUAL_SCROLL_PAUSE_MS = 3000
 
-/** MusicKit이 소리를 내는 오디오 요소 (MusicKit 내부 이름이라 바뀌면 대신 정수 초를 써요) */
-const MEDIA_ELEMENT_ID = "apple-music-player"
-
 /** 줄이 바뀔 때 스크롤·페이드가 같이 느껴지게 */
 const LINE_SCROLL_MS = 780
 
@@ -33,13 +30,6 @@ const INTRO_DOTS_SEC = 2.2
 
 /** 0~1 사이로 */
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
-
-/** 오디오 요소의 재생 위치 (초, 소수점까지). MusicKit 값과 크게 다르면(곡이 막 바뀜) 버려요 */
-function mediaTime(fallback: number): number {
-  const el = document.getElementById(MEDIA_ELEMENT_ID)
-  const t = el instanceof HTMLMediaElement && Number.isFinite(el.currentTime) ? el.currentTime : null
-  return t !== null && Math.abs(t - fallback) < 2 ? t : fallback
-}
 
 /** 단어 하나를 얼마나 불렀는지 → 글자 색이 차오른 정도 (부드러운 경계까지 포함해 -12% ~ 112%) */
 function fillOf(word: TimedWord, t: number): string {
@@ -83,6 +73,7 @@ function useLyricsClock(
   boxRef: RefObject<HTMLDivElement | null>,
   lines: Lyrics["lines"],
   synced: boolean,
+  readTime: () => number,
   roughPosition: number,
   playing: boolean,
   delay: number,
@@ -91,7 +82,7 @@ function useLyricsClock(
 ): { active: number; introNear: boolean } {
   const [active, setActive] = useState(-1)
   const [introNear, setIntroNear] = useState(false)
-  const roughRef = useRef(roughPosition)
+  const readTimeRef = useRef(readTime)
   const delayRef = useRef(delay)
   const linesRef = useRef(lines)
   const songLengthRef = useRef(songLength)
@@ -102,20 +93,20 @@ function useLyricsClock(
 
   // render 중 ref 갱신은 react-hooks/refs에 걸려서 layout에서 맞춰요
   useLayoutEffect(() => {
-    roughRef.current = roughPosition
+    readTimeRef.current = readTime
     delayRef.current = delay
     linesRef.current = lines
     songLengthRef.current = songLength
     startAtRef.current = startAt
     activeRef.current = active
     introNearRef.current = introNear
-  }, [roughPosition, delay, lines, songLength, startAt, active, introNear])
+  }, [readTime, delay, lines, songLength, startAt, active, introNear])
 
   // 줄이 바뀌면 단어 시간표를 맞추고, 그리기 전에 한 번 채워 깜빡임을 줄여요
   useLayoutEffect(() => {
     if (!synced) return
     wordsRef.current = active >= 0 ? timeWords(lines, active, songLength) : []
-    const t = mediaTime(roughRef.current) - delayRef.current
+    const t = readTimeRef.current() - delayRef.current
     paintWordFill(boxRef.current, active, wordsRef.current, t)
     paintInterludeDots(boxRef.current, t)
   }, [synced, active, lines, songLength, boxRef])
@@ -132,7 +123,7 @@ function useLyricsClock(
   const runTick = useRef(() => {})
   useLayoutEffect(() => {
     runTick.current = () => {
-      const t = mediaTime(roughRef.current) - delayRef.current
+      const t = readTimeRef.current() - delayRef.current
       const next = activeLineIndex(linesRef.current, t)
       const start = startAtRef.current
       const near = next < 0 && start !== null && start - t <= INTRO_DOTS_SEC
@@ -363,7 +354,7 @@ export function LyricsView({
   variant: "panel" | "side" | "focus"
   className?: string
 }) {
-  const { current, isPlaying, position: roughPosition, duration, seek } = usePlayer()
+  const { current, isPlaying, position: roughPosition, readPlaybackTime, duration, seek } = usePlayer()
   const delay = useLyricsDelay()
   const boxRef = useRef<HTMLDivElement>(null)
   const manualUntil = useRef(0)
@@ -377,6 +368,7 @@ export function LyricsView({
     boxRef,
     lines,
     synced,
+    readPlaybackTime,
     roughPosition,
     isPlaying,
     delay,

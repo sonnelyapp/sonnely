@@ -32,6 +32,8 @@ export type Track = {
   previewUrl?: string
   /** 보관함에 담은 날짜 (보관함 목록 정렬용, Apple이 줄 때만) */
   dateAdded?: string
+  /** 공유용 Apple Music 주소 (API가 줄 때만) */
+  appleMusicUrl?: string
 }
 
 export type PlayableTrack = Track & { playParams: AmPlayParams }
@@ -54,6 +56,8 @@ export type Collection = {
   explicit?: boolean
   /** 보관함에 담은 날짜 (보관함 목록 정렬용) */
   dateAdded?: string
+  /** 공유용 Apple Music 주소 (API가 줄 때만) */
+  appleMusicUrl?: string
 }
 
 export type ArtistSummary = {

@@ -279,6 +279,8 @@ export const ko: Dictionary = {
     addedToPlaylist: (name) => `'${name}'에 담았어요.`,
     goToAlbum: "앨범으로 이동",
     goToArtist: "아티스트로 이동",
+    copyLink: "Apple Music 링크 복사",
+    linkCopied: "링크를 복사했어요.",
     playAll: "전체 재생",
     resume: "이어 듣기",
     rowLabel: (artist, title, action) => `${artist} - ${title} ${action}`,

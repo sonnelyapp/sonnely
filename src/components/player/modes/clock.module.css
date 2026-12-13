@@ -1,0 +1,30 @@
+/* 시계: 번인 방지로 시계 묶음이 몇 분마다 몇 px씩 옮겨요 */
+
+.face {
+  font-variant-numeric: tabular-nums;
+  color: rgb(255 255 255 / 0.9);
+  text-shadow: 0 0 1.6rem color-mix(in oklab, var(--clock-glow, white) var(--clock-glow-mix, 40%), transparent);
+  transition: text-shadow 1.2s ease;
+}
+
+/* 콜론은 깜빡이지 않고 흰색으로 고정 */
+.colon {
+  display: inline-block;
+  color: white;
+}
+
+.shift {
+  transition: transform 8s ease-in-out;
+}
+
+.still .shift {
+  transform: none !important;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shift {
+    transform: none !important;
+    transition: none;
+  }
+}

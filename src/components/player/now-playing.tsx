@@ -20,6 +20,7 @@ import {
   ShelfLayout,
   VinylLayout,
 } from "./now-playing-layouts"
+import { ClockLayout } from "./modes/clock"
 
 /** 재생 바에서 곡을 누르면 열리는 전체 화면. 왼쪽 위 메뉴에서 모드와 가사 싱크를 바꿔요 */
 export function NowPlaying({ onClose }: { onClose: () => void }) {
@@ -48,6 +49,7 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
   }, [onClose])
 
   if (!current) return null
+  const modeProps = { track: current, lyrics, playing: isPlaying, onNavigate: onClose }
 
   return (
     <div
@@ -100,6 +102,7 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
         {mode === "vinyl" && <VinylLayout track={current} playing={isPlaying} onNavigate={onClose} />}
         {mode === "lyrics" && <LyricsLayout track={current} lyrics={lyrics} onNavigate={onClose} />}
         {mode === "shelf" && <ShelfLayout track={current} onNavigate={onClose} />}
+        {mode === "clock" && <ClockLayout {...modeProps} />}
       </div>
     </div>
   )

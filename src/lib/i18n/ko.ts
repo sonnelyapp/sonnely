@@ -179,6 +179,7 @@ export const ko: Dictionary = {
       vinyl: { label: "바이닐", description: "LP판이 돌아가요" },
       shelf: { label: "진열대", description: "커버를 넘기면 그 곡이 나와요" },
       lyrics: { label: "가사", description: "가사가 화면을 채워요" },
+      clock: { label: "시계", description: "켜 두기 좋은 큰 시계" },
     },
     shelfRole: "진열대",
     nowSong: "지금 곡",

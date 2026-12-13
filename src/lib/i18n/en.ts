@@ -186,6 +186,7 @@ export const en = {
       vinyl: { label: "Vinyl", description: "The record spins" },
       shelf: { label: "Shelf", description: "Swipe artwork to play that song" },
       lyrics: { label: "Lyrics", description: "Lyrics fill the screen" },
+      clock: { label: "Clock", description: "A big clock to leave on" },
     },
     shelfRole: "Shelf",
     nowSong: "Now Playing",

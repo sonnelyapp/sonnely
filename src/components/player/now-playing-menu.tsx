@@ -6,6 +6,7 @@ import {
   Check,
   ChevronDown,
   Clapperboard,
+  Clock,
   Disc3,
   GalleryHorizontalEnd,
   LayoutPanelLeft,
@@ -29,6 +30,7 @@ const MODE_ICONS: Record<NowPlayingMode, typeof Disc3> = {
   vinyl: Disc3,
   shelf: GalleryHorizontalEnd,
   lyrics: MicVocal,
+  clock: Clock,
 }
 
 /** 재생 화면의 Esc 닫기가 메뉴 안에서 누른 Esc는 건너뛰게 붙이는 표시 */

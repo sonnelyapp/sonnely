@@ -9,6 +9,7 @@ export const NOW_PLAYING_MODES = [
   { id: "vinyl" },
   { id: "shelf" },
   { id: "lyrics" },
+  { id: "clock" },
 ] as const
 
 export type NowPlayingMode = (typeof NOW_PLAYING_MODES)[number]["id"]

@@ -35,11 +35,12 @@ export function PlayerBar() {
 
   // Tauri WebView: fixed + backdrop-blur 막대가 첫 재생에 안 그려질 때가 있어요.
   // 창 모드↔전체 화면으로 리사이즈하면 돌아오는 것과 같이, 나타날 때 리플로우로 깨워요.
+  const currentId = current?.id
   useLayoutEffect(() => {
     const el = barRef.current
-    if (!current || !el) return
+    if (!currentId || !el) return
     void el.offsetHeight
-  }, [current?.id])
+  }, [currentId])
 
   if (!current) return <PlayerNotice />
 

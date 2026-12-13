@@ -13,6 +13,7 @@ import {
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { songToTrack, stationAsTrack } from "@/lib/apple/convert"
 import { keepPlaybackConnectionsWarm } from "@/lib/apple/keep-warm"
+import { createPlaybackClock } from "@/lib/apple/playback-clock"
 import { prepareTrack, takePrepared } from "@/lib/apple/prepare"
 import { isAppleAuthError } from "@/lib/apple/music-request"
 import { findSimilarTracks } from "@/lib/apple/similar-tracks"
@@ -53,6 +54,11 @@ type PlayerContextValue = {
   /** 곡을 눌렀는데 아직 소리가 안 나는 중 (Apple에서 곡을 받는 중). 처음 트는 곡은 몇 초 걸려요 */
   loading: boolean
   position: number
+  /**
+   * 지금 재생 위치 (초, 소수점까지). position 은 MusicKit 정수 초라 가사처럼 매 프레임 읽는 곳에서 써요.
+   * 부를 때마다 새로 재서 state 를 바꾸지 않아요 (lib/apple/playback-clock.ts)
+   */
+  readPlaybackTime: () => number
   /** 지금 곡 길이 (초). 미리듣기는 30초예요 */
   duration: number
   volume: number
@@ -90,6 +96,9 @@ type PlayerContextValue = {
   seek: (sec: number) => void
   setVolume: (volume: number) => void
 }
+
+/** MusicKit이 소리를 내는 오디오 요소 (MusicKit 내부 이름) */
+const MEDIA_ELEMENT_ID = "apple-music-player"
 
 const PlayerContext = createContext<PlayerContextValue | null>(null)
 
@@ -465,6 +474,18 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     [music, length, live]
   )
 
+  // 가사 시계: MusicKit 정수 초와 <audio> 시각을 같은 순간에 읽어 곡 안의 소수점 위치를 구해요
+  const clockRef = useRef(createPlaybackClock())
+  const readPlaybackTime = useCallback(() => {
+    if (!music) return 0
+    const el = document.getElementById(MEDIA_ELEMENT_ID)
+    return clockRef.current({
+      key: music.nowPlayingItem?.id ?? null,
+      mediaTime: el instanceof HTMLMediaElement ? el.currentTime : null,
+      roughTime: music.currentPlaybackTime,
+    })
+  }, [music])
+
   const setVolume = useCallback(
     (v: number) => {
       const clamped = Math.min(Math.max(v, 0), 1)
@@ -612,6 +633,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       isPlaying,
       loading,
       position,
+      readPlaybackTime,
       duration: length,
       volume,
       shuffle: modes.shuffle,
@@ -644,6 +666,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       isPlaying,
       loading,
       position,
+      readPlaybackTime,
       length,
       volume,
       modes,

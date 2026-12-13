@@ -48,9 +48,9 @@ jobs:
       run:
         working-directory: desktop
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -101,7 +101,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: 설치 파일 만들기
         run: |
@@ -122,7 +122,7 @@ jobs:
     needs: [build, linux]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           path: out
           merge-multiple: true
@@ -145,7 +145,7 @@ jobs:
           cat out/latest.json
 
       - name: sonnely-releases 에 올리기
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           repository: siregon72/sonnely-releases
           token: ${{ secrets.RELEASES_TOKEN }}

@@ -64,8 +64,8 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
     // 캔버스는 고리 크기만큼만 써요. 화면 전체 캔버스는 매 프레임 그리기엔 너무 무거워요
     let inner = 0
     const fit = () => {
-      // 흰 고리는 가장자리가 부드러워서 고해상도가 필요 없어요. 1배로 그려 픽셀 수를 줄여요
-      const dpr = 1
+      // 고화질 화면에서도 가장자리가 계단처럼 보이지 않게 화면 배율대로 그려요 (2배까지)
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
       const width = stage.clientWidth
       const height = stage.clientHeight
       // 넓은 화면은 정보가 왼쪽 아래로 빠져서 원이 높이를 거의 다 써요
@@ -127,7 +127,7 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
         let w = 0
         for (const [k, speed, offset] of WAVES) w += Math.sin(k * a + phase * speed * k + offset) / k
         // ±1로 맞춰서 흰 띠가 커버를 덮거나 캔버스 밖으로 나가지 않게 해요
-        const r = base + (w / WAVE_MAX) * amp
+        const r = Math.max(inner * 1.02, base + (w / WAVE_MAX) * amp)
         const x = c + Math.cos(a) * r
         const y = c + Math.sin(a) * r
         if (i === 0) edge.moveTo(x, y)
@@ -140,17 +140,7 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
       ctx.clearRect(0, 0, c * 2, c * 2)
       ctx.fillStyle = "rgb(250 250 252)"
       ctx.fill(body, "evenodd")
-      // 바깥 가장자리를 몇 번 겹쳐 그어 부드럽게 번지게 해요 (흐림 효과보다 훨씬 가벼워요)
-      ctx.strokeStyle = "rgb(255 255 255)"
-      for (const [lw, alpha] of [
-        [0.08, 0.16],
-        [0.03, 0.4],
-      ] as const) {
-        ctx.globalAlpha = alpha
-        ctx.lineWidth = inner * lw
-        ctx.stroke(edge)
-      }
-      ctx.globalAlpha = 1
+      ctx.strokeStyle = "rgb(250 250 252)"
       // 흰 띠 안쪽 원을 한 번 더 그어 커버 가장자리와 이음새 없이 붙여요
       ctx.lineWidth = Math.max(2, inner * 0.012)
       ctx.beginPath()
@@ -186,7 +176,7 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
         <div ref={ringRef} className="absolute top-1/2 left-1/2 aspect-square w-0 -translate-1/2 will-change-transform">
           <div
             ref={glowRef}
-            className="absolute top-1/2 left-1/2 size-[80%] -translate-1/2 rounded-full shadow-[0_0_80px_22px_rgb(255_255_255/0.5)] will-change-[opacity]"
+            className="absolute top-1/2 left-1/2 size-[72%] -translate-1/2 rounded-full shadow-[0_0_90px_rgb(255_255_255/0.45)] will-change-[opacity]"
             aria-hidden
           />
           {/* 커버 가장자리가 흰 띠 안쪽 원과 딱 맞게, 흰 띠 아래로 살짝 더 들어가게 해요 (틈이 안 보이게) */}

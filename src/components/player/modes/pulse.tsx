@@ -119,7 +119,7 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
       // 물결 위치는 시간에 따라 흐르고, 세기에 따라 크게 굽이쳐요
       const amp = inner * (0.07 + energy * 0.14)
       // 박자에 맞춰 흰 띠가 바깥으로 살짝 부풀어요
-      const base = inner * (1.13 + energy * 0.05)
+      const base = inner * (1.09 + energy * 0.05)
 
       const edge = new Path2D()
       for (let i = 0; i <= STEPS; i++) {
@@ -151,6 +151,11 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
         ctx.stroke(edge)
       }
       ctx.globalAlpha = 1
+      // 흰 띠 안쪽 원을 한 번 더 그어 커버 가장자리와 이음새 없이 붙여요
+      ctx.lineWidth = Math.max(2, inner * 0.012)
+      ctx.beginPath()
+      ctx.arc(c, c, inner, 0, Math.PI * 2)
+      ctx.stroke()
 
       // 바깥 빛은 고정된 그림자라 투명도만 바꿔요 (다시 그리지 않아요)
       const glow = glowRef.current
@@ -184,11 +189,11 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
             className="absolute top-1/2 left-1/2 size-[80%] -translate-1/2 rounded-full shadow-[0_0_80px_22px_rgb(255_255_255/0.5)] will-change-[opacity]"
             aria-hidden
           />
-          {/* 커버는 흰 띠 안쪽 원에 맞춰요 (흰 띠 아래로 살짝 들어가게 조금 크게) */}
+          {/* 커버 가장자리가 흰 띠 안쪽 원과 딱 맞게, 흰 띠 아래로 살짝 더 들어가게 해요 (틈이 안 보이게) */}
           <CoverArt
             hue={track.coverHue}
             src={track.coverUrl}
-            className="absolute top-1/2 left-1/2 size-[71%] -translate-1/2 rounded-full"
+            className="absolute top-1/2 left-1/2 size-[72.5%] -translate-1/2 rounded-full"
           />
           {/* 흰 띠는 커버 바깥에 그려요 */}
           <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 size-full" aria-hidden />

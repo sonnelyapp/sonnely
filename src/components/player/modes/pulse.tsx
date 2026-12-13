@@ -18,6 +18,8 @@ const WAVES: [number, number, number][] = [
 ]
 /** 물결을 다 더했을 때 가장 큰 값. 이걸로 나눠 ±1 안으로 맞춰요 */
 const WAVE_MAX = WAVES.reduce((sum, [k]) => sum + 1 / k, 0)
+/** 고리 기본 반지름 대비 캔버스 반 폭. 가장 크게 일렁여도 들어가요 */
+const BOX = 1.4
 /** 고리 안쪽 가장자리를 몇 점으로 그릴지 */
 const STEPS = 180
 
@@ -48,7 +50,6 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
     }
   }, [track.previewUrl])
   const ringRef = useRef<HTMLDivElement>(null)
-  const glowRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -69,10 +70,11 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
       const basis = window.matchMedia("(min-width: 768px)").matches
         ? Math.min(height, width * 0.62)
         : Math.min(width, height)
-      outer = basis * 0.35
-      ring.style.width = `${outer * 2}px`
-      canvas.width = Math.round(outer * 2 * dpr)
-      canvas.height = Math.round(outer * 2 * dpr)
+      // outer = 고리 가운데 선의 기본 반지름. 캔버스는 고리가 가장 크게 일렁여도 들어가게 넉넉히
+      outer = basis * 0.3
+      ring.style.width = `${outer * 2 * BOX}px`
+      canvas.width = Math.round(outer * 2 * BOX * dpr)
+      canvas.height = Math.round(outer * 2 * BOX * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
     fit()
@@ -109,40 +111,44 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
       last = now
       const target = readEnergy(now)
       energy += (target - energy) * 0.18
-      if (!still) phase += dt * (1.4 + energy * 1.6)
+      if (!still) phase += dt * (1.8 + energy * 2.2)
 
-      const c = outer
-      // 물결 위치는 시간에 따라 흐르고, 세기에 따라 크게 굽이쳐요
-      const amp = outer * (0.07 + energy * 0.13)
-      // 박자에 맞춰 흰 띠가 안쪽으로 살짝 밀려 들어와요
-      const base = outer * (0.78 - energy * 0.04)
+      const c = outer * BOX
+      // 얇은 고리 전체가 물결치듯 굽이쳐요. 세기가 세면 더 크게
+      const amp = outer * (0.08 + energy * 0.16)
+      // 고리 두께도 박자에 맞춰 살짝 두꺼워져요
+      const half = outer * (0.054 + energy * 0.027)
 
-      const inner = new Path2D()
+      const outerEdge = new Path2D()
+      const innerEdge = new Path2D()
       for (let i = 0; i <= STEPS; i++) {
         const a = (i / STEPS) * Math.PI * 2
         let w = 0
         for (const [k, speed, offset] of WAVES) w += Math.sin(k * a + phase * speed * k + offset) / k
-        // ±1로 맞춰서 고리 바깥으로 넘치지 않게 해요
-        const r = base + (w / WAVE_MAX) * amp
-        const x = c + Math.cos(a) * r
-        const y = c + Math.sin(a) * r
-        if (i === 0) inner.moveTo(x, y)
-        else inner.lineTo(x, y)
+        const r = outer + (w / WAVE_MAX) * amp
+        // 두께는 바깥·안쪽이 따로 조금씩 달라서 붓으로 그은 듯해요
+        const t = half * (1 + 0.35 * Math.sin(3 * a - phase * 0.9))
+        const cos = Math.cos(a)
+        const sin = Math.sin(a)
+        if (i === 0) {
+          outerEdge.moveTo(c + cos * (r + t), c + sin * (r + t))
+          innerEdge.moveTo(c + cos * (r - t), c + sin * (r - t))
+        } else {
+          outerEdge.lineTo(c + cos * (r + t), c + sin * (r + t))
+          innerEdge.lineTo(c + cos * (r - t), c + sin * (r - t))
+        }
       }
-      inner.closePath()
-      const body = new Path2D()
-      body.arc(c, c, outer, 0, Math.PI * 2)
-      body.addPath(inner)
+      outerEdge.closePath()
+      innerEdge.closePath()
+      const body = new Path2D(outerEdge)
+      body.addPath(innerEdge)
 
       ctx.clearRect(0, 0, c * 2, c * 2)
       ctx.fillStyle = "rgb(250 250 252)"
       ctx.fill(body, "evenodd")
 
-      // 바깥 빛은 고정된 그림자라 투명도만 바꿔요 (다시 그리지 않아요)
-      const glow = glowRef.current
-      if (glow) glow.style.opacity = String(0.45 + energy * 0.55)
       // 박자에 맞춰 고리와 커버가 통째로 살짝 커졌다 작아져요 (GPU가 처리해서 가벼워요)
-      ring.style.scale = String(0.97 + energy * 0.06)
+      ring.style.scale = String(0.95 + energy * 0.1)
 
       if (playing && !still) frame = requestAnimationFrame(draw)
     }
@@ -165,13 +171,13 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
     <div className="relative flex min-h-0 flex-1 flex-col md:block">
       <div ref={stageRef} className="relative min-h-0 w-full flex-1 md:absolute md:inset-0">
         <div ref={ringRef} className="absolute top-1/2 left-1/2 aspect-square w-0 -translate-1/2 will-change-transform">
-          <div
-            ref={glowRef}
-            className="absolute inset-0 rounded-full shadow-[0_0_70px_18px_rgb(255_255_255/0.55)] will-change-[opacity]"
+          {/* 고리 안은 비워 둬서 뒤 배경이 비쳐요 */}
+          <canvas
+            ref={canvasRef}
+            // 빛 번짐은 GPU 필터로 고리 모양 그대로 둘러요 (둥근 그림자 판을 따로 두면 원 경계가 비쳐 보여요)
+            className="pointer-events-none absolute inset-0 size-full drop-shadow-[0_0_14px_rgb(255_255_255/0.7)]"
             aria-hidden
           />
-          {/* 고리 안은 비워 둬서 뒤 배경이 비쳐요 */}
-          <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 size-full" aria-hidden />
         </div>
       </div>
       {/* 넓은 화면은 제목·컨트롤을 왼쪽 아래에 작게 둬서 원이 가운데를 크게 차지해요 */}

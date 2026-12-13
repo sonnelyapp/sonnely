@@ -17,6 +17,7 @@ import {
   removeCollectionFromLibrary,
   wasRemovedFromLibraryId,
 } from "@/lib/apple/library"
+import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
 
 export type LibraryTarget = CollectionRef & {
@@ -25,10 +26,6 @@ export type LibraryTarget = CollectionRef & {
   /** 내가 만든 플레이리스트 (지우면 되돌릴 수 없어요) */
   ownPlaylist?: boolean
 }
-
-const NOTE_ALBUM = "앨범에 담긴 곡도 보관함에서 같이 지워요. 같은 Apple ID를 쓰는 다른 기기에서도 사라져요."
-const NOTE_OWN_PLAYLIST =
-  "직접 만든 플레이리스트라 지우면 되돌릴 수 없어요. 같은 Apple ID를 쓰는 다른 기기에서도 사라져요."
 
 /**
  * 앨범·플레이리스트 머리의 보관함 버튼. 연결했을 때만 보여요.
@@ -52,6 +49,7 @@ export function LibraryActions({
 }) {
   const { music, authorized, libraryVersion, libraryChanged } = useAppleMusic()
   const { notify } = usePlayer()
+  const t = useT()
   const router = useRouter()
   const { kind, catalogId, libraryId } = target
   // 어떤 항목·보관함 상태에 대한 답인지 같이 들고 있어서, 바뀌면 다시 물어보는 동안 "확인 중"이 돼요
@@ -92,16 +90,16 @@ export function LibraryActions({
       await addToLibrary(music, kind, catalogId)
       setAdded(item)
       libraryChanged()
-      notify(kind === "albums" ? "앨범을 보관함에 추가했어요." : "플레이리스트를 보관함에 추가했어요.")
+      notify(kind === "albums" ? t.library.addedAlbum : t.library.addedPlaylist)
     } catch (error) {
       console.error(error)
-      notify("Apple Music에 반영하지 못했어요. 잠시 후 다시 해 주세요.")
+      notify(t.notices.updateFailed)
     } finally {
       setSaving(false)
     }
   }
 
-  const note = kind === "albums" ? NOTE_ALBUM : target.ownPlaylist ? NOTE_OWN_PLAYLIST : undefined
+  const note = kind === "albums" ? t.library.noteAlbum : target.ownPlaylist ? t.library.noteOwnPlaylist : undefined
   const canRemove = inLibrary === true && target.canDelete !== false
   // 이름은 내가 만든 보관함 플레이리스트만 바꿀 수 있어요
   const canEdit = kind === "playlists" && !!libraryId && !!target.ownPlaylist && inLibrary === true
@@ -122,12 +120,12 @@ export function LibraryActions({
           {inLibrary ? (
             <>
               <Check />
-              보관함에 있음
+              {t.library.inLibrary}
             </>
           ) : (
             <>
               <Plus />
-              {saving ? "추가하는 중…" : "보관함에 추가"}
+              {saving ? t.library.adding : t.library.addToLibrary}
             </>
           )}
         </button>
@@ -143,7 +141,7 @@ export function LibraryActions({
           }}
         >
           <Menu.Trigger
-            aria-label={`${kind === "albums" ? "앨범" : "플레이리스트"} 더 보기`}
+            aria-label={t.library.more(kind === "albums" ? t.collection.album : t.collection.playlist)}
             className="grid size-10 place-items-center rounded-full bg-muted text-foreground outline-none transition-colors hover:bg-muted-foreground/20 focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4"
           >
             <Ellipsis />
@@ -159,7 +157,7 @@ export function LibraryActions({
                     }}
                   >
                     <Pencil />
-                    이름·설명 바꾸기
+                    {t.library.editPlaylist}
                   </Menu.Item>
                 )}
                 {canRemove && (
@@ -170,7 +168,7 @@ export function LibraryActions({
                     }}
                   >
                     <Trash2 />
-                    보관함에서 삭제
+                    {t.library.removeFromLibrary}
                   </Menu.Item>
                 )}
               </Menu.Popup>

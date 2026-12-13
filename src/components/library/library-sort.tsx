@@ -4,6 +4,8 @@ import { useMemo } from "react"
 import { Menu } from "@base-ui/react/menu"
 import { ArrowDownUp, Check } from "lucide-react"
 
+import { INTL_LOCALE } from "@/lib/i18n/locale-script"
+import { useLocale, useT } from "@/lib/i18n/locale"
 import { storedSetting } from "@/lib/stored-setting"
 import type { Collection, Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -12,11 +14,11 @@ import { cn } from "@/lib/utils"
 export type SortTab = "songs" | "albums" | "playlists"
 type LibrarySort = "added-desc" | "added-asc" | "title" | "artist"
 
-const LABELS: Record<LibrarySort, string> = {
-  "added-desc": "최근 추가순",
-  "added-asc": "오래된 순",
-  title: "제목순",
-  artist: "아티스트순",
+const SORT_LABEL: Record<LibrarySort, "addedDesc" | "addedAsc" | "title" | "artist"> = {
+  "added-desc": "addedDesc",
+  "added-asc": "addedAsc",
+  title: "title",
+  artist: "artist",
 }
 
 /** 탭마다 고를 수 있는 순서. 플레이리스트는 아티스트가 없어요 */
@@ -36,7 +38,6 @@ const SETTINGS = Object.fromEntries(
   ])
 ) as Record<SortTab, ReturnType<typeof storedSetting<LibrarySort>>>
 
-const collator = new Intl.Collator("ko", { numeric: true, sensitivity: "base" })
 
 type SortKeys = { title: string; artist: string; dateAdded?: string }
 
@@ -52,7 +53,7 @@ function addedTime(keys: SortKeys): number {
   return Number.isNaN(time) ? -Infinity : time
 }
 
-function sortItems<T>(items: T[], sort: LibrarySort, keysOf: (item: T) => SortKeys): T[] {
+function sortItems<T>(items: T[], sort: LibrarySort, keysOf: (item: T) => SortKeys, collator: Intl.Collator): T[] {
   const keyed = items.map((item) => ({ item, keys: keysOf(item) }))
   const byTitle = (a: SortKeys, b: SortKeys) => collator.compare(a.title, b.title)
   keyed.sort(({ keys: a }, { keys: b }) => {
@@ -82,10 +83,15 @@ function sortItems<T>(items: T[], sort: LibrarySort, keysOf: (item: T) => SortKe
  */
 export function useLibrarySort<T>(tab: SortTab, items: T[], keysOf: (item: T) => SortKeys) {
   const chosen = SETTINGS[tab].useValue()
+  const locale = useLocale()
   const dated = useMemo(() => items.some((item) => keysOf(item).dateAdded), [items, keysOf])
   const options = OPTIONS[tab].filter((o) => dated || !o.startsWith("added"))
   const sort = options.includes(chosen) ? chosen : "title"
-  const sorted = useMemo(() => sortItems(items, sort, keysOf), [items, sort, keysOf])
+  const collator = useMemo(
+    () => new Intl.Collator(INTL_LOCALE[locale], { numeric: true, sensitivity: "base" }),
+    [locale]
+  )
+  const sorted = useMemo(() => sortItems(items, sort, keysOf, collator), [items, sort, keysOf, collator])
   return { sorted, sort, options, setSort: SETTINGS[tab].set }
 }
 
@@ -112,17 +118,19 @@ export function SortMenu({
   onChange: (next: LibrarySort) => void
   className?: string
 }) {
+  const labels = useT().library.sort
+  const label = (option: LibrarySort) => labels[SORT_LABEL[option]]
   return (
     <Menu.Root>
       <Menu.Trigger
-        aria-label={`정렬: ${LABELS[value]}`}
+        aria-label={labels.button(label(value))}
         className={cn(
           "inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:bg-muted data-[popup-open]:text-foreground",
           className
         )}
       >
         <ArrowDownUp className="size-4" aria-hidden />
-        {LABELS[value]}
+        {label(value)}
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="end" sideOffset={4} collisionPadding={8} className="z-50">
@@ -130,7 +138,7 @@ export function SortMenu({
             <Menu.RadioGroup value={value} onValueChange={(next: LibrarySort) => onChange(next)}>
               {options.map((option) => (
                 <Menu.RadioItem key={option} value={option} className={itemClass} closeOnClick>
-                  {LABELS[option]}
+                  {label(option)}
                   <Menu.RadioItemIndicator className="ml-auto">
                     <Check className="size-4" strokeWidth={2.6} aria-hidden />
                   </Menu.RadioItemIndicator>

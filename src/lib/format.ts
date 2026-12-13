@@ -10,9 +10,8 @@ export function formatDuration(totalSec: number): string {
 
 /**
  * 앨범·플레이리스트 전체 길이: "1시간 12분", "38분" / "1 hour, 12 minutes", "38 minutes".
- * locale 기본값 ko 는 아직 말을 넘기지 않는 화면(앨범·플레이리스트·재생 화면)용이에요. 그 화면을 옮기면 없애요.
  */
-export function formatTotalDuration(seconds: number, locale: Locale = "ko"): string {
+export function formatTotalDuration(seconds: number, locale: Locale): string {
   const min = Math.round(seconds / 60)
   const h = Math.floor(min / 60)
   const m = min % 60
@@ -26,8 +25,8 @@ export function formatTotalDuration(seconds: number, locale: Locale = "ko"): str
   return `${min}분`
 }
 
-/** "2024-03-15" → "2024년 3월 15일" / "March 15, 2024". 연도만 오면 연도만 (locale 기본값은 위와 같아요) */
-export function formatReleaseDate(date: string, locale: Locale = "ko"): string {
+/** "2024-03-15" → "2024년 3월 15일" / "March 15, 2024". 연도만 오면 연도만 */
+export function formatReleaseDate(date: string, locale: Locale): string {
   const [y, m, d] = date.split("-").map(Number)
   if (locale === "en") {
     if (!m) return String(y)

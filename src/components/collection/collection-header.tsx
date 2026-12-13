@@ -1,9 +1,12 @@
+"use client"
+
 import Link from "next/link"
 
 import { CoverArt } from "@/components/cover-art"
 import { LibraryActions, type LibraryTarget } from "@/components/library/library-actions"
 import { PlayAllButton } from "@/components/track/play-all-button"
 import { ExplicitBadge } from "@/components/track/track-row"
+import { useT } from "@/lib/i18n/locale"
 import type { Track } from "@/lib/types"
 
 export function CollectionHeader({
@@ -70,8 +73,9 @@ export function CollectionHeader({
 }
 
 export function CollectionSkeleton() {
+  const t = useT().collection
   return (
-    <div className="flex flex-col gap-8" aria-busy="true" aria-label="불러오는 중">
+    <div className="flex flex-col gap-8" aria-busy="true" aria-label={t.loading}>
       <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:gap-8">
         <div className="mx-auto aspect-square w-full max-w-64 animate-pulse rounded-2xl bg-muted sm:mx-0 sm:w-56" />
         <div className="flex flex-1 flex-col gap-3">

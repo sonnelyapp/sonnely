@@ -1,8 +1,11 @@
+"use client"
+
 import Link from "next/link"
 
 import { HistoryButtons } from "@/components/history-buttons"
 import { Logo } from "@/components/logo"
 import { UserMenu } from "@/components/user-menu"
+import { useT } from "@/lib/i18n/locale"
 
 /**
  * 위쪽 막대.
@@ -10,11 +13,12 @@ import { UserMenu } from "@/components/user-menu"
  * - 컴퓨터: 뒤로·앞으로만 (검색·메뉴·연결은 왼쪽 메뉴에 있어요)
  */
 export function SiteHeader() {
+  const t = useT().nav
   return (
     <header data-drag className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-xl md:border-b-0">
       {/* 컴퓨터 앱에서는 오른쪽 위 창 버튼(최소화·닫기) 자리를 비워요 */}
       <div className="flex h-16 items-center gap-4 px-4 desktop-caption-inset md:px-8">
-        <Link href="/" aria-label="Sonnely 홈" className="md:hidden">
+        <Link href="/" aria-label={t.sonnelyHome} className="md:hidden">
           <Logo />
         </Link>
         <HistoryButtons className="hidden md:flex" />

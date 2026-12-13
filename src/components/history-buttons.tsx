@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
+import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
 
 /** 브라우저 Navigation API (Chrome·Edge·컴퓨터 앱). 없는 브라우저는 버튼을 늘 켜 둬요 */
@@ -19,6 +20,7 @@ const buttonClass =
 /** 컴퓨터 화면 위쪽: 뒤로·앞으로 (컴퓨터 앱에는 브라우저 버튼이 없어서 꼭 필요해요) */
 export function HistoryButtons({ className }: { className?: string }) {
   const router = useRouter()
+  const t = useT().chrome
   const [can, setCan] = useState({ back: true, forward: true })
 
   useEffect(() => {
@@ -35,15 +37,15 @@ export function HistoryButtons({ className }: { className?: string }) {
 
   return (
     <div className={cn("flex items-center gap-2", className)}>
-      <button type="button" onClick={() => router.back()} disabled={!can.back} aria-label="뒤로" title="뒤로" className={buttonClass}>
+      <button type="button" onClick={() => router.back()} disabled={!can.back} aria-label={t.back} title={t.back} className={buttonClass}>
         <ChevronLeft className="size-[18px]" />
       </button>
       <button
         type="button"
         onClick={() => router.forward()}
         disabled={!can.forward}
-        aria-label="앞으로"
-        title="앞으로"
+        aria-label={t.forward}
+        title={t.forward}
         className={buttonClass}
       >
         <ChevronRight className="size-[18px]" />

@@ -8,6 +8,7 @@ import { Clock, Search } from "lucide-react"
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { usePlayer } from "@/components/player/player-provider"
 import { fetchSuggestions, type Suggestions, type TopResult } from "@/lib/apple/search-suggestions"
+import { useT } from "@/lib/i18n/locale"
 import { addRecentSearch, clearRecentSearches, useRecentSearches } from "@/lib/recent-searches"
 import { SEARCH_MAX_LENGTH } from "@/lib/search"
 import { cn } from "@/lib/utils"
@@ -29,7 +30,7 @@ export function SearchBox({
   className,
   inputClassName,
   panelClassName,
-  placeholder = "곡, 앨범, 아티스트 검색",
+  placeholder,
 }: {
   defaultValue?: string
   placeholder?: string
@@ -41,8 +42,10 @@ export function SearchBox({
 }) {
   const { music } = useAppleMusic()
   const { play } = usePlayer()
+  const t = useT().search
   const router = useRouter()
   const recents = useRecentSearches()
+  const fieldPlaceholder = placeholder ?? t.placeholder
   const inputRef = useRef<HTMLInputElement>(null)
   const listId = useId()
 
@@ -167,8 +170,8 @@ export function SearchBox({
         onKeyDown={onKeyDown}
         autoFocus={autoFocus}
         maxLength={SEARCH_MAX_LENGTH}
-        placeholder={placeholder}
-        aria-label="곡, 앨범, 아티스트 검색"
+        placeholder={fieldPlaceholder}
+        aria-label={t.placeholder}
         autoComplete="off"
         role="combobox"
         aria-autocomplete="list"
@@ -191,17 +194,17 @@ export function SearchBox({
         >
           {!typed && (
             <div className="flex items-center justify-between px-2 pt-1 pb-1.5">
-              <span className="text-xs font-semibold text-muted-foreground">최근 검색</span>
+              <span className="text-xs font-semibold text-muted-foreground">{t.recent}</span>
               <button
                 type="button"
                 onClick={() => clearRecentSearches()}
                 className="text-xs text-muted-foreground hover:text-foreground"
               >
-                지우기
+                {t.clear}
               </button>
             </div>
           )}
-          <ul id={listId} role="listbox" aria-label={typed ? "추천 검색어" : "최근 검색"}>
+          <ul id={listId} role="listbox" aria-label={typed ? t.suggestions : t.recent}>
             {options.map((option, index) => (
               <li
                 key={option.id}
@@ -238,6 +241,15 @@ export function SearchBox({
 }
 
 function TopResultRow({ item }: { item: TopResult }) {
+  const t = useT().search
+  const subtitle =
+    item.resultKind === "artist"
+      ? t.artist
+      : item.resultKind === "album"
+        ? t.albumBy(item.by ?? "")
+        : item.resultKind === "playlist"
+          ? t.playlistBy(item.by)
+          : t.songBy(item.by ?? "")
   return (
     <>
       {item.image ? (
@@ -252,7 +264,7 @@ function TopResultRow({ item }: { item: TopResult }) {
       )}
       <span className="flex min-w-0 flex-col">
         <span className="truncate font-medium">{item.title}</span>
-        <span className="truncate text-xs text-muted-foreground">{item.subtitle}</span>
+        <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
       </span>
     </>
   )

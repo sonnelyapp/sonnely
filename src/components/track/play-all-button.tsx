@@ -3,6 +3,7 @@
 import { LoaderCircle, Pause, Play } from "lucide-react"
 
 import { usePlayer } from "@/components/player/player-provider"
+import { useT } from "@/lib/i18n/locale"
 import { isPlayable, type Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -15,7 +16,8 @@ export function PlayAllButton({
   className?: string
 }) {
   const { current, isPlaying, loading, play, toggle } = usePlayer()
-  const playingThis = current !== null && tracks.some((t) => t.id === current.id)
+  const t = useT()
+  const playingThis = current !== null && tracks.some((track) => track.id === current.id)
   const first = tracks.find(isPlayable)
 
   return (
@@ -31,17 +33,17 @@ export function PlayAllButton({
       {playingThis && loading ? (
         <>
           <LoaderCircle className="size-4 animate-spin" />
-          불러오는 중
+          {t.player.loading}
         </>
       ) : playingThis && isPlaying ? (
         <>
           <Pause className="size-4 fill-current" />
-          일시정지
+          {t.player.pause}
         </>
       ) : (
         <>
           <Play className="size-4 fill-current" />
-          {playingThis ? "이어 듣기" : "전체 재생"}
+          {playingThis ? t.track.resume : t.track.playAll}
         </>
       )}
     </button>

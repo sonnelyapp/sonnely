@@ -33,10 +33,9 @@ import {
   setLoved,
 } from "@/lib/apple/library"
 import { albumHref, artistHref } from "@/lib/format"
+import { useT } from "@/lib/i18n/locale"
 import { isPlayable, type Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
-
-const FAILED = "Apple Music에 반영하지 못했어요. 잠시 후 다시 해 주세요."
 
 export const menuPopupClass = cn(
   "min-w-56 rounded-xl bg-popover p-1 text-popover-foreground shadow-xl ring-1 ring-foreground/10 outline-none",
@@ -69,6 +68,7 @@ export function TrackMenu({
 }) {
   const { status, music, authorized, connect, libraryChanged } = useAppleMusic()
   const { notify, playNext, playLater } = usePlayer()
+  const t = useT()
   const [inLibrary, setInLibrary] = useState<boolean | null>(null)
   const [loved, setLovedState] = useState<boolean | null>(null)
   const [playlists, setPlaylists] = useState<Playlist[] | null>(null)
@@ -97,14 +97,14 @@ export function TrackMenu({
       notify(done)
     } catch (error) {
       console.error(error)
-      notify(FAILED)
+      notify(t.notices.updateFailed)
     }
   }
 
   const toggleLove = () => {
     if (!music || loved === null) return
     const next = !loved
-    void run(() => setLoved(music, track, next), next ? "좋아요를 눌렀어요." : "좋아요를 취소했어요.", false)
+    void run(() => setLoved(music, track, next), next ? t.track.loved : t.track.unloved, false)
   }
 
   return (
@@ -119,7 +119,7 @@ export function TrackMenu({
         }}
       >
         <Menu.Trigger
-          aria-label={`${track.title} 더 보기`}
+          aria-label={t.track.more(track.title)}
           className={cn(
             "grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:bg-muted data-[popup-open]:text-foreground [&_svg]:size-4",
             className
@@ -132,15 +132,16 @@ export function TrackMenu({
             <Menu.Popup className={menuPopupClass}>
               <Menu.Item className={menuItemClass} disabled={!isPlayable(track)} onClick={() => playNext(track)}>
                 <ListStart />
-                다음에 재생
+                {t.track.playNext}
               </Menu.Item>
               <Menu.Item className={menuItemClass} disabled={!isPlayable(track)} onClick={() => playLater(track)}>
                 <ListEnd />
-                나중에 재생
+                {t.track.playLater}
               </Menu.Item>
               {onRemoveFromPlaylist && (
                 <Menu.Item className={menuItemClass} onClick={onRemoveFromPlaylist}>
-                  <ListMinus />이 플레이리스트에서 빼기
+                  <ListMinus />
+                  {t.track.removeFromPlaylist}
                 </Menu.Item>
               )}
               <Menu.Separator className="mx-2 my-1 h-px bg-border" />
@@ -148,7 +149,7 @@ export function TrackMenu({
               {status === "ready" && !authorized && (
                 <Menu.Item className={menuItemClass} onClick={() => void connect()}>
                   <AppleMusicMark />
-                  Apple Music 연결하고 담기
+                  {t.track.connectToSave}
                 </Menu.Item>
               )}
 
@@ -158,7 +159,7 @@ export function TrackMenu({
                     <>
                       <Menu.Item className={menuItemClass} disabled>
                         <Check />
-                        보관함에 있음
+                        {t.track.inLibrary}
                       </Menu.Item>
                       <Menu.Item
                         className={menuItemClass}
@@ -167,7 +168,7 @@ export function TrackMenu({
                         }}
                       >
                         <Trash2 />
-                        보관함에서 삭제
+                        {t.track.removeFromLibrary}
                       </Menu.Item>
                     </>
                   ) : (
@@ -175,11 +176,11 @@ export function TrackMenu({
                       className={menuItemClass}
                       disabled={!canSave || inLibrary === null}
                       onClick={() =>
-                        music && void run(() => addTrackToLibrary(music, track), "보관함에 추가했어요.")
+                        music && void run(() => addTrackToLibrary(music, track), t.track.addedToLibrary)
                       }
                     >
                       <Plus />
-                      보관함에 추가
+                      {t.track.addToLibrary}
                     </Menu.Item>
                   )}
 
@@ -189,13 +190,13 @@ export function TrackMenu({
                     onClick={toggleLove}
                   >
                     <Heart className={cn(loved && "fill-primary text-primary!")} />
-                    {loved ? "좋아요 취소" : "좋아요"}
+                    {loved ? t.track.unfavorite : t.track.favorite}
                   </Menu.Item>
 
                   <Menu.SubmenuRoot>
                     <Menu.SubmenuTrigger className={menuItemClass} disabled={!canSave}>
                       <ListPlus />
-                      플레이리스트에 추가
+                      {t.track.addToPlaylist}
                       <ChevronRight className="ml-auto" />
                     </Menu.SubmenuTrigger>
                     <Menu.Portal>
@@ -208,10 +209,10 @@ export function TrackMenu({
                             }}
                           >
                             <Plus />
-                            새 플레이리스트…
+                            {t.track.newPlaylist}
                           </Menu.Item>
                           {playlists === null ? (
-                            <div className="px-2.5 py-2 text-xs text-muted-foreground">불러오는 중…</div>
+                            <div className="px-2.5 py-2 text-xs text-muted-foreground">{t.track.loading}</div>
                           ) : (
                             playlists.length > 0 && (
                               <>
@@ -224,7 +225,7 @@ export function TrackMenu({
                                       music &&
                                       void run(
                                         () => addToPlaylist(music, playlist.id, [track]),
-                                        `'${playlist.name}'에 담았어요.`
+                                        t.track.addedToPlaylist(playlist.name)
                                       )
                                     }
                                   >
@@ -246,12 +247,12 @@ export function TrackMenu({
               {track.albumId && (
                 <Menu.LinkItem className={menuItemClass} render={<Link href={albumHref(track)} />}>
                   <Disc3 />
-                  앨범으로 이동
+                  {t.track.goToAlbum}
                 </Menu.LinkItem>
               )}
               <Menu.LinkItem className={menuItemClass} render={<Link href={artistHref(track)} />}>
                 <UserRound />
-                아티스트로 이동
+                {t.track.goToArtist}
               </Menu.LinkItem>
             </Menu.Popup>
           </Menu.Positioner>

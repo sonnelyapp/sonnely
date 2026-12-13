@@ -14,7 +14,7 @@ export function loadLibraryPlaylists(music: MusicKitInstance, push: (data: Colle
     firstPageSize: 25,
     pageSize: 100,
     maxItems: 500,
-    map: (items) => toCollections(items, "내 플레이리스트"),
+    map: (items) => toCollections(items, ""),
     merge: appendById,
     empty: [],
   })

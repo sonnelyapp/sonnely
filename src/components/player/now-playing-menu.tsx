@@ -17,6 +17,7 @@ import {
   Plus,
 } from "lucide-react"
 
+import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
 import { LYRICS_DELAY_STEP, nudgeLyricsDelay, setLyricsDelay, useLyricsDelay } from "./lyrics-delay"
 import { setMotionArtworkEnabled, useMotionArtworkEnabled } from "./motion-artwork"
@@ -58,12 +59,13 @@ export function NowPlayingMenu({
   const [open, setOpen] = useState(false)
   const delay = useLyricsDelay()
   const fullscreen = useFullscreen()
+  const t = useT().nowPlaying
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
-        aria-label="재생 화면 메뉴"
-        title="화면 모드 · 가사 싱크"
+        aria-label={t.menu}
+        title={t.menuTitle}
         className={cn(
           "grid size-10 place-items-center rounded-full outline-none hover:bg-foreground/10",
           "focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:bg-foreground/15",
@@ -76,7 +78,7 @@ export function NowPlayingMenu({
         <Popover.Positioner side="bottom" align="start" sideOffset={8} collisionPadding={12} className="z-[70]">
           <Popover.Popup
             {...{ [NOW_PLAYING_MENU_ATTR]: "" }}
-            aria-label="재생 화면 메뉴"
+            aria-label={t.menu}
             className={cn(
               // 재생 화면은 늘 어두운 색이라, 바깥(body)에 붙는 메뉴도 같은 어두운 색을 써요
               "np-dark w-64 rounded-2xl bg-popover/95 p-1.5 text-popover-foreground shadow-2xl ring-1 ring-foreground/10",
@@ -85,10 +87,11 @@ export function NowPlayingMenu({
               "data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0"
             )}
           >
-            <div role="radiogroup" aria-label="화면 모드">
+            <div role="radiogroup" aria-label={t.view}>
               {NOW_PLAYING_MODES.map((m) => {
                 const Icon = MODE_ICONS[m.id]
                 const active = mode === m.id
+                const copy = t.modes[m.id]
                 return (
                   <button
                     key={m.id}
@@ -96,11 +99,11 @@ export function NowPlayingMenu({
                     role="radio"
                     aria-checked={active}
                     onClick={() => setNowPlayingMode(m.id)}
-                    title={m.description}
+                    title={copy.description}
                     className={cn(rowClass, active ? "font-semibold" : "text-foreground/80")}
                   >
                     <Icon className={active ? "" : "text-muted-foreground"} />
-                    {m.label}
+                    {copy.label}
                     {active && <Check className="ml-auto" />}
                   </button>
                 )
@@ -123,7 +126,7 @@ export function NowPlayingMenu({
                 ) : (
                   <Maximize className="text-muted-foreground" />
                 )}
-                {fullscreen.active ? "전체 화면 끝내기" : "전체 화면"}
+                {fullscreen.active ? t.exitFullscreen : t.fullscreen}
               </button>
             )}
             <button
@@ -135,7 +138,7 @@ export function NowPlayingMenu({
               className={rowClass}
             >
               <ChevronDown className="text-muted-foreground" />
-              재생 화면 닫기
+              {t.closePlayer}
             </button>
           </Popover.Popup>
         </Popover.Positioner>
@@ -182,13 +185,14 @@ function MenuSwitch({
 /** 앨범에 움직이는 커버가 있으면 그림 대신 영상으로 보여 줘요 (Cider의 애니메이션 아트워크) */
 function MotionArtworkToggle() {
   const on = useMotionArtworkEnabled()
+  const t = useT().nowPlaying
   return (
     <MenuSwitch
       on={on}
       onToggle={() => setMotionArtworkEnabled(!on)}
       icon={Clapperboard}
-      label="움직이는 커버"
-      title="움직이는 커버가 있는 앨범은 영상으로 보여 줘요"
+      label={t.animatedArtwork}
+      title={t.animatedArtworkHint}
     />
   )
 }
@@ -199,19 +203,20 @@ function Divider() {
 
 /** 가사가 소리보다 빠르거나 늦을 때 0.1초씩 맞춰요. 기본값은 0초 */
 function DelayStepper({ delay }: { delay: number }) {
-  const value = `${delay > 0 ? "+" : ""}${delay.toFixed(1)}초`
+  const t = useT().nowPlaying
+  const value = t.delayValue(delay)
   const step = "grid size-8 place-items-center rounded-full hover:bg-foreground/15 [&_svg]:size-4"
   return (
-    <div role="group" aria-label="가사 싱크" className="px-3 pt-1 pb-1.5">
+    <div role="group" aria-label={t.lyricsSync} className="px-3 pt-1 pb-1.5">
       <div className="flex h-7 items-center justify-between text-xs font-semibold text-muted-foreground">
-        가사 싱크
+        {t.lyricsSync}
         {delay !== 0 && (
           <button
             type="button"
             onClick={() => setLyricsDelay(0)}
             className="rounded-md px-1.5 py-0.5 hover:bg-foreground/10 hover:text-foreground"
           >
-            0초로
+            {t.resetDelay}
           </button>
         )}
       </div>
@@ -219,8 +224,8 @@ function DelayStepper({ delay }: { delay: number }) {
         <button
           type="button"
           onClick={() => nudgeLyricsDelay(-LYRICS_DELAY_STEP)}
-          aria-label="가사 0.1초 빠르게"
-          title="가사가 소리보다 늦으면 눌러요"
+          aria-label={t.lyricsFaster}
+          title={t.lyricsLater}
           className={step}
         >
           <Minus />
@@ -231,8 +236,8 @@ function DelayStepper({ delay }: { delay: number }) {
         <button
           type="button"
           onClick={() => nudgeLyricsDelay(LYRICS_DELAY_STEP)}
-          aria-label="가사 0.1초 느리게"
-          title="가사가 소리보다 빠르면 눌러요"
+          aria-label={t.lyricsSlower}
+          title={t.lyricsSooner}
           className={step}
         >
           <Plus />

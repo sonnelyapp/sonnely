@@ -7,6 +7,7 @@ import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { usePlayer } from "@/components/player/player-provider"
 import { TrackRow } from "@/components/track/track-row"
 import { editPlaylistTracks, PlaylistChangedError } from "@/lib/apple/library"
+import { useT } from "@/lib/i18n/locale"
 import type { Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -39,6 +40,7 @@ export function PlaylistTracks({
 }) {
   const { music, libraryChanged } = useAppleMusic()
   const { notify } = usePlayer()
+  const t = useT()
   /** Apple 쪽에 저장돼 있는 목록 (마지막으로 받거나 저장한 것) */
   const [saved, setSaved] = useState(tracks)
   const [items, setItems] = useState(() => itemsOf(tracks))
@@ -83,16 +85,16 @@ export function PlaylistTracks({
       const nextTracks = next.map((it) => it.track)
       setSaved(nextTracks)
       setItems(next.map((it, from) => ({ ...it, from })))
-      if (removed) notify("플레이리스트에서 뺐어요.")
+      if (removed) notify(t.library.removedFromPlaylist)
       libraryChanged()
     } catch (error) {
       console.error(error)
       setItems(itemsOf(saved))
       if (error instanceof PlaylistChangedError) {
-        notify("플레이리스트가 다른 곳에서 바뀌었어요. 새로 불러올게요.")
+        notify(t.library.playlistChanged)
         libraryChanged()
       } else {
-        notify("플레이리스트를 고치지 못했어요. 잠시 후 다시 해 주세요.")
+        notify(t.library.editFailed)
       }
     } finally {
       setSaving(false)
@@ -172,7 +174,7 @@ export function PlaylistTracks({
               <button
                 type="button"
                 data-handle
-                aria-label={`${it.track.title} 순서 바꾸기 (위·아래 방향키)`}
+                aria-label={t.library.reorder(it.track.title)}
                 // disabled 로 막으면 저장하는 동안 초점이 풀려요. 저장 중에는 손잡이가 입력을 무시해요
                 aria-disabled={saving || undefined}
                 onPointerDown={(e) => onPointerDown(e, i)}

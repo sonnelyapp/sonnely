@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
+import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
 
 /** 카드 크기: normal = 넓은 화면에서 6장, large = 추천처럼 큰 카드 5장 */
@@ -34,6 +35,7 @@ export function ShelfSection({
   className?: string
   children: React.ReactNode
 }) {
+  const t = useT().collection
   const rowRef = useRef<HTMLDivElement>(null)
   const [edge, setEdge] = useState({ start: true, end: true })
 
@@ -70,14 +72,14 @@ export function ShelfSection({
         <h2 className="min-w-0 truncate text-xl font-bold tracking-tight">{title}</h2>
         {href && (
           <Link href={href} className="shrink-0 text-sm font-semibold text-muted-foreground hover:text-foreground">
-            모두 보기
+            {t.seeAll}
           </Link>
         )}
         <div className={cn("ml-auto hidden gap-2 md:flex", edge.start && edge.end && "md:hidden")}>
-          <ArrowButton label="이전" disabled={edge.start} onClick={() => page(-1)}>
+          <ArrowButton label={t.previous} disabled={edge.start} onClick={() => page(-1)}>
             <ChevronLeft className="size-4" />
           </ArrowButton>
-          <ArrowButton label="다음" disabled={edge.end} onClick={() => page(1)}>
+          <ArrowButton label={t.next} disabled={edge.end} onClick={() => page(1)}>
             <ChevronRight className="size-4" />
           </ArrowButton>
         </div>

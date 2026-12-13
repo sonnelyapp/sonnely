@@ -91,9 +91,8 @@ function ClockFace({ now, format }: { now: Date; format: Intl.DateTimeFormat }) 
           )
         }
         if (part.type === "literal" && part.value.includes(":")) {
-          // 초마다 key가 바뀌어 깜빡임이 초 경계에서 다시 시작해요
           return (
-            <span key={`colon-${now.getSeconds()}`} className={styles.colon}>
+            <span key={i} className={styles.colon}>
               {part.value}
             </span>
           )

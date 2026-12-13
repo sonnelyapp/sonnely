@@ -1,4 +1,4 @@
-/* 시계: 콜론이 1초에 한 번 부드럽게 깜빡이고, 번인 방지로 시계 묶음이 몇 분마다 몇 px씩 옮겨요 */
+/* 시계: 번인 방지로 시계 묶음이 몇 분마다 몇 px씩 옮겨요 */
 
 .face {
   font-variant-numeric: tabular-nums;
@@ -7,32 +7,14 @@
   transition: text-shadow 1.2s ease;
 }
 
-/* 초가 바뀔 때마다 새로 붙어서 처음부터 돌아요 (초 경계와 맞아요) */
+/* 콜론은 깜빡이지 않고 흰색으로 고정 */
 .colon {
   display: inline-block;
-  animation: clock-colon 1s ease-in-out both;
-}
-
-@keyframes clock-colon {
-  0%,
-  45% {
-    opacity: 1;
-  }
-  62%,
-  88% {
-    opacity: 0.25;
-  }
-  100% {
-    opacity: 1;
-  }
+  color: white;
 }
 
 .shift {
   transition: transform 8s ease-in-out;
-}
-
-.still .colon {
-  animation: none;
 }
 
 .still .shift {
@@ -41,10 +23,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .colon {
-    animation: none;
-  }
-
   .shift {
     transform: none !important;
     transition: none;

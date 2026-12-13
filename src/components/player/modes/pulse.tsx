@@ -8,12 +8,12 @@ import { readPlaybackSpectrum } from "../playback-energy"
 import { usePlayer } from "../player-provider"
 import type { ModeProps } from "./types"
 
-/** 안쪽 가장자리를 출렁이게 하는 물결들: [몇 번 굽이치나, 빠르기, 처음 위치] */
+/** 고리를 굽이치게 하는 물결들: [몇 번 굽이치나, 빠르기, 처음 위치]. 2번 굽이(타원)는 빼서 원 모양을 지켜요 */
 const WAVES: [number, number, number][] = [
-  [2, 0.16, 0.3],
   [3, -0.22, 1.9],
   [4, 0.27, 4.1],
   [5, -0.11, 2.7],
+  [6, 0.19, 0.4],
   [7, 0.34, 0.9],
 ]
 /** 물결을 다 더했을 때 가장 큰 값. 이걸로 나눠 ±1 안으로 맞춰요 */
@@ -115,7 +115,7 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
 
       const c = outer * BOX
       // 얇은 고리 전체가 물결치듯 굽이쳐요. 세기가 세면 더 크게
-      const amp = outer * (0.11 + energy * 0.22)
+      const amp = outer * (0.04 + energy * 0.07)
       // 고리 두께도 박자에 맞춰 살짝 두꺼워져요
       const half = outer * (0.054 + energy * 0.027)
 

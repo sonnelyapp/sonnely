@@ -3,7 +3,6 @@
 import { useState, useSyncExternalStore } from "react"
 import { Popover } from "@base-ui/react/popover"
 import {
-  AudioLines,
   Check,
   ChevronDown,
   Clapperboard,
@@ -31,7 +30,6 @@ const MODE_ICONS: Record<NowPlayingMode, typeof Disc3> = {
   vinyl: Disc3,
   shelf: GalleryHorizontalEnd,
   lyrics: MicVocal,
-  pulse: AudioLines,
   clock: Clock,
 }
 

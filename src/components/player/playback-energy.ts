@@ -50,26 +50,3 @@ export function readPlaybackEnergy(): number | null {
   // 완전 무음(교차 출처 등)과 구분: 아주 작아도 분석기가 살아 있으면 0에 가까운 값을 줘요
   return Math.min(1, avg * 1.65)
 }
-
-/**
- * 주파수 막대용 세기(0~1)를 out 길이만큼 채워요. 저음 쪽을 더 촘촘히 나눠요.
- * 분석기를 못 쓰거나 전부 0이면(교차 출처, 보호된 스트림) false → 호출 쪽에서 가짜 움직임을 써요
- */
-export function readPlaybackSpectrum(out: Float32Array): boolean {
-  const t = ensureTap()
-  if (!t) return false
-  if (t.ctx.state === "suspended") void t.ctx.resume()
-  t.analyser.getByteFrequencyData(t.data)
-  // 위쪽 빈은 거의 비어 있어서 앞쪽 70%만 써요
-  const usable = Math.floor(t.data.length * 0.7)
-  let any = 0
-  for (let i = 0; i < out.length; i++) {
-    const from = Math.floor(usable * (i / out.length) ** 1.6)
-    const to = Math.max(from + 1, Math.floor(usable * ((i + 1) / out.length) ** 1.6))
-    let peak = 0
-    for (let j = from; j < to; j++) peak = Math.max(peak, t.data[j]!)
-    out[i] = peak / 255
-    any += peak
-  }
-  return any > 0
-}

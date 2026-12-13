@@ -343,6 +343,7 @@ function LyricSlot({
       key={`line-${slot.index}-${slot.singing ? "on" : "off"}`}
       className={cn(
         styles.swap,
+        !slot.singing && styles.wait,
         "w-full max-w-[min(100%,52rem)] px-1 text-center font-extrabold tracking-tight break-keep",
         size,
         slot.singing ? "opacity-100" : "opacity-40"

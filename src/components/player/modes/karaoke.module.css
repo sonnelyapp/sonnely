@@ -15,7 +15,14 @@
 }
 
 .swap {
+  --karaoke-swap-opacity: 1;
   animation: karaoke-swap 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 대기 줄. 애니메이션 fill-mode both 가 Tailwind opacity-40 을 덮지 않게 끝 투명도를 여기로 고정해요 */
+.wait {
+  --karaoke-swap-opacity: 0.4;
+  opacity: 0.4;
 }
 
 @keyframes karaoke-swap {
@@ -24,7 +31,7 @@
     transform: translateY(0.22em);
   }
   to {
-    opacity: 1;
+    opacity: var(--karaoke-swap-opacity);
     transform: none;
   }
 }

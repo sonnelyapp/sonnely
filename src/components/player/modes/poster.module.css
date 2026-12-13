@@ -1,0 +1,34 @@
+/* 포스터: 곡이 바뀌면 바탕색이 천천히 바뀌고 글자가 살짝 올라와요 */
+
+.sheet {
+  transition: background-color 0.7s ease, color 0.7s ease;
+}
+
+.swap {
+  animation: poster-swap 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes poster-swap {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 재생을 멈추면 움직이지 않아요 */
+.still .swap {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    transition: none;
+  }
+  .swap {
+    animation: none;
+  }
+}

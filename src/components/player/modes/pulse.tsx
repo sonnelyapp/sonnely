@@ -59,7 +59,8 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
     // 캔버스는 고리 크기만큼만 써요. 화면 전체 캔버스는 매 프레임 그리기엔 너무 무거워요
     let outer = 0
     const fit = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      // 흰 고리는 가장자리가 부드러워서 고해상도가 필요 없어요. 1배로 그려 픽셀 수를 줄여요
+      const dpr = 1
       const width = stage.clientWidth
       const height = stage.clientHeight
       // 넓은 화면은 정보가 왼쪽 아래로 빠져서 원이 높이를 거의 다 써요
@@ -94,8 +95,8 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
       if (bpm) {
         // 곡 빠르기에 맞춰 박자마다 부드럽게 부풀었다 가라앉아요
         const beat = (readTimeRef.current() * bpm) / 60
-        const bump = (0.5 + 0.5 * Math.cos(2 * Math.PI * (beat % 1))) ** 2
-        return 0.2 + 0.65 * bump
+        const bump = (0.5 + 0.5 * Math.cos(2 * Math.PI * (beat % 1))) ** 3
+        return 0.15 + 0.8 * bump
       }
       // 빠르기를 아직 모를 때: 천천히 숨 쉬듯
       return 0.4 + 0.25 * Math.sin(now / 1100)
@@ -106,11 +107,11 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
       last = now
       const target = readEnergy(now)
       energy += (target - energy) * 0.18
-      if (!still) phase += dt * (0.6 + energy * 0.5)
+      if (!still) phase += dt * (0.8 + energy * 0.8)
 
       const c = outer
       // 물결 위치는 시간에 따라 흐르고, 세기에 따라 크게 굽이쳐요
-      const amp = outer * (0.05 + energy * 0.1)
+      const amp = outer * (0.06 + energy * 0.13)
 
       const inner = new Path2D()
       for (let i = 0; i <= STEPS; i++) {
@@ -118,7 +119,7 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
         let w = 0
         for (const [k, speed, offset] of WAVES) w += Math.sin(k * a + phase * speed * k + offset) / k
         // 물결 합은 대략 ±2.08 → ±1로 맞춰서 고리 바깥으로 넘치지 않게 해요
-        const r = outer * 0.82 + (w / 2.08) * amp
+        const r = outer * 0.8 + (w / 2.08) * amp
         const x = c + Math.cos(a) * r
         const y = c + Math.sin(a) * r
         if (i === 0) inner.moveTo(x, y)
@@ -135,8 +136,7 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
       // 안쪽 가장자리를 몇 번 겹쳐 그어 부드럽게 번지게 해요 (흐림 효과보다 훨씬 가벼워요)
       ctx.strokeStyle = "rgb(255 255 255)"
       for (const [lw, alpha] of [
-        [0.09, 0.12],
-        [0.05, 0.22],
+        [0.06, 0.2],
         [0.02, 0.45],
       ] as const) {
         ctx.globalAlpha = alpha
@@ -148,6 +148,8 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
       // 바깥 빛은 고정된 그림자라 투명도만 바꿔요 (다시 그리지 않아요)
       const glow = glowRef.current
       if (glow) glow.style.opacity = String(0.45 + energy * 0.55)
+      // 박자에 맞춰 고리와 커버가 통째로 살짝 커졌다 작아져요 (GPU가 처리해서 가벼워요)
+      ring.style.scale = String(0.97 + energy * 0.06)
 
       if (playing && !still) frame = requestAnimationFrame(draw)
     }
@@ -169,7 +171,7 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col md:block">
       <div ref={stageRef} className="relative min-h-0 w-full flex-1 md:absolute md:inset-0">
-        <div ref={ringRef} className="absolute top-1/2 left-1/2 aspect-square w-0 -translate-1/2">
+        <div ref={ringRef} className="absolute top-1/2 left-1/2 aspect-square w-0 -translate-1/2 will-change-transform">
           <div
             ref={glowRef}
             className="absolute inset-0 rounded-full shadow-[0_0_70px_18px_rgb(255_255_255/0.55)] will-change-[opacity]"

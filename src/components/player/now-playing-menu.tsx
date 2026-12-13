@@ -4,7 +4,6 @@ import { useState, useSyncExternalStore } from "react"
 import { Popover } from "@base-ui/react/popover"
 import {
   AudioLines,
-  CassetteTape,
   Check,
   ChevronDown,
   Clapperboard,
@@ -18,7 +17,6 @@ import {
   Minus,
   PanelLeftOpen,
   Plus,
-  Type,
 } from "lucide-react"
 
 import { useT } from "@/lib/i18n/locale"
@@ -31,11 +29,9 @@ const MODE_ICONS: Record<NowPlayingMode, typeof Disc3> = {
   classic: LayoutPanelLeft,
   immersive: Maximize,
   vinyl: Disc3,
-  cassette: CassetteTape,
   shelf: GalleryHorizontalEnd,
   lyrics: MicVocal,
   pulse: AudioLines,
-  poster: Type,
   clock: Clock,
 }
 

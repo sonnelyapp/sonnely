@@ -7,11 +7,9 @@ export const NOW_PLAYING_MODES = [
   { id: "classic" },
   { id: "immersive" },
   { id: "vinyl" },
-  { id: "cassette" },
   { id: "shelf" },
   { id: "lyrics" },
   { id: "pulse" },
-  { id: "poster" },
   { id: "clock" },
 ] as const
 

@@ -20,9 +20,7 @@ import {
   ShelfLayout,
   VinylLayout,
 } from "./now-playing-layouts"
-import { CassetteLayout } from "./modes/cassette"
 import { ClockLayout } from "./modes/clock"
-import { PosterLayout } from "./modes/poster"
 import { PulseLayout } from "./modes/pulse"
 
 /** 재생 바에서 곡을 누르면 열리는 전체 화면. 왼쪽 위 메뉴에서 모드와 가사 싱크를 바꿔요 */
@@ -105,9 +103,7 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
         {mode === "vinyl" && <VinylLayout track={current} playing={isPlaying} onNavigate={onClose} />}
         {mode === "lyrics" && <LyricsLayout track={current} lyrics={lyrics} onNavigate={onClose} />}
         {mode === "shelf" && <ShelfLayout track={current} onNavigate={onClose} />}
-        {mode === "cassette" && <CassetteLayout {...modeProps} />}
         {mode === "pulse" && <PulseLayout {...modeProps} />}
-        {mode === "poster" && <PosterLayout {...modeProps} />}
         {mode === "clock" && <ClockLayout {...modeProps} />}
       </div>
     </div>

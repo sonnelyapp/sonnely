@@ -22,7 +22,6 @@ import {
 } from "./now-playing-layouts"
 import { CassetteLayout } from "./modes/cassette"
 import { ClockLayout } from "./modes/clock"
-import { KaraokeLayout } from "./modes/karaoke"
 import { PosterLayout } from "./modes/poster"
 import { PulseLayout } from "./modes/pulse"
 
@@ -107,7 +106,6 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
         {mode === "lyrics" && <LyricsLayout track={current} lyrics={lyrics} onNavigate={onClose} />}
         {mode === "shelf" && <ShelfLayout track={current} onNavigate={onClose} />}
         {mode === "cassette" && <CassetteLayout {...modeProps} />}
-        {mode === "karaoke" && <KaraokeLayout {...modeProps} />}
         {mode === "pulse" && <PulseLayout {...modeProps} />}
         {mode === "poster" && <PosterLayout {...modeProps} />}
         {mode === "clock" && <ClockLayout {...modeProps} />}

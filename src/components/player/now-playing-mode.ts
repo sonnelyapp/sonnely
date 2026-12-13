@@ -10,7 +10,6 @@ export const NOW_PLAYING_MODES = [
   { id: "cassette" },
   { id: "shelf" },
   { id: "lyrics" },
-  { id: "karaoke" },
   { id: "pulse" },
   { id: "poster" },
   { id: "clock" },

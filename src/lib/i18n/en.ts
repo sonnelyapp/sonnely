@@ -187,7 +187,6 @@ export const en = {
       shelf: { label: "Shelf", description: "Swipe artwork to play that song" },
       lyrics: { label: "Lyrics", description: "Lyrics fill the screen" },
       cassette: { label: "Cassette", description: "The tape reels turn" },
-      karaoke: { label: "Karaoke", description: "Two big lines you can sing along to" },
       pulse: { label: "Pulse", description: "Colors move with the music" },
       poster: { label: "Poster", description: "The song as a bold poster" },
       clock: { label: "Clock", description: "A big clock to leave on" },

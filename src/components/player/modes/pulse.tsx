@@ -15,7 +15,10 @@ const WAVES: [number, number, number][] = [
   [3, -0.22, 1.9],
   [4, 0.27, 4.1],
   [5, -0.11, 2.7],
+  [7, 0.34, 0.9],
 ]
+/** 물결을 다 더했을 때 가장 큰 값. 이걸로 나눠 ±1 안으로 맞춰요 */
+const WAVE_MAX = WAVES.reduce((sum, [k]) => sum + 1 / k, 0)
 /** 고리 안쪽 가장자리를 몇 점으로 그릴지 */
 const STEPS = 180
 
@@ -107,19 +110,21 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
       last = now
       const target = readEnergy(now)
       energy += (target - energy) * 0.18
-      if (!still) phase += dt * (0.8 + energy * 0.8)
+      if (!still) phase += dt * (1.4 + energy * 1.6)
 
       const c = outer
       // 물결 위치는 시간에 따라 흐르고, 세기에 따라 크게 굽이쳐요
-      const amp = outer * (0.06 + energy * 0.13)
+      const amp = outer * (0.07 + energy * 0.13)
+      // 박자에 맞춰 흰 띠가 안쪽으로 살짝 밀려 들어와요
+      const base = outer * (0.78 - energy * 0.04)
 
       const inner = new Path2D()
       for (let i = 0; i <= STEPS; i++) {
         const a = (i / STEPS) * Math.PI * 2
         let w = 0
         for (const [k, speed, offset] of WAVES) w += Math.sin(k * a + phase * speed * k + offset) / k
-        // 물결 합은 대략 ±2.08 → ±1로 맞춰서 고리 바깥으로 넘치지 않게 해요
-        const r = outer * 0.8 + (w / 2.08) * amp
+        // ±1로 맞춰서 고리 바깥으로 넘치지 않게 해요
+        const r = base + (w / WAVE_MAX) * amp
         const x = c + Math.cos(a) * r
         const y = c + Math.sin(a) * r
         if (i === 0) inner.moveTo(x, y)

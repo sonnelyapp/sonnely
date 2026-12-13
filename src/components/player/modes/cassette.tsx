@@ -128,7 +128,7 @@ function Cassette({ track, playing }: { track: Track; playing: boolean }) {
         <rect x="20" y="78" width="360" height="78" fill={colors.base} />
         <rect x="20" y="78" width="360" height="78" fill="rgb(0 0 0 / 0.08)" />
         <rect x="20" y="152" width="360" height="4" fill="rgb(255 255 255 / 0.25)" />
-        {[42, 62].map((y) => (
+        {[48, 70].map((y) => (
           <line key={y} x1="34" y1={y} x2="300" y2={y} stroke="rgb(60 80 140 / 0.18)" strokeWidth="1" />
         ))}
         <line x1="34" y1="168" x2="366" y2="168" stroke="rgb(60 80 140 / 0.14)" strokeWidth="1" />

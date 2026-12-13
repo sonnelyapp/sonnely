@@ -99,7 +99,7 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
       if (bpm) {
         // 곡 빠르기에 맞춰 박자마다 부드럽게 부풀었다 가라앉아요
         const beat = (readTimeRef.current() * bpm) / 60
-        const bump = (0.5 + 0.5 * Math.cos(2 * Math.PI * (beat % 1))) ** 3
+        const bump = (0.5 + 0.5 * Math.cos(2 * Math.PI * (beat % 1))) ** 4
         return 0.15 + 0.8 * bump
       }
       // 빠르기를 아직 모를 때: 천천히 숨 쉬듯
@@ -110,7 +110,7 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
       const target = readEnergy(now)
-      energy += (target - energy) * 0.18
+      energy += (target - energy) * 0.3
       if (!still) phase += dt * (1.8 + energy * 2.2)
 
       const c = outer * BOX
@@ -148,7 +148,7 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
       ctx.fill(body, "evenodd")
 
       // 박자에 맞춰 고리와 커버가 통째로 살짝 커졌다 작아져요 (GPU가 처리해서 가벼워요)
-      ring.style.scale = String(0.95 + energy * 0.1)
+      ring.style.scale = String(0.9 + energy * 0.2)
 
       if (playing && !still) frame = requestAnimationFrame(draw)
     }

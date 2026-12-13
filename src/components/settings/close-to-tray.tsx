@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 
 import { SettingsList, SettingsSwitchRow } from "@/components/settings/settings-ui"
+import { useT } from "@/lib/i18n/locale"
 
 function invokeDesktop<T>(command: string, args?: Record<string, unknown>): Promise<T> | null {
   const invoke = window.__TAURI_INTERNALS__?.invoke
@@ -16,6 +17,7 @@ function invokeDesktop<T>(command: string, args?: Record<string, unknown>): Prom
  */
 export function CloseToTraySetting() {
   const [enabled, setEnabled] = useState<boolean | null>(null)
+  const t = useT().settings.closeToTray
 
   useEffect(() => {
     // 컴퓨터 앱이 아니면 아예 안 불러요. 0.4.1 이하 앱에는 명령이 없어서 스위치도 안 보여요
@@ -43,14 +45,12 @@ export function CloseToTraySetting() {
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="px-1 text-sm font-semibold text-muted-foreground">컴퓨터 앱</h2>
+      <h2 className="px-1 text-sm font-semibold text-muted-foreground">{t.heading}</h2>
       <SettingsList>
-        <SettingsSwitchRow label="창을 닫을 때 트레이로 숨기기" checked={enabled} onChange={onChange} />
+        <SettingsSwitchRow label={t.label} checked={enabled} onChange={onChange} />
       </SettingsList>
       <p className="px-1 text-xs leading-relaxed text-muted-foreground">
-        {enabled
-          ? "창을 닫아도 음악이 계속 나와요. 완전히 끄려면 트레이 메뉴에서 Sonnely 끄기를 눌러 주세요."
-          : "켜 두면 창을 닫아도 트레이에 남아 음악이 계속 나와요. 지금은 창을 닫으면 Sonnely가 완전히 꺼져요."}
+        {enabled ? t.onNote : t.offNote}
       </p>
     </section>
   )

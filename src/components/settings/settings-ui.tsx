@@ -3,7 +3,13 @@
 import type { ReactNode, Ref } from "react"
 import { ChevronRight } from "lucide-react"
 
+import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
+
+/** 설정 화면 맨 위 제목 */
+export function SettingsTitle() {
+  return <h1 className="text-3xl font-extrabold tracking-tight">{useT().settings.title}</h1>
+}
 
 export function SettingsList({ children }: { children: ReactNode }) {
   return (

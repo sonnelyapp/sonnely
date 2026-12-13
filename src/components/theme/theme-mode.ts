@@ -5,18 +5,14 @@ import { useEffect } from "react"
 import { storedSetting } from "@/lib/stored-setting"
 import { THEME_COLORS, THEME_STORAGE_KEY } from "@/lib/theme-script"
 
-/** 화면 모드. 시스템 = 휴대폰·컴퓨터 설정을 따라가요 */
-export const THEME_MODES = [
-  { id: "system", label: "시스템" },
-  { id: "light", label: "라이트" },
-  { id: "dark", label: "다크" },
-] as const
+/** 화면 모드. 시스템 = 휴대폰·컴퓨터 설정을 따라가요 (이름은 사전 settings.theme 에 있어요) */
+export const THEME_MODES = ["system", "light", "dark"] as const
 
-export type ThemeMode = (typeof THEME_MODES)[number]["id"]
+export type ThemeMode = (typeof THEME_MODES)[number]
 
 const SYSTEM_DARK = "(prefers-color-scheme: dark)"
 
-const setting = storedSetting<ThemeMode>(THEME_STORAGE_KEY, "system", (raw) => THEME_MODES.find((m) => m.id === raw)?.id)
+const setting = storedSetting<ThemeMode>(THEME_STORAGE_KEY, "system", (raw) => THEME_MODES.find((m) => m === raw))
 
 /** 고른 모드를 화면에 반영해요: <html data-theme> + 브라우저 위쪽 막대 색 */
 function apply(mode: ThemeMode) {

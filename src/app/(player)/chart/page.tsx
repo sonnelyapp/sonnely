@@ -8,7 +8,7 @@ import { getSongChart } from "@/lib/apple/catalog"
 import { songsToTracks } from "@/lib/apple/convert"
 
 export const metadata: Metadata = {
-  title: "인기 차트",
+  title: "Top Charts",
   description: "지금 한국 Apple Music에서 많이 듣는 곡 100",
 }
 

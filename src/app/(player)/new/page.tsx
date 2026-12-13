@@ -10,7 +10,7 @@ import { getNewReleases } from "@/lib/apple/catalog"
 import { songsToTracks, toCollections } from "@/lib/apple/convert"
 
 export const metadata: Metadata = {
-  title: "신곡",
+  title: "New",
   description: "Apple Music 에디터가 고른 신곡과 요즘 나온 인기 곡·앨범",
 }
 

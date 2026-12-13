@@ -8,11 +8,16 @@ import { SleepTimer } from "@/components/player/sleep-timer"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { SiteSidebar } from "@/components/sidebar/site-sidebar"
+import { LocaleWatcher } from "@/lib/i18n/locale"
+import { LOCALE_SCRIPT } from "@/lib/i18n/locale-script"
 
 /** 플레이어 화면 틀 (app.sonnely.app): Apple Music 연결 + 왼쪽 메뉴 + 재생 막대 */
 export default function PlayerLayout({ children }: LayoutProps<"/">) {
   return (
     <AppleMusicProvider>
+      {/* <html lang> 을 고른 말로 (첫 화면 전에). 소개 페이지는 따로라 플레이어 화면에서만 붙여요 */}
+      <script dangerouslySetInnerHTML={{ __html: LOCALE_SCRIPT }} />
+      <LocaleWatcher />
       <PlayerProvider>
         {/* 컴퓨터 화면: 왼쪽 메뉴 + 오른쪽 본문. 휴대폰: 본문만 (메뉴는 아래 탭) */}
         <div className="flex flex-1">

@@ -11,8 +11,11 @@ export const siteUrl = (
     : "http://localhost:3000")
 ).replace(/\/+$/, "")
 
-/** 없는 페이지일 때 화면과 탭 제목에 쓰는 문구 */
+/** 없는 페이지일 때 화면에 쓰는 문구 */
 export const NOT_FOUND_TITLE = "페이지를 찾을 수 없어요"
+
+/** 없는 페이지일 때 탭 제목 (탭 제목은 영어로 둬요) */
+export const NOT_FOUND_TAB_TITLE = "Page Not Found"
 
 /**
  * 주소 두 개를 나눠 써요 (src/proxy.ts).

@@ -7,6 +7,7 @@ import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { AppleMusicMark } from "@/components/apple/apple-music-mark"
 import { buttonVariants } from "@/components/ui/button"
 import { UserMenuPopover } from "@/components/user-menu-popover"
+import { useT } from "@/lib/i18n/locale"
 
 const itemClass =
   "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm hover:bg-muted [&_svg]:size-4 [&_svg]:text-muted-foreground"
@@ -14,6 +15,7 @@ const itemClass =
 /** 휴대폰 헤더 오른쪽: 연결했으면 내 메뉴, 아니면 Apple Music 연결 버튼 (컴퓨터 화면은 왼쪽 메뉴 아래) */
 export function UserMenu() {
   const { status, authorized, connect } = useAppleMusic()
+  const t = useT().account
   const menuId = "user-menu"
 
   if (status === "loading") {
@@ -30,7 +32,7 @@ export function UserMenu() {
             className={buttonVariants({ size: "sm", className: "gap-1.5 rounded-full" })}
           >
             <AppleMusicMark className="size-4" />
-            Apple Music 연결
+            {t.connect}
           </button>
         )}
         <SettingsLink />
@@ -44,10 +46,10 @@ export function UserMenu() {
         type="button"
         popoverTarget={menuId}
         className="flex items-center gap-2 rounded-full py-1 pr-3 pl-1 hover:bg-muted"
-        aria-label="내 메뉴"
+        aria-label={t.menu}
       >
         <ConnectedBadge />
-        <span className="text-sm font-medium">연결됨</span>
+        <span className="text-sm font-medium">{t.connected}</span>
       </button>
       <UserMenuPopover id={menuId}>
         <AccountMenuItems />
@@ -59,6 +61,7 @@ export function UserMenu() {
 /** 컴퓨터 화면 왼쪽 메뉴 맨 아래: Apple Music 연결 상태 */
 export function SidebarAccount() {
   const { status, authorized, connect } = useAppleMusic()
+  const t = useT().account
   const menuId = "sidebar-account-menu"
 
   if (status === "loading") return <div className="h-12 animate-pulse rounded-xl bg-muted" aria-hidden />
@@ -73,12 +76,10 @@ export function SidebarAccount() {
             className={buttonVariants({ size: "sm", className: "h-10 flex-1 gap-1.5 rounded-xl" })}
           >
             <AppleMusicMark className="size-4" />
-            Apple Music 연결
+            {t.connect}
           </button>
         ) : (
-          <p className="flex-1 px-2 text-xs leading-relaxed text-muted-foreground">
-            Apple Music 연결 준비 중이에요
-          </p>
+          <p className="flex-1 px-2 text-xs leading-relaxed text-muted-foreground">{t.preparing}</p>
         )}
         <SettingsLink />
       </div>
@@ -91,12 +92,12 @@ export function SidebarAccount() {
         type="button"
         popoverTarget={menuId}
         className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-muted"
-        aria-label="내 메뉴"
+        aria-label={t.menu}
       >
         <ConnectedBadge />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-semibold">Apple Music</span>
-          <span className="truncate text-xs text-muted-foreground">연결됨</span>
+          <span className="truncate text-xs text-muted-foreground">{t.connected}</span>
         </span>
         <ChevronsUpDown className="size-4 text-muted-foreground" aria-hidden />
       </button>
@@ -116,11 +117,12 @@ function ConnectedBadge() {
 }
 
 function SettingsLink() {
+  const label = useT().account.settings
   return (
     <Link
       href="/settings"
-      aria-label="설정"
-      title="설정"
+      aria-label={label}
+      title={label}
       className={buttonVariants({ variant: "ghost", size: "icon", className: "shrink-0 rounded-full" })}
     >
       <Settings />
@@ -130,20 +132,21 @@ function SettingsLink() {
 
 function AccountMenuItems() {
   const { disconnect } = useAppleMusic()
+  const t = useT().account
   return (
     <>
       <div className="flex flex-col px-2.5 py-2">
-        <span className="text-sm font-semibold">Apple Music 연결됨</span>
-        <span className="text-xs text-muted-foreground">내 보관함과 전곡 듣기를 쓸 수 있어요</span>
+        <span className="text-sm font-semibold">{t.connectedTitle}</span>
+        <span className="text-xs text-muted-foreground">{t.connectedNote}</span>
       </div>
       <div className="my-1 h-px bg-border" />
       <Link href="/library" className={itemClass}>
         <Library />
-        보관함
+        {t.library}
       </Link>
       <Link href="/settings" className={itemClass}>
         <Settings />
-        설정
+        {t.settings}
       </Link>
       <div className="my-1 h-px bg-border" />
       <button
@@ -155,7 +158,7 @@ function AccountMenuItems() {
         }}
       >
         <LogOut />
-        연결 해제
+        {t.disconnect}
       </button>
     </>
   )

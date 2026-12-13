@@ -1,9 +1,9 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
-import { NOT_FOUND_TITLE } from "@/lib/site"
+import { NOT_FOUND_TAB_TITLE } from "@/lib/site"
 
-export const metadata: Metadata = { title: NOT_FOUND_TITLE }
+export const metadata: Metadata = { title: NOT_FOUND_TAB_TITLE }
 
 // 늘 404라서 빠른 이동 검사를 하지 않아요 (검사하면 개발 화면에 경고가 떠요)
 export const instant = false

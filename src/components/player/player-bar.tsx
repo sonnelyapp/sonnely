@@ -6,6 +6,7 @@ import { LoaderCircle, Maximize2, Pause, Play, SkipBack, SkipForward, Volume2, V
 import { CoverArt } from "@/components/cover-art"
 import { Button } from "@/components/ui/button"
 import { formatDuration } from "@/lib/format"
+import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
 import { LiveBadge } from "./live-badge"
 import { NowPlaying } from "./now-playing"
@@ -28,6 +29,7 @@ export function PlayerBar() {
     prev,
     setVolume,
   } = usePlayer()
+  const t = useT().player
   const live = station?.isLive === true
   const [expanded, setExpanded] = useState(false)
   const close = useCallback(() => setExpanded(false), [])
@@ -63,7 +65,7 @@ export function PlayerBar() {
             type="button"
             onClick={() => setExpanded(true)}
             className="flex min-w-0 items-center gap-3 rounded-lg text-left"
-            title="지금 재생 중 화면 열기"
+            title={t.openNowPlaying}
           >
             <CoverArt hue={current.coverHue} src={current.coverUrl} className="size-12 rounded-lg shadow-sm" />
             <div className="min-w-0">
@@ -81,7 +83,7 @@ export function PlayerBar() {
                 size="icon"
                 onClick={prev}
                 disabled={live}
-                aria-label="이전 곡"
+                aria-label={t.previous}
                 className="hidden sm:inline-flex"
               >
                 <SkipBack className="fill-current" />
@@ -90,7 +92,7 @@ export function PlayerBar() {
                 size="icon-lg"
                 className="rounded-full bg-foreground text-background hover:bg-foreground/85"
                 onClick={toggle}
-                aria-label={loading ? "불러오는 중" : isPlaying ? "일시정지" : "재생"}
+                aria-label={loading ? t.loading : isPlaying ? t.pause : t.play}
               >
                 {loading ? (
                   <LoaderCircle className="animate-spin" />
@@ -105,7 +107,7 @@ export function PlayerBar() {
                 size="icon"
                 onClick={next}
                 disabled={live}
-                aria-label="다음 곡"
+                aria-label={t.next}
                 className="hidden sm:inline-flex"
               >
                 <SkipForward className="fill-current" />
@@ -132,7 +134,7 @@ export function PlayerBar() {
               variant="ghost"
               size="icon"
               onClick={() => setVolume(volume > 0 ? 0 : 0.8)}
-              aria-label={volume > 0 ? "음소거" : "음소거 해제"}
+              aria-label={volume > 0 ? t.mute : t.unmute}
             >
               {volume > 0 ? <Volume2 /> : <VolumeX />}
             </Button>
@@ -141,8 +143,8 @@ export function PlayerBar() {
               variant="ghost"
               size="icon"
               onClick={() => setExpanded(true)}
-              aria-label="지금 재생 중 화면 열기"
-              title="크게 보기"
+              aria-label={t.openNowPlaying}
+              title={t.expand}
             >
               <Maximize2 />
             </Button>

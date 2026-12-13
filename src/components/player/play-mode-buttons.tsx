@@ -2,8 +2,8 @@
 
 import { Repeat, Repeat1, Shuffle } from "lucide-react"
 
+import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
-import { REPEAT_LABEL } from "./play-modes"
 import { usePlayer } from "./player-provider"
 
 /** 켜져 있으면 진하게 + 아래 점. 꺼져 있으면 흐리게. 라디오는 순서를 라디오가 정해서 못 눌러요 */
@@ -43,10 +43,11 @@ function ModeButton({
 
 export function ShuffleButton({ className, iconClassName }: { className?: string; iconClassName?: string }) {
   const { shuffle, toggleShuffle } = usePlayer()
+  const t = useT().player
   return (
     <ModeButton
       on={shuffle}
-      label={shuffle ? "셔플 끄기" : "셔플 켜기"}
+      label={shuffle ? t.shuffleOff : t.shuffleOn}
       onClick={toggleShuffle}
       className={className}
     >
@@ -57,11 +58,12 @@ export function ShuffleButton({ className, iconClassName }: { className?: string
 
 export function RepeatButton({ className, iconClassName }: { className?: string; iconClassName?: string }) {
   const { repeat, cycleRepeat } = usePlayer()
+  const t = useT().player
   const Icon = repeat === "one" ? Repeat1 : Repeat
   return (
     <ModeButton
       on={repeat !== "off"}
-      label={`${REPEAT_LABEL[repeat]} (누르면 바꿔요)`}
+      label={`${t.repeat[repeat]} (${t.repeatHint})`}
       onClick={cycleRepeat}
       className={className}
     >

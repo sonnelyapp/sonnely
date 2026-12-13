@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react"
 
 import { SettingsList, SettingsSwitchRow } from "@/components/settings/settings-ui"
+import { formatClockTime } from "@/lib/format"
+import { useLocale, useT } from "@/lib/i18n/locale"
 import { storedSetting } from "@/lib/stored-setting"
 import { usePlayer } from "./player-provider"
 
@@ -31,12 +33,6 @@ function nextTime(at: string, from: number): number {
   return d.getTime()
 }
 
-/** "02:00" → "오전 2:00" */
-function formatAt(at: string): string {
-  const [h, m] = at.split(":").map(Number)
-  return new Intl.DateTimeFormat("ko-KR", { hour: "numeric", minute: "2-digit" }).format(new Date(2000, 0, 1, h, m))
-}
-
 /**
  * 켜 두면 매일 정한 시각에 재생을 멈춰요. 화면에는 아무것도 안 그려요 (layout에 한 번 넣어요).
  * 브라우저 타이머는 백그라운드 탭에서 느려질 수 있어서, 남은 시간이 길면 1분마다 다시 재요.
@@ -45,10 +41,12 @@ export function SleepTimer() {
   const enabled = enabledSetting.useValue()
   const at = atSetting.useValue()
   const player = usePlayer()
-  // 타이머 안에서 최신 재생 상태를 보려고 들고 있어요
-  const playerRef = useRef(player)
+  const locale = useLocale()
+  const t = useT().settings.sleepTimer
+  // 타이머 안에서 최신 재생 상태·말을 보려고 들고 있어요
+  const latest = useRef({ player, locale, t })
   useEffect(() => {
-    playerRef.current = player
+    latest.current = { player, locale, t }
   })
 
   useEffect(() => {
@@ -59,10 +57,10 @@ export function SleepTimer() {
     const tick = () => {
       const now = Date.now()
       if (now >= target) {
-        const { isPlaying, toggle, notify } = playerRef.current
-        if (now - target < LATE_LIMIT_MS && isPlaying) {
-          toggle()
-          notify(`잠자기 타이머로 ${formatAt(at)}에 멈췄어요.`)
+        const { player: p, locale: l, t: tt } = latest.current
+        if (now - target < LATE_LIMIT_MS && p.isPlaying) {
+          p.toggle()
+          p.notify(tt.stopped(formatClockTime(at, l)))
         }
         target = nextTime(at, now)
       }
@@ -79,18 +77,20 @@ export function SleepTimer() {
 export function SleepTimerSetting() {
   const enabled = enabledSetting.useValue()
   const at = atSetting.useValue()
+  const locale = useLocale()
+  const t = useT().settings.sleepTimer
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="px-1 text-sm font-semibold text-muted-foreground">잠자기 타이머</h2>
+      <h2 className="px-1 text-sm font-semibold text-muted-foreground">{t.heading}</h2>
       <SettingsList>
-        <SettingsSwitchRow label="정한 시각에 멈추기" checked={enabled} onChange={enabledSetting.set} />
+        <SettingsSwitchRow label={t.label} checked={enabled} onChange={enabledSetting.set} />
         {enabled && (
           <label className="flex min-h-13 w-full items-center px-4 text-[15px]">
-            멈출 시각
+            {t.stopAt}
             <input
               type="time"
-              aria-label="멈출 시각"
+              aria-label={t.stopAt}
               required
               value={at}
               onChange={(e) => {
@@ -102,9 +102,7 @@ export function SleepTimerSetting() {
         )}
       </SettingsList>
       <p className="px-1 text-xs leading-relaxed text-muted-foreground">
-        {enabled
-          ? `매일 ${formatAt(at)}에 재생을 멈춰요. Sonnely 탭이 열려 있어야 해요.`
-          : "켜 두면 매일 정한 시각에 재생을 멈춰요. 플레이리스트를 틀어 두고 잠들 때 좋아요."}
+        {enabled ? t.onNote(formatClockTime(at, locale)) : t.offNote}
       </p>
     </section>
   )

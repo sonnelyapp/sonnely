@@ -1,12 +1,10 @@
 import { Suspense } from "react"
-import Link from "next/link"
 
-import { Logo } from "@/components/logo"
-import { SearchBox } from "@/components/search-box"
 import { SidebarAccount } from "@/components/user-menu"
 
 import { MyPlaylists } from "./my-playlists"
 import { SideNav, SideNavView } from "./side-nav"
+import { SidebarTop } from "./sidebar-top"
 
 /**
  * 컴퓨터 화면 왼쪽 메뉴: 로고 · 검색 · 홈/신곡/라디오/차트 · 라이브러리 · 내 플레이리스트 · 맨 아래 Apple Music 연결.
@@ -15,15 +13,7 @@ import { SideNav, SideNavView } from "./side-nav"
 export function SiteSidebar() {
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar md:flex">
-      {/* 컴퓨터 앱에서는 이 줄을 잡고 창을 옮겨요 (macOS는 창 버튼 아래로 내려요) */}
-      <div data-drag className="desktop-traffic-inset flex min-h-16 items-center px-5">
-        <Link href="/" aria-label="Sonnely 홈" className="inline-flex">
-          <Logo />
-        </Link>
-      </div>
-      <div className="px-3 pb-3">
-        <SearchBox placeholder="검색" inputClassName="h-9 rounded-lg" panelClassName="w-80" />
-      </div>
+      <SidebarTop />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-3 [scrollbar-width:thin]">
         <Suspense fallback={<SideNavView />}>
           <SideNav />

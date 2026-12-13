@@ -1,4 +1,4 @@
-import { songsToTracks, toCollections } from "./convert"
+import { type AddedItem, songsToTracks, toAddedItems, toCollections } from "./convert"
 import { fetchMeJson } from "./me-client"
 import {
   LIBRARY_ADDED_KEY,
@@ -61,13 +61,12 @@ export function prefetchLibraryWarm(music: MusicKitInstance, version: number) {
       { types: "songs,library-songs", include: "catalog" },
       30
     )
-    void warmFirstPage<AmAlbum | AmPlaylist | AmStation, Collection[]>(
+    void warmFirstPage<AmAlbum | AmPlaylist | AmStation, AddedItem[]>(
       music,
       LIBRARY_ADDED_KEY,
       version,
       "/v1/me/library/recently-added",
-      (items) =>
-        toCollections(items.filter((item): item is AmAlbum | AmPlaylist => item.type !== "stations"))
+      toAddedItems
     )
   }
 

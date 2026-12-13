@@ -140,6 +140,22 @@ export function stationsToCards(stations: AmStation[] | undefined): Station[] {
   return (stations ?? []).flatMap((s) => stationToCard(s) ?? [])
 }
 
+/** One Recently added entry: an album/playlist card, or a station that plays on click */
+export type AddedItem =
+  | { kind: "collection"; id: string; item: Collection }
+  | { kind: "station"; id: string; station: Station }
+
+/** Recently added mixes albums, playlists and stations; keep Apple's order (newest first) */
+export function toAddedItems(items: (AmAlbum | AmPlaylist | AmStation)[] | undefined): AddedItem[] {
+  return (items ?? []).flatMap((item): AddedItem[] => {
+    if (item.type === "stations") {
+      const station = stationToCard(item)
+      return station ? [{ kind: "station", id: station.id, station }] : []
+    }
+    return toCollections([item]).map((card) => ({ kind: "collection", id: card.id, item: card }))
+  })
+}
+
 export function artistToSummary(artist: AmArtist): ArtistSummary | null {
   const a = artist.attributes
   if (!a) return null

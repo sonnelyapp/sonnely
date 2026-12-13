@@ -3,18 +3,23 @@
 import { useState, useSyncExternalStore } from "react"
 import { Popover } from "@base-ui/react/popover"
 import {
+  AudioLines,
+  CassetteTape,
   Check,
   ChevronDown,
   Clapperboard,
+  Clock,
   Disc3,
   GalleryHorizontalEnd,
   LayoutPanelLeft,
   Maximize,
   Minimize2,
+  Mic,
   MicVocal,
   Minus,
   PanelLeftOpen,
   Plus,
+  Type,
 } from "lucide-react"
 
 import { useT } from "@/lib/i18n/locale"
@@ -27,8 +32,13 @@ const MODE_ICONS: Record<NowPlayingMode, typeof Disc3> = {
   classic: LayoutPanelLeft,
   immersive: Maximize,
   vinyl: Disc3,
+  cassette: CassetteTape,
   shelf: GalleryHorizontalEnd,
   lyrics: MicVocal,
+  karaoke: Mic,
+  pulse: AudioLines,
+  poster: Type,
+  clock: Clock,
 }
 
 /** 재생 화면의 Esc 닫기가 메뉴 안에서 누른 Esc는 건너뛰게 붙이는 표시 */

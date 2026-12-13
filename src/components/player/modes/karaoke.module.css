@@ -1,0 +1,59 @@
+/* 노래방: 단어가 왼쪽부터 차오르고, 줄이 바뀔 때 살짝 올라와요 */
+
+.word {
+  --fill: 0%;
+  display: inline-block;
+  background-image: linear-gradient(
+    90deg,
+    var(--foreground) calc(var(--fill) - 4%),
+    color-mix(in oklch, var(--foreground) 90%, transparent) var(--fill),
+    color-mix(in oklch, var(--foreground) 32%, transparent) calc(var(--fill) + 5%)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.swap {
+  animation: karaoke-swap 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes karaoke-swap {
+  from {
+    opacity: 0;
+    transform: translateY(0.22em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.dots {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42em;
+  transform-origin: center;
+}
+
+.dot {
+  width: 0.34em;
+  height: 0.34em;
+  border-radius: 999px;
+  background: var(--karaoke-accent, var(--foreground));
+  box-shadow: 0 0 0.35em color-mix(in oklch, var(--karaoke-accent, var(--foreground)) 45%, transparent);
+}
+
+.still .swap {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swap {
+    animation: none;
+  }
+  .word {
+    transition: none;
+  }
+}

@@ -19,7 +19,7 @@ const WAVES: [number, number, number][] = [
 /** 물결을 다 더했을 때 가장 큰 값. 이걸로 나눠 ±1 안으로 맞춰요 */
 const WAVE_MAX = WAVES.reduce((sum, [k]) => sum + 1 / k, 0)
 /** 고리 기본 반지름 대비 캔버스 반 폭. 가장 크게 일렁여도 들어가요 */
-const BOX = 1.4
+const BOX = 1.5
 /** 고리 안쪽 가장자리를 몇 점으로 그릴지 */
 const STEPS = 180
 
@@ -115,7 +115,7 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
 
       const c = outer * BOX
       // 얇은 고리 전체가 물결치듯 굽이쳐요. 세기가 세면 더 크게
-      const amp = outer * (0.08 + energy * 0.16)
+      const amp = outer * (0.11 + energy * 0.22)
       // 고리 두께도 박자에 맞춰 살짝 두꺼워져요
       const half = outer * (0.054 + energy * 0.027)
 

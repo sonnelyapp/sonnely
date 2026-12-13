@@ -8,6 +8,7 @@ import { SettingsSheet } from "@/components/settings/settings-ui"
 import { Button } from "@/components/ui/button"
 import { editPlaylist } from "@/lib/apple/library"
 import { PLAYLIST_DESCRIPTION_MAX, PLAYLIST_NAME_MAX } from "@/lib/apple/playlist-limits"
+import { useT } from "@/lib/i18n/locale"
 
 const fieldClass =
   "w-full rounded-lg bg-muted px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -28,6 +29,7 @@ export function EditPlaylistDialog({
   const id = useId()
   const { music, libraryChanged } = useAppleMusic()
   const { notify } = usePlayer()
+  const t = useT().library
   const [name, setName] = useState(initialName)
   const [description, setDescription] = useState(initialDescription)
   const [saving, setSaving] = useState(false)
@@ -50,23 +52,23 @@ export function EditPlaylistDialog({
     try {
       await editPlaylist(music, libraryId, title, description)
       libraryChanged()
-      notify("플레이리스트를 고쳤어요.")
+      notify(t.editedPlaylist)
       ref.current?.close()
     } catch (error) {
       console.error(error)
-      notify("플레이리스트를 고치지 못했어요. 잠시 후 다시 해 주세요.")
+      notify(t.editFailed)
       setSaving(false)
     }
   }
 
   return (
-    <SettingsSheet ref={ref} id={id} title="플레이리스트 고치기" onClose={onClose}>
+    <SettingsSheet ref={ref} id={id} title={t.editTitle} onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-3 px-3 pb-2">
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="플레이리스트 이름"
-          aria-label="플레이리스트 이름"
+          placeholder={t.playlistName}
+          aria-label={t.playlistName}
           maxLength={PLAYLIST_NAME_MAX}
           autoFocus
           className={`${fieldClass} h-11`}
@@ -74,18 +76,18 @@ export function EditPlaylistDialog({
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="설명 (없어도 돼요)"
-          aria-label="플레이리스트 설명"
+          placeholder={t.descriptionOptional}
+          aria-label={t.playlistDescription}
           maxLength={PLAYLIST_DESCRIPTION_MAX}
           rows={3}
           className={`${fieldClass} resize-none py-2.5`}
         />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" size="lg" onClick={() => ref.current?.close()}>
-            취소
+            {t.cancel}
           </Button>
           <Button type="submit" size="lg" disabled={!title || saving}>
-            {saving ? "저장하는 중…" : "저장"}
+            {saving ? t.saving : t.save}
           </Button>
         </div>
       </form>

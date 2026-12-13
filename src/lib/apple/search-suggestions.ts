@@ -8,7 +8,10 @@ import type { Track } from "@/lib/types"
 export type TopResult = {
   key: string
   title: string
-  subtitle: string
+  /** 검색창이 고른 말로 보여 줄 종류 */
+  resultKind: "artist" | "album" | "playlist" | "song"
+  /** 앨범 아티스트, 플레이리스트 큐레이터, 곡 아티스트 */
+  by?: string
   image?: string
   /** 아티스트는 동그란 사진이에요 */
   round?: boolean
@@ -35,7 +38,7 @@ function toTopResult(content: AmSong | AmAlbum | AmArtist | AmPlaylist): TopResu
       return {
         key: `artist-${content.id}`,
         title: a.name,
-        subtitle: "아티스트",
+        resultKind: "artist",
         image,
         round: true,
         href: `/artist/${content.id}`,
@@ -45,18 +48,19 @@ function toTopResult(content: AmSong | AmAlbum | AmArtist | AmPlaylist): TopResu
       return {
         key: `album-${content.id}`,
         title: album.name,
-        subtitle: `앨범 · ${album.artistName}`,
+        resultKind: "album",
+        by: album.artistName,
         image,
         href: `/album/${content.id}`,
       }
     }
     case "playlists": {
       const playlist = content.attributes!
-      const by = playlist.curatorName ? ` · ${playlist.curatorName}` : ""
       return {
         key: `playlist-${content.id}`,
         title: playlist.name,
-        subtitle: `플레이리스트${by}`,
+        resultKind: "playlist",
+        by: playlist.curatorName,
         image,
         href: `/playlist/${content.id}`,
       }
@@ -64,7 +68,14 @@ function toTopResult(content: AmSong | AmAlbum | AmArtist | AmPlaylist): TopResu
     case "songs": {
       const track = songToTrack(content)
       if (!track) return null
-      return { key: `song-${content.id}`, title: track.title, subtitle: `노래 · ${track.artistName}`, image, track }
+      return {
+        key: `song-${content.id}`,
+        title: track.title,
+        resultKind: "song",
+        by: track.artistName,
+        image,
+        track,
+      }
     }
     default:
       return null

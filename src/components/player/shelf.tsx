@@ -3,6 +3,7 @@
 import { memo, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react"
 
 import { CoverArt } from "@/components/cover-art"
+import { useT } from "@/lib/i18n/locale"
 import type { Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { MotionArtwork } from "./motion-artwork"
@@ -96,6 +97,7 @@ const ShelfStage = memo(function ShelfStage({
   const suppressClick = useRef(false)
   const wheel = useRef({ acc: 0, until: 0 })
   const [dragging, setDragging] = useState(false)
+  const t = useT().nowPlaying
 
   /** 가운데가 center(소수)일 때 커버마다 자리를 잡아요 */
   const layout = useCallback((center: number) => {
@@ -203,8 +205,8 @@ const ShelfStage = memo(function ShelfStage({
     <div
       ref={stageRef}
       role="group"
-      aria-roledescription="진열대"
-      aria-label={locked ? "지금 곡" : "재생 목록 커버. 옆으로 넘기면 그 곡을 틀어요"}
+      aria-roledescription={t.shelfRole}
+      aria-label={locked ? t.nowSong : t.shelfBrowse}
       data-dragging={dragging ? "" : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -224,7 +226,7 @@ const ShelfStage = memo(function ShelfStage({
           ref={(el) => setCover(at, el)}
           type="button"
           tabIndex={locked ? -1 : 0}
-          aria-label={at === settled ? `${item.title}, 지금 곡` : `${item.title} 틀기`}
+          aria-label={at === settled ? t.nowSongTitle(item.title) : t.playSong(item.title)}
           aria-current={at === settled ? "true" : undefined}
           onClick={() => {
             if (!suppressClick.current) onGo(at)

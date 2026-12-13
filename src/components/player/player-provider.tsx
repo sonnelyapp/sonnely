@@ -28,6 +28,7 @@ import {
   setMusicVolume,
   toQueueItem,
 } from "@/lib/apple/musickit-client"
+import { useT } from "@/lib/i18n/locale"
 import { isPlayable, type PlayableTrack, type Station, type Track } from "@/lib/types"
 import { autoplaySetting } from "./autoplay"
 import {
@@ -102,16 +103,6 @@ const MEDIA_ELEMENT_ID = "apple-music-player"
 
 const PlayerContext = createContext<PlayerContextValue | null>(null)
 
-const NOTICES = {
-  loading: "Apple Music을 준비하고 있어요. 잠시 후 다시 눌러 주세요.",
-  unavailable: "Apple Music 연결을 준비 중이에요. 곧 들을 수 있어요.",
-  error: "Apple Music을 불러오지 못했어요. 새로고침해 주세요.",
-  failed: "이 곡을 재생하지 못했어요.",
-  unplayable: "이 곡은 한국 Apple Music에서 들을 수 없어요.",
-  radioSignIn: "라디오는 Apple Music을 연결하면 들을 수 있어요.",
-  radioQueue: "라디오를 듣는 중에는 다음 곡을 정할 수 없어요.",
-} as const
-
 const DEFAULT_VOLUME = 0.8
 /** 처음 트는 곡은 Apple에서 받는 데 6초쯤 걸릴 때가 있어요 (2026-12-10 측정 2~7초). 넉넉히 기다려요 */
 const START_TIMEOUT_MS = 20_000
@@ -171,10 +162,13 @@ async function setQueueWithRepeats(mk: MusicKitInstance, runs: PlayableTrack[][]
 
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const { status, music, reportAuthError } = useAppleMusic()
-  // 재생 오류 리스너 안에서 최신 함수를 부르려고 들고 있어요
+  const notices = useT().notices
+  // 재생 오류 리스너 안에서 최신 함수·문구를 부르려고 들고 있어요
   const reportAuthErrorRef = useRef(reportAuthError)
+  const noticesRef = useRef(notices)
   useEffect(() => {
     reportAuthErrorRef.current = reportAuthError
+    noticesRef.current = notices
   })
   const [queue, setQueue] = useState<Track[]>([])
   const [queueIndex, setQueueIndex] = useState(-1)
@@ -276,7 +270,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       console.error(event)
       startingRef.current = false
       setLoading(false)
-      setNotice(NOTICES.failed)
+      setNotice(noticesRef.current.failed)
       // 연결이 끊겨서 못 튼 거면 화면 위에 "연결이 끊겼어요"가 떠요
       if (isAppleAuthError(event)) reportAuthErrorRef.current()
     }
@@ -314,7 +308,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   /** MusicKit이 아직 없으면 왜 못 트는지 알려줘요 */
   const ready = useCallback((): MusicKitInstance | null => {
     if (music) return music
-    setNotice(NOTICES[status === "ready" ? "error" : status])
+    setNotice(noticesRef.current[status === "ready" ? "error" : status])
     return null
   }, [music, status])
 
@@ -349,7 +343,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         return
       }
       if (!isPlayable(track)) {
-        setNotice(NOTICES.unplayable)
+        setNotice(noticesRef.current.unplayable)
         return
       }
       // 목록에 없으면 누른 곡만 재생해요
@@ -376,7 +370,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       loaded.catch((error: unknown) => {
         console.error(error)
         stopLoading()
-        setNotice(NOTICES.failed)
+        setNotice(noticesRef.current.failed)
       })
     },
     [current, ready]
@@ -404,7 +398,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       }
       // 라디오는 미리듣기가 없어서 Apple ID를 연결해야 나와요
       if (!mk.isAuthorized) {
-        setNotice(NOTICES.radioSignIn)
+        setNotice(noticesRef.current.radioSignIn)
         return
       }
       stationRef.current = target
@@ -422,7 +416,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       mk.setQueue({ station: target.id, startPlaying: true }).catch((error: unknown) => {
         console.error(error)
         stopLoading()
-        setNotice(NOTICES.failed)
+        setNotice(noticesRef.current.failed)
       })
     },
     [station, ready]
@@ -530,11 +524,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       const mk = ready()
       if (!mk) return
       if (!isPlayable(track)) {
-        setNotice(NOTICES.unplayable)
+        setNotice(noticesRef.current.unplayable)
         return
       }
       if (station) {
-        setNotice(NOTICES.radioQueue)
+        setNotice(noticesRef.current.radioQueue)
         return
       }
       if (!mk.nowPlayingItem) {
@@ -545,10 +539,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       const options = { items: [toQueueItem(track)] }
       const added = where === "next" ? mk.playNext(options) : mk.playLater(options)
       added.then(
-        () => setNotice(where === "next" ? "지금 곡 다음에 나와요." : "재생 목록 맨 끝에 넣었어요."),
+        () => setNotice(where === "next" ? noticesRef.current.playNext : noticesRef.current.playLater),
         (error: unknown) => {
           console.error(error)
-          setNotice(NOTICES.failed)
+          setNotice(noticesRef.current.failed)
         }
       )
     },

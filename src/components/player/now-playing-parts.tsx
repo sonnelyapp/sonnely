@@ -6,6 +6,7 @@ import { LoaderCircle, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X }
 
 import { CoverArt } from "@/components/cover-art"
 import { albumHref, artistHref, formatDuration, formatReleaseDate } from "@/lib/format"
+import { useLocale, useT } from "@/lib/i18n/locale"
 import type { Lyrics } from "@/lib/lyrics/format"
 import type { Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -70,6 +71,7 @@ export function Controls({ compact = false }: { compact?: boolean }) {
     prev,
     setVolume,
   } = usePlayer()
+  const t = useT()
   if (!current) return null
   const remaining = Math.max(0, duration - position)
   const live = station?.isLive === true
@@ -94,7 +96,7 @@ export function Controls({ compact = false }: { compact?: boolean }) {
           type="button"
           onClick={prev}
           disabled={live}
-          aria-label="이전 곡"
+          aria-label={t.player.previous}
           className="grid size-12 place-items-center rounded-full hover:bg-foreground/10 disabled:opacity-35"
         >
           <SkipBack className="size-6 fill-current" />
@@ -102,7 +104,7 @@ export function Controls({ compact = false }: { compact?: boolean }) {
         <button
           type="button"
           onClick={toggle}
-          aria-label={loading ? "불러오는 중" : isPlaying ? "일시정지" : "재생"}
+          aria-label={loading ? t.player.loading : isPlaying ? t.player.pause : t.player.play}
           className={cn(
             "grid place-items-center rounded-full bg-foreground text-background transition-transform hover:scale-105 active:scale-95",
             compact ? "size-14" : "size-16"
@@ -120,7 +122,7 @@ export function Controls({ compact = false }: { compact?: boolean }) {
           type="button"
           onClick={next}
           disabled={live}
-          aria-label="다음 곡"
+          aria-label={t.player.next}
           className="grid size-12 place-items-center rounded-full hover:bg-foreground/10 disabled:opacity-35"
         >
           <SkipForward className="size-6 fill-current" />
@@ -134,7 +136,7 @@ export function Controls({ compact = false }: { compact?: boolean }) {
           <button
             type="button"
             onClick={() => setVolume(volume > 0 ? 0 : 0.8)}
-            aria-label={volume > 0 ? "음소거" : "음소거 해제"}
+            aria-label={volume > 0 ? t.player.mute : t.player.unmute}
             className="hover:text-foreground"
           >
             {volume > 0 ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
@@ -161,11 +163,12 @@ export function SidePanel({
 }) {
   // 고르기 전에는 가사가 있으면 가사, 없으면 다음 곡을 보여줘요
   const [picked, setPicked] = useState<Panel | null>(null)
+  const t = useT().nowPlaying
   const panel: Panel = picked === "lyrics" && !lyrics ? "queue" : (picked ?? (lyrics ? "lyrics" : "queue"))
   const tabs: { id: Panel; label: string }[] = [
-    ...(lyrics ? [{ id: "lyrics" as const, label: "가사" }] : []),
-    { id: "queue", label: "다음 곡" },
-    { id: "info", label: "곡 정보" },
+    ...(lyrics ? [{ id: "lyrics" as const, label: t.lyrics }] : []),
+    { id: "queue", label: t.upNext },
+    { id: "info", label: t.songInfo },
   ]
 
   return (
@@ -203,6 +206,7 @@ export function SidePanel({
 export function QueueList({ limit }: { limit?: number }) {
   const { queue, queueIndex, autoplayed, repeat, station, jumpTo, removeFromQueue, moveInQueue } = usePlayer()
   const autoplay = autoplaySetting.useValue()
+  const t = useT().nowPlaying
   const [dragFrom, setDragFrom] = useState<number | null>(null)
   const [dropAt, setDropAt] = useState<number | null>(null)
   // 재생 목록에서 몇 번째 자리인지도 같이 들고 다녀요 (같은 곡이 두 번 있을 수 있어요)
@@ -219,27 +223,27 @@ export function QueueList({ limit }: { limit?: number }) {
   const autoplayStart = upcoming.findIndex(({ track }) => autoplayed.has(track.id))
 
   if (repeat === "one" && !station) {
-    return <p className="py-2 text-sm text-muted-foreground">지금 곡을 계속 반복하고 있어요.</p>
+    return <p className="py-2 text-sm text-muted-foreground">{t.repeatOne}</p>
   }
 
   if (upcoming.length === 0 && station) {
     return (
       <p className="py-2 text-sm text-muted-foreground">
-        {station.isLive ? "생방송이라 다음 곡을 미리 볼 수 없어요." : "다음 곡은 라디오가 이어서 골라 줘요."}
+        {station.isLive ? t.liveNoQueue : t.radioPicks}
       </p>
     )
   }
 
   if (upcoming.length === 0 && autoplay && queueIndex >= 0) {
-    return <p className="py-2 text-sm text-muted-foreground">이 곡이 끝나면 비슷한 곡을 이어서 틀어요.</p>
+    return <p className="py-2 text-sm text-muted-foreground">{t.autoplayNext}</p>
   }
 
   if (upcoming.length === 0) {
     return (
       <p className="py-2 text-sm leading-relaxed text-muted-foreground">
-        다음에 나올 곡이 없어요.
+        {t.queueEmpty}
         <br />
-        앨범이나 플레이리스트에서 &lsquo;전체 재생&rsquo;을 누르면 여기에 이어서 쌓여요.
+        {t.queueHint}
       </p>
     )
   }
@@ -251,7 +255,7 @@ export function QueueList({ limit }: { limit?: number }) {
 
   return (
     <ol className="-mx-2 flex flex-col">
-      {upcoming.map(({ track: t, at }, i) => {
+      {upcoming.map(({ track, at }, i) => {
         // 지금 곡 뒤에 있는 곡만 빼거나 옮길 수 있어요 (전체 반복으로 다시 보이는 앞쪽 곡은 그대로)
         const editable = !limit && at > queueIndex
         const dropping = dragFrom !== null && dropAt === at && dragFrom !== at
@@ -259,7 +263,7 @@ export function QueueList({ limit }: { limit?: number }) {
           <Fragment key={at}>
             {i === autoplayStart && (
               <li className={cn("px-2 pb-1 text-xs font-bold text-muted-foreground", i > 0 && "pt-4")}>
-                자동 재생 · 비슷한 곡
+                {t.autoplaySimilar}
               </li>
             )}
             <li
@@ -294,19 +298,19 @@ export function QueueList({ limit }: { limit?: number }) {
                 onClick={() => jumpTo(at)}
                 className="flex min-w-0 flex-1 items-center gap-3 p-2 text-left"
               >
-                <CoverArt hue={t.coverHue} src={t.coverUrl} className="size-11" />
+                <CoverArt hue={track.coverHue} src={track.coverUrl} className="size-11" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{t.title}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{t.artistName}</span>
+                  <span className="block truncate text-sm font-semibold">{track.title}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{track.artistName}</span>
                 </span>
-                <span className="text-xs text-muted-foreground tabular-nums">{formatDuration(t.durationSec)}</span>
+                <span className="text-xs text-muted-foreground tabular-nums">{formatDuration(track.durationSec)}</span>
               </button>
               {editable && (
                 <button
                   type="button"
                   onClick={() => removeFromQueue(at)}
-                  aria-label={`${t.title} 목록에서 빼기`}
-                  title="목록에서 빼기"
+                  aria-label={t.removeFromQueue(track.title)}
+                  title={t.removeFromQueueShort}
                   className="mr-1 grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-foreground/10 hover:text-foreground focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
                 >
                   <X className="size-4" />
@@ -321,11 +325,13 @@ export function QueueList({ limit }: { limit?: number }) {
 }
 
 export function TrackDetails({ track, onNavigate }: { track: Track; onNavigate: () => void }) {
+  const t = useT().nowPlaying
+  const locale = useLocale()
   const rows = [
-    { label: "앨범", value: track.albumName },
-    { label: "장르", value: track.genre },
-    { label: "발매일", value: track.releaseDate ? formatReleaseDate(track.releaseDate) : undefined },
-    { label: "길이", value: track.durationSec ? formatDuration(track.durationSec) : undefined },
+    { label: t.album, value: track.albumName },
+    { label: t.genre, value: track.genre },
+    { label: t.releaseDate, value: track.releaseDate ? formatReleaseDate(track.releaseDate, locale) : undefined },
+    { label: t.duration, value: track.durationSec ? formatDuration(track.durationSec) : undefined },
   ].filter((r) => r.value)
   return (
     <div className="flex flex-col gap-6">
@@ -343,7 +349,7 @@ export function TrackDetails({ track, onNavigate }: { track: Track; onNavigate: 
           onClick={onNavigate}
           className="self-start rounded-full border border-foreground/20 px-4 py-2 text-sm font-semibold hover:bg-foreground/10"
         >
-          앨범 보기
+          {t.viewAlbum}
         </Link>
       )}
     </div>

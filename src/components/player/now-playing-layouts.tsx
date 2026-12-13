@@ -8,6 +8,7 @@ import { ListMusic, LoaderCircle, MessageSquareQuote, Pause, Play, SkipBack, Ski
 import { CoverArt } from "@/components/cover-art"
 import { TrackMenu } from "@/components/track/track-menu"
 import { artworkUrl } from "@/lib/apple/convert"
+import { useT } from "@/lib/i18n/locale"
 import type { Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { LyricsView } from "./lyrics-view"
@@ -51,10 +52,11 @@ export function ClassicLayout({ track, lyrics, onNavigate }: LayoutProps) {
 /** 몰입: 커버·가사가 경계선 없이 이어지고, 곡 카드는 왼쪽 아래에 떠 있어요 */
 export function ImmersiveLayout({ track, lyrics: { lyrics }, onNavigate }: LayoutProps) {
   const [picked, setPicked] = useState<"lyrics" | "queue">("lyrics")
+  const t = useT().nowPlaying
   const panel = picked === "lyrics" && lyrics !== null ? "lyrics" : "queue"
   const panels = [
-    { id: "queue" as const, label: "다음 곡", Icon: ListMusic },
-    ...(lyrics ? [{ id: "lyrics" as const, label: "가사", Icon: MessageSquareQuote }] : []),
+    { id: "queue" as const, label: t.upNext, Icon: ListMusic },
+    ...(lyrics ? [{ id: "lyrics" as const, label: t.lyrics, Icon: MessageSquareQuote }] : []),
   ]
 
   return (
@@ -71,14 +73,14 @@ export function ImmersiveLayout({ track, lyrics: { lyrics }, onNavigate }: Layou
           )
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-6 pb-28 md:px-6 md:pt-16 md:pr-12 lg:px-8 lg:pr-16">
-            <p className="mb-3 text-sm font-bold text-muted-foreground">다음 곡</p>
+            <p className="mb-3 text-sm font-bold text-muted-foreground">{t.upNext}</p>
             <QueueList />
           </div>
         )}
         {panels.length > 1 && (
           <div
             role="tablist"
-            aria-label="오른쪽에 보일 것"
+            aria-label={t.sidePanel}
             className="absolute right-5 bottom-6 hidden gap-0.5 rounded-xl border border-white/15 bg-black/25 p-1 backdrop-blur-md md:flex lg:right-10 lg:bottom-8"
           >
             {panels.map(({ id, label, Icon }) => (
@@ -114,6 +116,7 @@ export function ImmersiveLayout({ track, lyrics: { lyrics }, onNavigate }: Layou
 /** 커버 색이 비치는 밝은 유리 카드. 곡 이름과 재생 버튼, 재생 위치 */
 function ImmersiveCard({ track, onNavigate }: { track: Track; onNavigate: () => void }) {
   const { isPlaying, loading, station, toggle, next, prev } = usePlayer()
+  const t = useT()
   const live = station?.isLive === true
   const button = "grid size-9 shrink-0 place-items-center rounded-full hover:bg-foreground/10 disabled:opacity-35"
 
@@ -123,13 +126,13 @@ function ImmersiveCard({ track, onNavigate }: { track: Track; onNavigate: () => 
         <div className="mr-1 min-w-0 flex-1">
           <TrackInfo track={track} onNavigate={onNavigate} size="sm" />
         </div>
-        <button type="button" onClick={prev} disabled={live} aria-label="이전 곡" className={button}>
+        <button type="button" onClick={prev} disabled={live} aria-label={t.player.previous} className={button}>
           <SkipBack className="size-4 fill-current" />
         </button>
         <button
           type="button"
           onClick={toggle}
-          aria-label={loading ? "불러오는 중" : isPlaying ? "일시정지" : "재생"}
+          aria-label={loading ? t.player.loading : isPlaying ? t.player.pause : t.player.play}
           className={button}
         >
           {loading ? (
@@ -140,7 +143,7 @@ function ImmersiveCard({ track, onNavigate }: { track: Track; onNavigate: () => 
             <Play className="size-5 fill-current" />
           )}
         </button>
-        <button type="button" onClick={next} disabled={live} aria-label="다음 곡" className={button}>
+        <button type="button" onClick={next} disabled={live} aria-label={t.player.next} className={button}>
           <SkipForward className="size-4 fill-current" />
         </button>
         {!live && <TrackMenu track={track} />}
@@ -160,6 +163,7 @@ export function VinylLayout({
   playing: boolean
   onNavigate: () => void
 }) {
+  const t = useT().nowPlaying
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center gap-8 overflow-y-auto px-6 pt-6 pb-10 md:flex-row md:justify-center md:gap-16 md:overflow-hidden md:px-14 md:pt-0 lg:gap-24">
       <Vinyl track={track} playing={playing} />
@@ -167,7 +171,7 @@ export function VinylLayout({
         <TrackInfo track={track} onNavigate={onNavigate} />
         <Controls />
         <div className="hidden md:block">
-          <p className="mb-2 text-xs font-bold text-muted-foreground">다음 곡</p>
+          <p className="mb-2 text-xs font-bold text-muted-foreground">{t.upNext}</p>
           <QueueList limit={3} />
         </div>
       </div>
@@ -192,6 +196,7 @@ export function ShelfLayout({ track, onNavigate }: { track: Track; onNavigate: (
 
 /** 가사: 가사가 화면을 채우고, 부르는 줄은 글자에 색이 차올라요 */
 export function LyricsLayout({ track, lyrics: { lyrics, instrumental }, onNavigate }: LayoutProps) {
+  const t = useT().nowPlaying
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {lyrics ? (
@@ -206,11 +211,7 @@ export function LyricsLayout({ track, lyrics: { lyrics, instrumental }, onNaviga
             <MotionArtwork track={track} />
           </CoverArt>
           <p className="text-sm text-muted-foreground">
-            {lyrics === undefined
-              ? "가사를 찾는 중이에요…"
-              : instrumental
-                ? "연주곡이라 가사가 없어요."
-                : "이 곡은 가사를 찾지 못했어요."}
+            {lyrics === undefined ? t.findingLyrics : instrumental ? t.instrumental : t.noLyrics}
           </p>
         </div>
       )}

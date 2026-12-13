@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react"
 
+import { useT } from "@/lib/i18n/locale"
 import { useAppleMusic } from "./apple-music-provider"
 
 /**
@@ -11,6 +12,7 @@ import { useAppleMusic } from "./apple-music-provider"
  */
 export function ConnectionLostNotice() {
   const { connectionLost, reconnect, dismissConnectionLost } = useAppleMusic()
+  const t = useT().apple
   if (!connectionLost) return null
   return (
     <div
@@ -18,18 +20,18 @@ export function ConnectionLostNotice() {
       className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-[80] flex justify-center px-4"
     >
       <div className="pointer-events-auto flex max-w-full animate-in items-center gap-3 rounded-full bg-foreground py-1.5 pr-1.5 pl-4 text-sm text-background shadow-xl duration-200 fade-in slide-in-from-top-2">
-        <p className="min-w-0 truncate font-semibold">Apple Music 연결이 끊겼어요</p>
+        <p className="min-w-0 truncate font-semibold">{t.disconnected}</p>
         <button
           type="button"
           onClick={() => void reconnect()}
           className="shrink-0 rounded-full bg-background px-3 py-1.5 text-xs font-bold text-foreground transition-opacity hover:opacity-85"
         >
-          다시 연결
+          {t.reconnect}
         </button>
         <button
           type="button"
           onClick={dismissConnectionLost}
-          aria-label="알림 닫기"
+          aria-label={t.dismiss}
           className="-ml-1 grid size-7 shrink-0 place-items-center rounded-full text-background/70 transition-colors hover:text-background"
         >
           <X className="size-4" aria-hidden />

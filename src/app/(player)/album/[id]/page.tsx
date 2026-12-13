@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/album/[id]">): Pr
   const cover = artworkUrl(a.artwork?.url, 1200)
   return {
     title: `${a.name} - ${a.artistName}`,
-    description: `${a.artistName}의 앨범 ${a.name}`,
+    description: `${a.name} by ${a.artistName}`,
     openGraph: { images: cover ? [{ url: cover, width: 1200, height: 1200 }] : undefined },
   }
 }

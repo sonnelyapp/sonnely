@@ -11,6 +11,7 @@ import { LibraryAuthExpired, LibraryLoadError } from "@/components/library/libra
 import { isAppleNotFoundError } from "@/lib/apple/music-request"
 import type { MusicKitInstance } from "@/lib/apple/musickit-client"
 import type { AmAlbum, AmList, AmPlaylist, AmSong } from "@/lib/apple/types"
+import { useT } from "@/lib/i18n/locale"
 
 /** 내 플레이리스트·큰 앨범은 길 수 있어서 1,000곡까지 불러와요 */
 const MAX_COLLECTION_TRACKS = 1000
@@ -51,6 +52,7 @@ export function LibraryAlbum({ id }: { id: string }) {
 
 /** 내 플레이리스트 (p.xxx) */
 export function LibraryPlaylist({ id }: { id: string }) {
+  const t = useT().library
   const state = useAppleLoader(`playlist:${id}`, async (music) => {
     const [list, tracks] = await Promise.all([
       fetchMeResource<AmList<AmPlaylist>>(music, `/v1/me/library/playlists/${id}`),
@@ -66,5 +68,5 @@ export function LibraryPlaylist({ id }: { id: string }) {
   if (state.status === "auth-expired") return <LibraryAuthExpired />
   if (state.status === "error") return <LibraryLoadError retry={state.retry} />
   if (!state.data) notFound()
-  return <PlaylistView playlist={state.data} curator="내 플레이리스트" />
+  return <PlaylistView playlist={state.data} curator={t.myPlaylist} />
 }

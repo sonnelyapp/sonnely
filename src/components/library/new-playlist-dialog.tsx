@@ -8,6 +8,7 @@ import { SettingsSheet } from "@/components/settings/settings-ui"
 import { Button } from "@/components/ui/button"
 import { createPlaylist } from "@/lib/apple/library"
 import { PLAYLIST_NAME_MAX } from "@/lib/apple/playlist-limits"
+import { useT } from "@/lib/i18n/locale"
 import type { Track } from "@/lib/types"
 
 /** 이름을 적고 만들면 tracks 를 담은 새 플레이리스트가 내 보관함에 생겨요. 뜨자마자 열려요 */
@@ -16,6 +17,7 @@ export function NewPlaylistDialog({ tracks, onClose }: { tracks: Track[]; onClos
   const id = useId()
   const { music, libraryChanged } = useAppleMusic()
   const { notify } = usePlayer()
+  const t = useT().library
   const [name, setName] = useState("")
   const [saving, setSaving] = useState(false)
 
@@ -31,33 +33,33 @@ export function NewPlaylistDialog({ tracks, onClose }: { tracks: Track[]; onClos
     try {
       await createPlaylist(music, title, tracks)
       libraryChanged()
-      notify(`'${title}' 플레이리스트를 만들었어요.`)
+      notify(t.createdPlaylist(title))
       ref.current?.close()
     } catch (error) {
       console.error(error)
-      notify("플레이리스트를 만들지 못했어요.")
+      notify(t.createFailed)
       setSaving(false)
     }
   }
 
   return (
-    <SettingsSheet ref={ref} id={id} title="새 플레이리스트" onClose={onClose}>
+    <SettingsSheet ref={ref} id={id} title={t.newPlaylist} onClose={onClose}>
       <form onSubmit={submit} className="flex flex-col gap-4 px-3 pb-2">
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="플레이리스트 이름"
-          aria-label="플레이리스트 이름"
+          placeholder={t.playlistName}
+          aria-label={t.playlistName}
           maxLength={PLAYLIST_NAME_MAX}
           autoFocus
           className="h-11 w-full rounded-lg bg-muted px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" size="lg" onClick={() => ref.current?.close()}>
-            취소
+            {t.cancel}
           </Button>
           <Button type="submit" size="lg" disabled={!name.trim() || saving}>
-            {saving ? "만드는 중…" : "만들기"}
+            {saving ? t.creating : t.create}
           </Button>
         </div>
       </form>

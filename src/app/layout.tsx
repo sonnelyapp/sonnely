@@ -6,7 +6,7 @@ import { ThemeWatcher } from "@/components/theme/theme-mode"
 import { siteUrl } from "@/lib/site"
 import { THEME_COLORS, THEME_SCRIPT } from "@/lib/theme-script"
 
-const DESCRIPTION = "Apple Music을 연결해서 차트, 검색, 내 보관함을 예쁜 재생 화면으로 듣는 음악 플레이어"
+const DESCRIPTION = "A music player that connects to Apple Music for charts, search, and your library, with a beautiful Now Playing screen"
 
 export const metadata: Metadata = {
   // 공유 미리보기(카카오톡, X 등)에 쓰는 이미지·주소의 기준
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   openGraph: {
     siteName: "Sonnely",
-    locale: "ko_KR",
+    locale: "en_US",
     type: "website",
     description: DESCRIPTION,
   },

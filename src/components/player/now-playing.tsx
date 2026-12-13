@@ -3,6 +3,7 @@
 import { useEffect } from "react"
 import { ChevronDown } from "lucide-react"
 
+import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
 import { NOW_PLAYING_MENU_ATTR, NowPlayingMenu } from "./now-playing-menu"
 import { useNowPlayingMode } from "./now-playing-mode"
@@ -24,6 +25,7 @@ import {
 export function NowPlaying({ onClose }: { onClose: () => void }) {
   const { current, isPlaying, station } = usePlayer()
   const mode = useNowPlayingMode()
+  const t = useT().nowPlaying
   // 라이브 라디오는 곡을 알 수 없어서 가사도 찾지 않아요
   const lyrics = useLyrics(station?.isLive ? null : current)
   const colors = useCoverColors(current)
@@ -51,7 +53,7 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="지금 재생 중"
+      aria-label={t.title}
       data-titlebar="dark"
       className="np-root np-dark fixed inset-0 z-[60] flex animate-in flex-col overflow-hidden bg-background text-foreground duration-300 slide-in-from-bottom"
       style={{ "--np-c1": colors.base } as React.CSSProperties}
@@ -80,8 +82,8 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
               "grid size-10 place-items-center rounded-full hover:bg-foreground/10",
               mode === "immersive" && "bg-black/30 backdrop-blur-md"
             )}
-            aria-label="닫기"
-            title="닫기 (Esc)"
+            aria-label={t.close}
+            title={t.closeHint}
           >
             <ChevronDown className="size-6" />
           </button>

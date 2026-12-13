@@ -33,23 +33,33 @@ import {
   LIBRARY_SONGS_KEY,
 } from "@/lib/apple/me-cache"
 import type { AmAlbum, AmArtist, AmList, AmPlaylist, AmSong, AmStation } from "@/lib/apple/types"
+import { useT } from "@/lib/i18n/locale"
 import type { ArtistSummary, Collection, Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 type Tab = "recent" | "added" | "playlists" | "albums" | "songs" | "artists"
 
-/** 컴퓨터 화면에서는 왼쪽 메뉴 "라이브러리" 아래 항목, 휴대폰에서는 위쪽 칩이에요 */
-const TABS: { id: Tab; label: string; empty: string }[] = [
-  { id: "recent", label: "최근 들은 곡", empty: "아직 들은 곡이 없어요." },
-  { id: "added", label: "최근 추가된 항목", empty: "최근에 보관함에 담은 앨범·플레이리스트가 없어요." },
-  { id: "playlists", label: "플레이리스트", empty: "아직 플레이리스트가 없어요." },
-  { id: "albums", label: "앨범", empty: "보관함에 담은 앨범이 없어요." },
-  { id: "songs", label: "노래", empty: "보관함에 담은 노래가 없어요." },
-  { id: "artists", label: "아티스트", empty: "보관함에 담은 아티스트가 없어요." },
-]
+const TAB_IDS: Tab[] = ["recent", "added", "playlists", "albums", "songs", "artists"]
 
-function emptyText(tab: Tab): string {
-  return TABS.find((t) => t.id === tab)?.empty ?? ""
+function tabCopy(t: ReturnType<typeof useT>, tab: Tab) {
+  switch (tab) {
+    case "recent":
+      return { label: t.nav.recentlyPlayed, empty: t.library.emptyRecent }
+    case "added":
+      return { label: t.nav.recentlyAdded, empty: t.library.emptyAdded }
+    case "playlists":
+      return { label: t.playlists.heading, empty: t.library.emptyPlaylists }
+    case "albums":
+      return { label: t.nav.albums, empty: t.library.emptyAlbums }
+    case "songs":
+      return { label: t.nav.songs, empty: t.library.emptySongs }
+    case "artists":
+      return { label: t.nav.artists, empty: t.library.emptyArtists }
+  }
+}
+
+function emptyText(t: ReturnType<typeof useT>, tab: Tab): string {
+  return tabCopy(t, tab).empty
 }
 
 /** 보관함은 아주 클 수 있어서 앞에서부터 이만큼만 보여줘요 */
@@ -61,38 +71,39 @@ const PAGE_SIZE = 100
 const TRACK_RENDER_CHUNK = 80
 
 function toTab(value: string | null): Tab {
-  return TABS.some((t) => t.id === value) ? (value as Tab) : "recent"
+  return TAB_IDS.includes(value as Tab) ? (value as Tab) : "recent"
 }
 
 export function LibraryView() {
+  const t = useT()
   const tab = toTab(useSearchParams().get("tab"))
-  const label = TABS.find((t) => t.id === tab)?.label
+  const label = tabCopy(t, tab).label
 
   return (
     <>
       {/* 휴대폰은 "보관함" + 칩, 컴퓨터는 왼쪽 메뉴에서 고른 항목 이름이 제목이에요 */}
       <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight md:text-[2.25rem]">
-        <span className="md:hidden">보관함</span>
+        <span className="md:hidden">{t.nav.library}</span>
         <span className="hidden md:inline">{label}</span>
       </h1>
       <nav
-        aria-label="보관함 목록"
+        aria-label={t.library.lists}
         className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:hidden"
       >
-        {TABS.map((t) => (
+        {TAB_IDS.map((id) => (
           <Link
-            key={t.id}
-            href={t.id === "recent" ? "/library" : `/library?tab=${t.id}`}
+            key={id}
+            href={id === "recent" ? "/library" : `/library?tab=${id}`}
             scroll={false}
-            aria-current={t.id === tab ? "page" : undefined}
+            aria-current={id === tab ? "page" : undefined}
             className={cn(
               "inline-flex h-9 shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition-colors",
-              t.id === tab
+              id === tab
                 ? "border-foreground bg-foreground text-background"
                 : "text-muted-foreground hover:border-foreground/30 hover:text-foreground"
             )}
           >
-            {t.label}
+            {tabCopy(t, id).label}
           </Link>
         ))}
       </nav>
@@ -107,6 +118,7 @@ export function LibraryView() {
 }
 
 function RecentTracks() {
+  const t = useT()
   const state = useAppleProgressiveLoader<Track[]>(LIBRARY_RECENT_KEY, (music, push) =>
     loadMePages<AmSong, Track[]>(music, push, {
       path: "/v1/me/recent/played/tracks",
@@ -120,10 +132,11 @@ function RecentTracks() {
       empty: [],
     })
   )
-  return <TrackListState state={state} empty={emptyText("recent")} />
+  return <TrackListState state={state} empty={emptyText(t, "recent")} />
 }
 
 function LibrarySongs() {
+  const t = useT()
   const state = useAppleProgressiveLoader<Track[]>(LIBRARY_SONGS_KEY, (music, push) =>
     loadMePages<AmSong, Track[]>(music, push, {
       path: "/v1/me/library/songs",
@@ -136,15 +149,17 @@ function LibrarySongs() {
       empty: [],
     })
   )
-  return <TrackListState state={state} empty={emptyText("songs")} sortTab="songs" />
+  return <TrackListState state={state} empty={emptyText(t, "songs")} sortTab="songs" />
 }
 
 function LibraryPlaylists() {
+  const t = useT()
   const state = useAppleProgressiveLoader<Collection[]>(LIBRARY_PLAYLISTS_KEY, loadLibraryPlaylists)
-  return <GridState state={state} empty={emptyText("playlists")} sortTab="playlists" />
+  return <GridState state={state} empty={emptyText(t, "playlists")} sortTab="playlists" />
 }
 
 function LibraryAlbums() {
+  const t = useT()
   const state = useAppleProgressiveLoader<Collection[]>("library-albums", async (music, push) => {
     // 최근 담은 앨범을 먼저 그리고, 나머지 보관함 앨범은 뒤에서 이어 붙여요
     const recentPage = await fetchMeResource<AmList<AmAlbum>>(music, "/v1/me/library/recently-added", {
@@ -171,11 +186,12 @@ function LibraryAlbums() {
       limit = PAGE_SIZE
     }
   })
-  return <GridState state={state} empty={emptyText("albums")} sortTab="albums" />
+  return <GridState state={state} empty={emptyText(t, "albums")} sortTab="albums" />
 }
 
 /** 최근에 보관함에 담은 앨범·플레이리스트 (Apple은 한 번에 25개씩 줘요) */
 function RecentlyAdded() {
+  const t = useT()
   const state = useAppleProgressiveLoader<Collection[]>(LIBRARY_ADDED_KEY, (music, push) =>
     loadMePages<AmAlbum | AmPlaylist | AmStation, Collection[]>(music, push, {
       path: "/v1/me/library/recently-added",
@@ -188,11 +204,12 @@ function RecentlyAdded() {
       empty: [],
     })
   )
-  return <GridState state={state} empty={emptyText("added")} />
+  return <GridState state={state} empty={emptyText(t, "added")} />
 }
 
 /** 보관함 아티스트. 사진과 아티스트 페이지는 카탈로그 아티스트로 이어 줘요 */
 function LibraryArtists() {
+  const t = useT()
   const state = useAppleProgressiveLoader<ArtistSummary[]>("library-artists", (music, push) =>
     loadMePages<AmArtist, ArtistSummary[]>(music, push, {
       path: "/v1/me/library/artists",
@@ -210,7 +227,7 @@ function LibraryArtists() {
     })
   )
   if (state.status !== "done") return <Pending state={state} />
-  if (state.data.length === 0) return <Empty>{emptyText("artists")}</Empty>
+  if (state.data.length === 0) return <Empty>{emptyText(t, "artists")}</Empty>
   return (
     <div className="grid grid-cols-3 gap-x-5 gap-y-7 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
       {state.data.map((artist) => (
@@ -287,10 +304,14 @@ function SortedGrid({ items, tab }: { items: Collection[]; tab: SortTab }) {
 }
 
 function CollectionGrid({ items }: { items: Collection[] }) {
+  const myPlaylist = useT().library.myPlaylist
   return (
     <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
       {items.map((item) => (
-        <CollectionCard key={item.id} item={item} />
+        <CollectionCard
+          key={item.id}
+          item={item.kind === "playlist" && !item.subtitle ? { ...item, subtitle: myPlaylist } : item}
+        />
       ))}
     </div>
   )
@@ -312,8 +333,9 @@ function Empty({ children }: { children: React.ReactNode }) {
 }
 
 export function LibrarySkeleton() {
+  const t = useT()
   return (
-    <div className="flex flex-col gap-2" aria-busy="true" aria-label="보관함 불러오는 중">
+    <div className="flex flex-col gap-2" aria-busy="true" aria-label={t.library.loading}>
       {Array.from({ length: 8 }, (_, i) => (
         <div key={i} className="h-14 animate-pulse rounded-lg bg-muted" />
       ))}

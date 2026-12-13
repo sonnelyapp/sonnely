@@ -49,7 +49,7 @@ export function prefetchLibraryWarm(music: MusicKitInstance, version: number) {
       LIBRARY_PLAYLISTS_KEY,
       version,
       "/v1/me/library/playlists",
-      (items) => toCollections(items, "내 플레이리스트")
+      (items) => toCollections(items, "")
     )
     void warmFirstPage<AmSong, Track[]>(
       music,

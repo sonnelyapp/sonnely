@@ -6,6 +6,7 @@ import { useAppleApi } from "@/components/apple/use-apple-api"
 import { FeaturedStationCard, StationCard } from "@/components/radio/station-card"
 import { stationToCard, toCollections } from "@/lib/apple/convert"
 import type { AmAlbum, AmList, AmPlaylist, AmRecommendation, AmStation } from "@/lib/apple/types"
+import { useT } from "@/lib/i18n/locale"
 import type { Collection, Station } from "@/lib/types"
 
 type Content = AmAlbum | AmPlaylist | AmStation
@@ -39,6 +40,7 @@ const MAX_GROUPS = 5
  * 첫 묶음은 큰 카드로, 나머지 묶음은 제목을 단 카드 줄로 보여줘요.
  */
 export function ForYou() {
+  const t = useT().home
   const state = useAppleApi<AmList<AmRecommendation>>("/v1/me/recommendations", { limit: 10 })
   if (state.status !== "done") return null
 
@@ -47,7 +49,7 @@ export function ForYou() {
     .filter((group) => group.attributes?.kind !== "recently-played")
     .map((group) => ({
       id: group.id,
-      title: group.attributes?.title?.stringForDisplay ?? "추천",
+      title: group.attributes?.title?.stringForDisplay ?? t.recommended,
       items: toShelfItems(group.relationships?.contents?.data),
     }))
     .filter((group) => group.items.length > 0)
@@ -75,6 +77,7 @@ export function ForYou() {
 
 /** 홈: 최근에 들은 앨범·플레이리스트·라디오 (Apple ID를 연결했을 때만) */
 export function RecentlyPlayed() {
+  const t = useT().home
   const state = useAppleApi<AmList<Content>>("/v1/me/recent/played", { limit: 10 })
   if (state.status !== "done") return null
 
@@ -82,7 +85,7 @@ export function RecentlyPlayed() {
   if (items.length === 0) return null
 
   return (
-    <ShelfSection title="최근 재생한 음악" href="/library">
+    <ShelfSection title={t.recentlyPlayed} href="/library">
       {items.map((entry) => (
         <ShelfCard key={entry.key} entry={entry} />
       ))}

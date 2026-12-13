@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/playlist/[id]">):
   const cover = artworkUrl(a.artwork?.url, 1200)
   return {
     title: a.name,
-    description: a.curatorName ? `${a.curatorName}의 플레이리스트` : "Apple Music 플레이리스트",
+    description: a.curatorName ? `A playlist by ${a.curatorName}` : "Apple Music playlist",
     openGraph: { images: cover ? [{ url: cover, width: 1200, height: 1200 }] : undefined },
   }
 }

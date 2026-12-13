@@ -14,6 +14,7 @@ import {
   type UIEvent,
 } from "react"
 
+import { useT } from "@/lib/i18n/locale"
 import { type Lyrics, type TimedWord, activeLineIndex, timeWords } from "@/lib/lyrics/format"
 import { cn } from "@/lib/utils"
 import { useLyricsDelay } from "./lyrics-delay"
@@ -355,6 +356,7 @@ export function LyricsView({
   className?: string
 }) {
   const { current, isPlaying, position: roughPosition, readPlaybackTime, duration, seek } = usePlayer()
+  const t = useT().nowPlaying
   const delay = useLyricsDelay()
   const boxRef = useRef<HTMLDivElement>(null)
   const manualUntil = useRef(0)
@@ -432,7 +434,7 @@ export function LyricsView({
         >
           {preview && lyrics.synced && (
             <p className="text-xs font-semibold text-muted-foreground">
-              미리듣기 중이라 가사가 노래에 맞춰 넘어가지 않아요.
+              {t.previewLyrics}
             </p>
           )}
           {introDots && (
@@ -447,7 +449,7 @@ export function LyricsView({
               )}
               style={lineMotion(active < 0 ? "active" : "past", active < 0 ? 0 : -(active + 1), big, focus)}
               role="img"
-              aria-label="반주 중"
+              aria-label={t.interlude}
             >
               <InterludeDots from={0} until={Math.max(0.1, (startAt ?? 0) - 0.3)} big={big} live={active < 0} />
             </div>
@@ -483,8 +485,8 @@ export function LyricsView({
                       gap
                     )}
                     style={motion}
-                    title="이 구간으로 이동"
-                    aria-label="간주 — 이 구간으로 이동"
+                    title={t.seekSection}
+                    aria-label={t.interludeSeek}
                     aria-current={on ? "true" : undefined}
                   >
                     <span className={cn("transition-opacity duration-500", on ? "opacity-100" : "opacity-25")}>
@@ -540,8 +542,8 @@ export function LyricsView({
                   onClick={() => seek((line.time as number) + delay)}
                   className={cls}
                   style={motion}
-                  title="이 구간으로 이동"
-                  aria-label={`${line.text} — 이 구간으로 이동`}
+                  title={t.seekSection}
+                  aria-label={`${line.text} — ${t.seekSection}`}
                   aria-current={on ? "true" : undefined}
                 >
                   {content}
@@ -559,7 +561,7 @@ export function LyricsView({
               focus && "text-center"
             )}
           >
-            가사 제공: LRCLIB
+            {t.lyricsBy}
           </p>
         </div>
       </div>

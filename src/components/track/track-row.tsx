@@ -6,6 +6,7 @@ import { CoverArt } from "@/components/cover-art"
 import { IntentLink } from "@/components/intent-link"
 import { usePlayer } from "@/components/player/player-provider"
 import { albumHref, artistHref, formatDuration } from "@/lib/format"
+import { useT } from "@/lib/i18n/locale"
 import { isPlayable, type Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { PlayOverlay } from "./play-overlay"
@@ -15,16 +16,17 @@ import { TrackMenu } from "./track-menu"
 const HOVER_PREPARE_MS = 150
 
 export function ExplicitBadge({ className }: { className?: string }) {
+  const t = useT().track
   return (
     <span
-      title="청소년 유해 (Explicit)"
+      title={t.explicitTitle}
       className={cn(
         "inline-flex size-4 shrink-0 items-center justify-center rounded-[3px] bg-muted-foreground/25 text-[9px] font-bold text-muted-foreground",
         className
       )}
     >
       <span aria-hidden="true">E</span>
-      <span className="sr-only">청소년 유해</span>
+      <span className="sr-only">{t.explicit}</span>
     </span>
   )
 }
@@ -64,6 +66,7 @@ export function TrackRow({
   onRemoveFromPlaylist?: () => void
 }) {
   const { current, isPlaying, loading, play, prepare, queue: playing, queueIndex, shuffle } = usePlayer()
+  const t = useT()
   // 마우스를 잠깐 올려 두면 곡을 미리 준비해요. 목록을 훑고 지나갈 때마다 Apple에 묻지 않게 조금 기다려요
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const startPrepare = () => {
@@ -85,7 +88,11 @@ export function TrackRow({
       playing[queueIndex]?.id !== track.id ||
       playing.length !== queue.length ||
       !queue.some((t, i) => i !== position && t.id === track.id))
-  const label = `${track.artistName} - ${track.title} ${active && loading ? "불러오는 중" : active && isPlaying ? "일시정지" : "재생"}`
+  const label = t.track.rowLabel(
+    track.artistName,
+    track.title,
+    active && loading ? t.player.loading : active && isPlaying ? t.player.pause : t.player.play
+  )
 
   return (
     <li

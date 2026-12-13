@@ -21,6 +21,7 @@ Sonnely는 **공식 MusicKit**과, 필요 시에만 **웹 플레이어용 amp-ap
 | 보관함 읽기 **폴백** | 공식 `/v1/me`가 5xx 나는 경우가 있어 `/api/apple-music/me` → `amp-api.music.apple.com` |
 | 보관함 **삭제·수정** | 공식 MusicKit API에 없어 웹 플레이어와 같은 amp 경로 + 서버 프록시 (브라우저 CORS) |
 | 모션 커버 | 공식 키로 `editorialVideo`가 안 옴 → amp 카탈로그 (로그인 토큰 없음) |
+| 가사 | 공식 키로는 가사를 안 줌(400) → `/api/apple-music/lyrics/{곡}` → amp `syllable-lyrics`·`lyrics` (구독 사용자 토큰 필요). 못 받으면 LRCLIB |
 
 코드: `src/lib/apple/me-client.ts`, `src/lib/apple/amp-fetch.ts`, `src/app/api/apple-music/me/`.
 

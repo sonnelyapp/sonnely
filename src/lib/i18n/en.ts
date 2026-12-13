@@ -174,6 +174,7 @@ export const en = {
     seekSection: "Go to this part",
     interludeSeek: "Instrumental — Go to this part",
     lyricsBy: "Lyrics by LRCLIB",
+    lyricsByApple: "Lyrics from Apple Music",
     findingLyrics: "Finding lyrics…",
     instrumental: "This song is instrumental.",
     noLyrics: "Couldn't find lyrics for this song.",

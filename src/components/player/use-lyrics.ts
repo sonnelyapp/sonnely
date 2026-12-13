@@ -6,6 +6,7 @@ import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import type { MusicKitInstance } from "@/lib/apple/musickit-client"
 import { STOREFRONT } from "@/lib/apple/storefront"
 import type { Lyrics } from "@/lib/lyrics/format"
+import { findAppleLyrics } from "@/lib/lyrics/apple"
 import { type FoundLyrics, findLyrics } from "@/lib/lyrics/lrclib"
 import type { Track } from "@/lib/types"
 
@@ -27,15 +28,24 @@ async function englishNames(music: MusicKitInstance | null, track: Track) {
   return attrs?.name && attrs.artistName ? { title: attrs.name, artist: attrs.artistName } : null
 }
 
+/** Apple 가사(로그인했을 때) → 없거나 못 받으면 LRCLIB */
+async function findBest(music: MusicKitInstance | null, track: Track): Promise<FoundLyrics | null> {
+  const apple = await findAppleLyrics(music, track.id).catch(() => null)
+  if (apple) return apple
+  return findLyrics(
+    { title: track.title, artist: track.artistName, durationSec: track.durationSec },
+    () => englishNames(music, track)
+  )
+}
+
 function fetchOnce(music: MusicKitInstance | null, track: Track): Promise<FoundLyrics | null> {
-  let pending = cache.get(track.id)
+  // 로그인 전에 찾은 LRCLIB 가사를 로그인 뒤에도 쓰지 않게, 로그인 여부를 키에 넣어요
+  const key = `${music?.isAuthorized ? "apple" : "guest"}:${track.id}`
+  let pending = cache.get(key)
   if (!pending) {
-    pending = findLyrics(
-      { title: track.title, artist: track.artistName, durationSec: track.durationSec },
-      () => englishNames(music, track)
-    )
-    pending.catch(() => cache.delete(track.id))
-    cache.set(track.id, pending)
+    pending = findBest(music, track)
+    pending.catch(() => cache.delete(key))
+    cache.set(key, pending)
   }
   return pending
 }

@@ -1,5 +1,5 @@
 /**
- * 가사 찾기. Apple Music API는 외부 앱에 가사를 주지 않아서 (요청하면 400),
+ * 가사 찾기 (두 번째). 로그인한 사용자는 Apple 가사를 먼저 찾고(apple.ts), 없을 때 여기로 와요.
  * 누구나 쓸 수 있는 공개 가사 모음 LRCLIB(https://lrclib.net)에서 찾아요. 키가 필요 없어요.
  * 브라우저에서 바로 불러요 (LRCLIB이 다른 사이트의 요청을 허용해요).
  */
@@ -104,7 +104,8 @@ export async function findLyrics(
     const hit = pick(await search(params, signal), query.durationSec, titles)
     if (!hit) return null
     if (hit.instrumental) return { lyrics: null, instrumental: true }
-    return { lyrics: parseLyrics(hit.syncedLyrics) ?? parseLyrics(hit.plainLyrics), instrumental: false }
+    const lyrics = parseLyrics(hit.syncedLyrics) ?? parseLyrics(hit.plainLyrics)
+    return { lyrics: lyrics && { ...lyrics, source: "lrclib" }, instrumental: false }
   }
   const byName = (title: string, artist: string) => attempt({ track_name: title, artist_name: artist })
   const byText = (title: string, artist: string) =>

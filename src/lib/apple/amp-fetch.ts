@@ -87,3 +87,35 @@ export async function fetchAmpAlbumVideo(albumId: string): Promise<Response> {
     cache: "no-store",
   })
 }
+
+/** 가사 종류: 단어마다 시간이 있는 것(syllable-lyrics)과 줄마다 시간이 있는 것(lyrics) */
+export type AmpLyricsKind = "syllable-lyrics" | "lyrics"
+
+/**
+ * 곡 가사(TTML). 공식 키로는 400이 나서 웹 플레이어처럼 amp-api로 물어봐요.
+ * Apple Music 구독 중인 사용자 토큰이 있어야 줘요 (없으면 404).
+ * 호출부에서 토큰을 저장·로그하지 마세요.
+ */
+export async function fetchAmpSongLyrics(
+  songId: string,
+  kind: AmpLyricsKind,
+  musicUserToken: string
+): Promise<Response> {
+  if (!/^\d+$/.test(songId)) throw new Error("invalid song id")
+  const token = await getWebPlayerDeveloperToken()
+  const url = new URL(`/v1/catalog/kr/songs/${songId}/${kind}`, AMP_API)
+  url.searchParams.set("l", "ko-KR")
+  return fetch(url, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Music-User-Token": musicUserToken,
+      Cookie: `media-user-token=${musicUserToken}`,
+      Origin: "https://music.apple.com",
+      Referer: "https://music.apple.com/",
+      Accept: "application/json",
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+    },
+    cache: "no-store",
+  })
+}

@@ -561,7 +561,7 @@ export function LyricsView({
               focus && "text-center"
             )}
           >
-            {t.lyricsBy}
+            {lyrics.source === "apple" ? t.lyricsByApple : t.lyricsBy}
           </p>
         </div>
       </div>

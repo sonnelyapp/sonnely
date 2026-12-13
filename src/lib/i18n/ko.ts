@@ -167,6 +167,7 @@ export const ko: Dictionary = {
     seekSection: "이 구간으로 이동",
     interludeSeek: "간주 — 이 구간으로 이동",
     lyricsBy: "가사 제공: LRCLIB",
+    lyricsByApple: "가사 제공: Apple Music",
     findingLyrics: "가사를 찾는 중이에요…",
     instrumental: "연주곡이라 가사가 없어요.",
     noLyrics: "이 곡은 가사를 찾지 못했어요.",

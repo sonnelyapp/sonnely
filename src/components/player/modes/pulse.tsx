@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react"
 
-import { CoverArt } from "@/components/cover-art"
 import { Controls, TrackInfo } from "../now-playing-parts"
 import { estimateTempo } from "@/lib/audio/tempo"
 import { readPlaybackSpectrum } from "../playback-energy"
@@ -23,7 +22,7 @@ const WAVE_MAX = WAVES.reduce((sum, [k]) => sum + 1 / k, 0)
 const STEPS = 180
 
 /**
- * 음악 반응: 둥근 커버를 하얗게 빛나는 고리가 감싸요.
+ * 음악 반응: 가운데가 빈 하얗게 빛나는 고리.
  * 고리 안쪽 가장자리가 연기처럼 출렁이고, 음악이 세지면 더 크게 일렁여요.
  */
 export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
@@ -138,17 +137,6 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
       ctx.clearRect(0, 0, c * 2, c * 2)
       ctx.fillStyle = "rgb(250 250 252)"
       ctx.fill(body, "evenodd")
-      // 안쪽 가장자리를 몇 번 겹쳐 그어 부드럽게 번지게 해요 (흐림 효과보다 훨씬 가벼워요)
-      ctx.strokeStyle = "rgb(255 255 255)"
-      for (const [lw, alpha] of [
-        [0.06, 0.2],
-        [0.02, 0.45],
-      ] as const) {
-        ctx.globalAlpha = alpha
-        ctx.lineWidth = outer * lw
-        ctx.stroke(inner)
-      }
-      ctx.globalAlpha = 1
 
       // 바깥 빛은 고정된 그림자라 투명도만 바꿔요 (다시 그리지 않아요)
       const glow = glowRef.current
@@ -182,12 +170,7 @@ export function PulseLayout({ track, playing, onNavigate }: ModeProps) {
             className="absolute inset-0 rounded-full shadow-[0_0_70px_18px_rgb(255_255_255/0.55)] will-change-[opacity]"
             aria-hidden
           />
-          <CoverArt
-            hue={track.coverHue}
-            src={track.coverUrl}
-            className="absolute inset-[1%] size-[98%] rounded-full"
-          />
-          {/* 고리는 커버 위에 그려요 */}
+          {/* 고리 안은 비워 둬서 뒤 배경이 비쳐요 */}
           <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 size-full" aria-hidden />
         </div>
       </div>

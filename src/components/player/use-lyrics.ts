@@ -28,14 +28,22 @@ async function englishNames(music: MusicKitInstance | null, track: Track) {
   return attrs?.name && attrs.artistName ? { title: attrs.name, artist: attrs.artistName } : null
 }
 
-/** Apple 가사(로그인했을 때) → 없거나 못 받으면 LRCLIB */
+/**
+ * Apple 가사(로그인했을 때) → 없거나 못 받으면 LRCLIB.
+ * Apple 가사에 시간이 없으면 LRCLIB에 시간 맞춘 가사가 있는지 보고 그쪽을 써요
+ */
 async function findBest(music: MusicKitInstance | null, track: Track): Promise<FoundLyrics | null> {
   const apple = await findAppleLyrics(music, track.id).catch(() => null)
-  if (apple) return apple
-  return findLyrics(
+  if (apple?.lyrics?.synced) return apple
+  const lrclib = await findLyrics(
     { title: track.title, artist: track.artistName, durationSec: track.durationSec },
     () => englishNames(music, track)
-  )
+  ).catch((error: unknown) => {
+    // Apple 줄글이라도 있으면 그걸 보여 주고, 둘 다 없을 때만 오류로 넘겨요 (다음에 다시 찾게)
+    if (apple) return null
+    throw error
+  })
+  return lrclib?.lyrics?.synced ? lrclib : (apple ?? lrclib)
 }
 
 function fetchOnce(music: MusicKitInstance | null, track: Track): Promise<FoundLyrics | null> {

@@ -40,8 +40,8 @@ function decode(text: string): string {
 }
 
 function attr(attrs: string, name: string): string | undefined {
-  const m = new RegExp(`(?:^|\\s)${name.replace(":", "\\:")}\\s*=\\s*"([^"]*)"`).exec(attrs)
-  return m ? decode(m[1]!) : undefined
+  const m = new RegExp(`(?:^|\\s)${name.replace(":", "\\:")}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(attrs)
+  return m ? decode(m[1] ?? m[2] ?? "") : undefined
 }
 
 /** 줄 하나를 읽는 동안 모으는 것 */
@@ -123,7 +123,8 @@ export function parseTtml(ttml: string | null | undefined): Lyrics | null {
     draft = null
   }
 
-  const TOKEN = /<(\/?)([\w:-]+)((?:\s+[\w:-]+\s*=\s*"[^"]*")*)\s*(\/?)>|<\?[^>]*\?>|<!--[\s\S]*?-->|([^<]+)/g
+  const TOKEN =
+    /<(\/?)([\w:-]+)((?:\s+[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|<\?[^>]*\?>|<!--[\s\S]*?-->|([^<]+)/g
   for (const m of ttml.matchAll(TOKEN)) {
     const [, closing, rawName, attrs = "", selfClosing, text] = m
     if (text !== undefined) {
@@ -165,6 +166,13 @@ export function parseTtml(ttml: string | null | undefined): Lyrics | null {
   }
   finishLine()
 
+  // 코러스 줄은 줄 안에서 늦게 시작해요. 두 사람이 겹쳐 부르면 다음 줄보다 늦을 수 있어서,
+  // 시각이 거꾸로 가지 않게 다음 줄 시각까지만 둬요 (지금 줄 찾기는 시각이 커지는 순서를 믿어요)
+  for (let i = lines.length - 2; i >= 0; i--) {
+    const line = lines[i]!
+    const next = lines[i + 1]!.time
+    if (line.background && line.time !== null && next !== null && line.time > next) line.time = next
+  }
   while (lines[0]?.spacer) lines.shift()
   while (lines[lines.length - 1]?.spacer) lines.pop()
   if (lines.length === 0) return null

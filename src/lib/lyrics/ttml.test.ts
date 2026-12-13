@@ -102,3 +102,41 @@ test("metadata in head is ignored and empty input gives null", () => {
   assert.equal(parseTtml(""), null)
   assert.equal(parseTtml(null), null)
 })
+
+test("a realistic Apple file: translations in head, agents, song parts, leading silence", () => {
+  const ttml = `<tt xmlns="http://www.w3.org/ns/ttml" xmlns:itunes="http://music.apple.com/lyric-ttml-internal" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" itunes:timing="Word" xml:lang="ko"><head><metadata><ttm:agent type="person" xml:id="v1"/><ttm:agent type="person" xml:id="v2"/><iTunesMetadata xmlns="http://music.apple.com/lyric-ttml-internal" leadingSilence="0.640"><translations><translation type="replacement" xml:lang="en"><text for="L1">Translated line</text></translation></translations><songwriters><songwriter>A</songwriter></songwriters></iTunesMetadata></metadata></head><body dur="2:51.343"><div begin="0.640" end="9.000" itunes:songPart="Verse"><p begin="0.640" end="3.452" itunes:key="L1" ttm:agent="v1"><span begin="0.640" end="0.985">사랑해</span> <span begin="0.985" end="1:01.212">you</span></p><p begin="4.000" end="9.000" itunes:key="L2" ttm:agent="v2"><span begin="4.000" end="5.000">둘째</span></p></div><div begin="20.0" end="25.0" itunes:songPart="Chorus"><p begin="20.000" end="25.000" itunes:key="L3" ttm:agent="v1"><span begin="20.000" end="22.000">후렴</span></p></div></body></tt>`
+  const lyrics = parseTtml(ttml)
+  assert.ok(lyrics)
+  assert.equal(lyrics.synced, true)
+  assert.deepEqual(
+    lyrics.lines.map((l) => [l.time, l.text, !!l.spacer]),
+    [
+      [0.64, "사랑해 you", false],
+      [4, "둘째", false],
+      [9, "", true],
+      [20, "후렴", false],
+    ]
+  )
+})
+
+test("single-quoted attributes are read too", () => {
+  const lyrics = parseTtml(wrap("Line", `<div><p begin='2.5' end='4'>Hi</p></div>`))
+  assert.deepEqual(lyrics?.lines, [{ time: 2.5, text: "Hi" }])
+})
+
+test("a chorus line never starts after the next line (times stay in order)", () => {
+  const lyrics = parseTtml(
+    wrap(
+      "Word",
+      `<div><p begin="1" end="6"><span begin="1" end="2">A</span> <span ttm:role="x-bg"><span begin="5" end="6">(b)</span></span></p><p begin="4" end="7"><span begin="4" end="5">C</span></p></div>`
+    )
+  )
+  assert.deepEqual(
+    lyrics?.lines.map((l) => [l.time, l.text]),
+    [
+      [1, "A"],
+      [4, "b"],
+      [4, "C"],
+    ]
+  )
+})

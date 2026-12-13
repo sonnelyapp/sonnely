@@ -20,10 +20,14 @@ type LyricLine = {
   stamps?: { time: number; text: string }[]
 }
 
+/** 가사를 어디서 찾았는지 (가사 아래 출처 표시) */
+export type LyricsSource = "apple" | "lrclib"
+
 export type Lyrics = {
   lines: LyricLine[]
   /** 모든 줄에 시간이 있으면 true */
   synced: boolean
+  source?: LyricsSource
 }
 
 /** 부를 시간을 정한 단어. 노래방처럼 단어마다 색을 채워요 */

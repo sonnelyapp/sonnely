@@ -9,7 +9,7 @@ import { stationsToCards } from "@/lib/apple/convert"
 import type { Station } from "@/lib/types"
 
 export const metadata: Metadata = {
-  title: "라디오",
+  title: "Radio",
   description: "Apple Music 라이브 라디오와 장르별 스테이션",
 }
 

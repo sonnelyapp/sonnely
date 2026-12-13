@@ -8,6 +8,7 @@ import { CoverArt } from "@/components/cover-art"
 import { loadLibraryPlaylists } from "@/components/library/load-library-playlists"
 import { wasRemovedFromLibraryId } from "@/lib/apple/library"
 import { LIBRARY_PLAYLISTS_KEY } from "@/lib/apple/me-cache"
+import { useT } from "@/lib/i18n/locale"
 import type { Collection } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -18,13 +19,14 @@ export function MyPlaylists() {
   const pathname = usePathname()
   // 보관함 플레이리스트 탭과 같은 키·로더라 한 번 받으면 서로 바로 보여요
   const state = useAppleProgressiveLoader<Collection[]>(LIBRARY_PLAYLISTS_KEY, loadLibraryPlaylists)
+  const t = useT().playlists
 
   // 연결 전에는 아래쪽 계정 칸의 "Apple Music 연결" 버튼이 안내를 맡아요
   if (state.status === "signed-out") return null
 
   return (
     <section className="flex flex-col">
-      <SideHeading>플레이리스트</SideHeading>
+      <SideHeading>{t.heading}</SideHeading>
       {state.status === "loading" && (
         <div className="flex flex-col gap-1.5 px-1" aria-hidden>
           {Array.from({ length: 4 }, (_, i) => (
@@ -33,7 +35,7 @@ export function MyPlaylists() {
         </div>
       )}
       {state.status === "auth-expired" && (
-        <p className="px-2.5 text-xs text-muted-foreground">연결이 끊겼어요. 다시 연결해 주세요.</p>
+        <p className="px-2.5 text-xs text-muted-foreground">{t.authExpired}</p>
       )}
       {state.status === "error" && (
         <button
@@ -41,13 +43,13 @@ export function MyPlaylists() {
           onClick={state.retry}
           className="px-2.5 text-left text-xs text-muted-foreground hover:text-foreground hover:underline"
         >
-          플레이리스트를 불러오지 못했어요. 다시 시도
+          {t.loadFailed}
         </button>
       )}
       {state.status === "done" && (
         <ul className="flex flex-col gap-px">
           {state.data.length === 0 && (
-            <li className="px-2.5 text-xs text-muted-foreground">아직 플레이리스트가 없어요.</li>
+            <li className="px-2.5 text-xs text-muted-foreground">{t.empty}</li>
           )}
           {state.data.filter((p) => !wasRemovedFromLibraryId(p.id)).map((p) => {
             const active = pathname === p.href

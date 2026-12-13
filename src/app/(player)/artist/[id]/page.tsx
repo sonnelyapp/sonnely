@@ -10,13 +10,13 @@ import { PlayAllButton } from "@/components/track/play-all-button"
 import { TrackRow } from "@/components/track/track-row"
 import { getArtist } from "@/lib/apple/catalog"
 import { artworkUrl, plainText, songsToTracks, toCollections } from "@/lib/apple/convert"
-import { NOT_FOUND_TITLE } from "@/lib/site"
+import { NOT_FOUND_TAB_TITLE } from "@/lib/site"
 
 export async function generateMetadata({ params }: PageProps<"/artist/[id]">): Promise<Metadata> {
   const { id } = await params
   const { data: artist, failed } = await getArtist(id)
   const a = artist?.attributes
-  if (!a) return { title: failed ? "아티스트" : NOT_FOUND_TITLE }
+  if (!a) return { title: failed ? "Artist" : NOT_FOUND_TAB_TITLE }
   const image = artworkUrl(a.artwork?.url, 1200)
   return {
     title: a.name,

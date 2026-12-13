@@ -3,19 +3,21 @@
 import { useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 
+import { type Dictionary, useT } from "@/lib/i18n/locale"
+
 import { usePlayer } from "./player-provider"
 
 const SEEK_STEP_SEC = 10
 const VOLUME_STEP = 0.1
 
-/** 설정 화면에 보여 주는 단축키 목록 */
-const SHORTCUTS: { keys: string[]; label: string }[] = [
-  { keys: ["Space"], label: "재생 / 일시정지" },
-  { keys: ["←", "→"], label: "10초 뒤로 / 앞으로" },
-  { keys: ["Shift", "←", "→"], label: "이전 곡 / 다음 곡" },
-  { keys: ["Shift", "↑", "↓"], label: "음량 크게 / 작게" },
-  { keys: ["M"], label: "음소거" },
-  { keys: ["/"], label: "검색" },
+/** 설정 화면에 보여 주는 단축키 목록 (이름은 사전 settings.shortcuts) */
+const SHORTCUTS: { keys: string[]; label: Exclude<keyof Dictionary["settings"]["shortcuts"], "heading"> }[] = [
+  { keys: ["Space"], label: "playPause" },
+  { keys: ["←", "→"], label: "seek" },
+  { keys: ["Shift", "←", "→"], label: "track" },
+  { keys: ["Shift", "↑", "↓"], label: "volume" },
+  { keys: ["M"], label: "mute" },
+  { keys: ["/"], label: "search" },
 ]
 
 /** 글자를 치는 중이면 단축키를 쓰지 않아요 */
@@ -113,14 +115,15 @@ export function KeyboardShortcuts() {
 
 /** 설정 화면의 단축키 안내. 키보드가 없는 휴대폰에서는 숨겨요 */
 export function ShortcutsSetting() {
+  const t = useT().settings.shortcuts
   return (
     <section className="hidden flex-col gap-2 md:flex">
-      <h2 className="px-1 text-sm font-semibold text-muted-foreground">키보드 단축키</h2>
+      <h2 className="px-1 text-sm font-semibold text-muted-foreground">{t.heading}</h2>
       <dl className="divide-y overflow-hidden rounded-2xl border bg-card dark:divide-white/8 dark:border-transparent">
         {SHORTCUTS.map(({ keys, label }) => (
           <div key={label} className="flex min-h-12 items-center px-4 text-[15px]">
             <dt className="sr-only">{keys.join(" ")}</dt>
-            <dd>{label}</dd>
+            <dd>{t[label]}</dd>
             <span className="ml-auto flex items-center gap-1" aria-hidden>
               {keys.map((key) => (
                 <kbd

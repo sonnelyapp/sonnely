@@ -15,25 +15,32 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
+import { type Dictionary, useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
 
-type Item = { label: string; href: string; icon: LucideIcon; match: (path: string, tab: string) => boolean }
+type Item = {
+  /** 사전 nav 의 이름 */
+  label: keyof Dictionary["nav"]
+  href: string
+  icon: LucideIcon
+  match: (path: string, tab: string) => boolean
+}
 
 const MAIN: Item[] = [
-  { label: "홈", href: "/", icon: House, match: (p) => p === "/" },
-  { label: "신곡", href: "/new", icon: LayoutGrid, match: (p) => p === "/new" },
-  { label: "라디오", href: "/radio", icon: Radio, match: (p) => p === "/radio" },
-  { label: "차트", href: "/chart", icon: ChartNoAxesColumn, match: (p) => p.startsWith("/chart") },
+  { label: "home", href: "/", icon: House, match: (p) => p === "/" },
+  { label: "new", href: "/new", icon: LayoutGrid, match: (p) => p === "/new" },
+  { label: "radio", href: "/radio", icon: Radio, match: (p) => p === "/radio" },
+  { label: "charts", href: "/chart", icon: ChartNoAxesColumn, match: (p) => p.startsWith("/chart") },
 ]
 
 /** 보관함 안의 목록들. 휴대폰에서는 보관함 화면 위쪽 칩으로 보여요 */
 const LIBRARY: Item[] = [
-  { label: "최근 추가된 항목", href: "/library?tab=added", icon: Clock, match: (p, t) => p === "/library" && t === "added" },
-  { label: "최근 들은 곡", href: "/library", icon: History, match: (p, t) => p === "/library" && t === "" },
-  { label: "노래", href: "/library?tab=songs", icon: Music2, match: (p, t) => p === "/library" && t === "songs" },
-  { label: "앨범", href: "/library?tab=albums", icon: Disc3, match: (p, t) => p === "/library" && t === "albums" },
+  { label: "recentlyAdded", href: "/library?tab=added", icon: Clock, match: (p, t) => p === "/library" && t === "added" },
+  { label: "recentlyPlayed", href: "/library", icon: History, match: (p, t) => p === "/library" && t === "" },
+  { label: "songs", href: "/library?tab=songs", icon: Music2, match: (p, t) => p === "/library" && t === "songs" },
+  { label: "albums", href: "/library?tab=albums", icon: Disc3, match: (p, t) => p === "/library" && t === "albums" },
   {
-    label: "아티스트",
+    label: "artists",
     href: "/library?tab=artists",
     icon: MicVocal,
     match: (p, t) => p === "/library" && t === "artists",
@@ -47,16 +54,18 @@ export function SideNav() {
 
 /** 메뉴 모양만 그려요. 주소를 모를 때(불러오는 중)는 pathname 없이 써요 */
 export function SideNavView({ pathname = "", tab = "" }: { pathname?: string; tab?: string }) {
+  const t = useT().nav
   return (
-    <nav aria-label="주요 메뉴" className="flex flex-col">
+    <nav aria-label={t.mainMenu} className="flex flex-col">
       <NavList items={MAIN} pathname={pathname} tab={tab} />
-      <SideHeading>라이브러리</SideHeading>
+      <SideHeading>{t.libraryHeading}</SideHeading>
       <NavList items={LIBRARY} pathname={pathname} tab={tab} />
     </nav>
   )
 }
 
 function NavList({ items, pathname, tab }: { items: Item[]; pathname: string; tab: string }) {
+  const t = useT().nav
   return (
     <ul className="flex flex-col gap-px">
       {items.map(({ label, href, icon: Icon, match }) => {
@@ -74,7 +83,7 @@ function NavList({ items, pathname, tab }: { items: Item[]; pathname: string; ta
               )}
             >
               <Icon className={cn("size-[18px]", !active && "text-muted-foreground")} strokeWidth={2} />
-              {label}
+              {t[label]}
             </Link>
           </li>
         )

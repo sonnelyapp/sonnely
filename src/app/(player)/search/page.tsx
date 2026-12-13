@@ -10,7 +10,7 @@ import { searchCatalog } from "@/lib/apple/catalog"
 import { artistToSummary, songsToTracks, toCollections } from "@/lib/apple/convert"
 import { SEARCH_MAX_LENGTH } from "@/lib/search"
 
-export const metadata: Metadata = { title: "검색" }
+export const metadata: Metadata = { title: "Search" }
 
 function readQuery(value: string | string[] | undefined): string {
   const q = typeof value === "string" ? value : (value?.[0] ?? "")

@@ -22,12 +22,6 @@ export function repeatFromMusicKit(value: number): RepeatMode {
   return value === 1 ? "one" : value === 2 ? "all" : "off"
 }
 
-export const REPEAT_LABEL: Record<RepeatMode, string> = {
-  off: "반복 끄기 상태",
-  all: "전체 반복 중",
-  one: "한 곡 반복 중",
-}
-
 /** 다음에 열어도 셔플·반복이 그대로 남아요 */
 const setting = storedSetting<PlayModes>(
   "sonnely:play-modes",

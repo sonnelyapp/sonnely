@@ -1,6 +1,8 @@
 "use client"
 
 import { Slider } from "@/components/ui/slider"
+import { useT } from "@/lib/i18n/locale"
+
 import { usePlayer } from "./player-provider"
 
 function first(value: number | readonly number[]): number {
@@ -9,9 +11,10 @@ function first(value: number | readonly number[]): number {
 
 export function SeekSlider({ className }: { className?: string }) {
   const { position, duration, seek } = usePlayer()
+  const t = useT().player
   return (
     <Slider
-      aria-label="재생 위치"
+      aria-label={t.position}
       value={[position]}
       max={duration || 1}
       step={1}
@@ -23,9 +26,10 @@ export function SeekSlider({ className }: { className?: string }) {
 
 export function VolumeSlider({ className }: { className?: string }) {
   const { volume, setVolume } = usePlayer()
+  const t = useT().player
   return (
     <Slider
-      aria-label="볼륨"
+      aria-label={t.volume}
       value={[volume * 100]}
       max={100}
       step={1}

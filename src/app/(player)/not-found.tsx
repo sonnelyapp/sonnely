@@ -2,9 +2,9 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { buttonVariants } from "@/components/ui/button"
-import { NOT_FOUND_TITLE } from "@/lib/site"
+import { NOT_FOUND_TAB_TITLE, NOT_FOUND_TITLE } from "@/lib/site"
 
-export const metadata: Metadata = { title: NOT_FOUND_TITLE }
+export const metadata: Metadata = { title: NOT_FOUND_TAB_TITLE }
 
 export default function NotFound() {
   return (

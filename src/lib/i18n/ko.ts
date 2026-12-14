@@ -281,6 +281,7 @@ export const ko: Dictionary = {
     goToArtist: "아티스트로 이동",
     copyLink: "Apple Music 링크 복사",
     linkCopied: "링크를 복사했어요.",
+    linkCopyFailed: "링크를 복사하지 못했어요.",
     playAll: "전체 재생",
     resume: "이어 듣기",
     rowLabel: (artist, title, action) => `${artist} - ${title} ${action}`,

@@ -288,6 +288,7 @@ export const en = {
     goToArtist: "Go to Artist",
     copyLink: "Copy Apple Music Link",
     linkCopied: "Link copied.",
+    linkCopyFailed: "Couldn't copy the link.",
     playAll: "Play",
     resume: "Resume",
     rowLabel: (artist: string, title: string, action: string) => `${artist} - ${title} ${action}`,

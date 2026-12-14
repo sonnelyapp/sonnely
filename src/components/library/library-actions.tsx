@@ -116,7 +116,7 @@ export function LibraryActions({
       () => notify(t.track.linkCopied),
       (error) => {
         console.error(error)
-        notify(t.notices.updateFailed)
+        notify(t.track.linkCopyFailed)
       }
     )
   }

@@ -1,25 +1,40 @@
+import { GUARD_HEADER } from "./guard-header"
 import { isAppleAuthError, isTransientAppleError } from "./music-request"
 import type { MusicKitInstance } from "./musickit-client"
+
+/**
+ * 우리 서버 검사(Origin·데스크톱 세션)가 막은 403 의 이름.
+ * Apple 로그인 문제가 아니라서 isAppleAuthError 가 false 를 줘요 (서버 쪽 문제로 쳐요)
+ */
+export const PROXY_FORBIDDEN = "PROXY_FORBIDDEN"
+
+/** 상태 코드로 MKError 와 비슷한 이름을 정해요. guarded = 우리 검사가 막은 403 */
+export function meErrorName(status: number, guarded = false): string {
+  if (status === 403 && guarded) return PROXY_FORBIDDEN
+  if (status === 401) return "UNAUTHORIZED_ERROR"
+  if (status === 403) return "ACCESS_DENIED"
+  if (status === 404) return "NOT_FOUND"
+  if (status >= 500) return "SERVER_ERROR"
+  return "REQUEST_ERROR"
+}
 
 /** MusicKit MKError와 비슷한 이름으로, useAppleLoader가 auth/server를 가리게 해요 */
 export class MeApiError extends Error {
   readonly status: number
   readonly isMKError = true
+  /** 우리 서버 검사가 막은 403 (Apple 로그인 문제 아님) */
+  readonly guarded: boolean
 
-  constructor(status: number, message?: string) {
-    const name =
-      status === 401 || status === 403
-        ? status === 401
-          ? "UNAUTHORIZED_ERROR"
-          : "ACCESS_DENIED"
-        : status === 404
-          ? "NOT_FOUND"
-          : status >= 500
-            ? "SERVER_ERROR"
-            : "REQUEST_ERROR"
+  constructor(status: number, message?: string, guarded = false) {
     super(message ?? String(status))
-    this.name = name
+    this.name = meErrorName(status, guarded)
     this.status = status
+    this.guarded = status === 403 && guarded
+  }
+
+  /** 우리 amp 프록시 응답에서 만들어요. 검사 403 이면 표시 헤더가 붙어 있어요 */
+  static fromResponse(res: Response, message?: string): MeApiError {
+    return new MeApiError(res.status, message, res.headers.get(GUARD_HEADER) === "1")
   }
 }
 
@@ -86,7 +101,7 @@ async function fetchMeProxy(music: MusicKitInstance, path: string, init: Request
 export async function deleteMe(music: MusicKitInstance, path: string): Promise<void> {
   const res = await fetchMeProxy(music, path, { method: "DELETE" })
   // 이미 없는 것(404)도 지운 걸로 쳐요
-  if (!res.ok && res.status !== 404) throw new MeApiError(res.status)
+  if (!res.ok && res.status !== 404) throw MeApiError.fromResponse(res)
 }
 
 /** 우리 amp 프록시로 보관함 항목 하나를 고쳐요 (플레이리스트 이름·설명은 PATCH, 곡 목록은 PUT) */
@@ -101,7 +116,7 @@ export async function writeMe(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   })
-  if (!res.ok) throw new MeApiError(res.status)
+  if (!res.ok) throw MeApiError.fromResponse(res)
 }
 
 /**
@@ -142,7 +157,7 @@ export async function fetchMeJson<T>(
     } catch {
       // ignore
     }
-    throw new MeApiError(res.status, detail)
+    throw MeApiError.fromResponse(res, detail)
   }
   return (await res.json()) as T
 }

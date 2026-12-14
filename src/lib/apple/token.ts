@@ -20,7 +20,13 @@ export const isAppleMusicConfigured = TEAM_ID !== "" && KEY_ID !== "" && PRIVATE
 const LIFETIME_SEC = 60 * 60 * 6
 const RENEW_BEFORE_SEC = 60 * 30
 
-let cached: { token: string; exp: number } | null = null
+export type DeveloperTokenInfo = {
+  token: string
+  /** 만료 시각 (Unix 초) */
+  exp: number
+}
+
+let cached: DeveloperTokenInfo | null = null
 
 function base64url(value: string | Buffer): string {
   return Buffer.from(value).toString("base64url")
@@ -39,9 +45,14 @@ function toPem(raw: string): string {
 
 /** 키가 없으면 null (Apple Developer 가입 전) */
 export function getDeveloperToken(nowMs: number): string | null {
+  return getDeveloperTokenInfo(nowMs)?.token ?? null
+}
+
+/** 토큰과 만료 시각. 브라우저가 만료 전에 새 토큰을 받으려고 만료 시각도 같이 줘요 */
+export function getDeveloperTokenInfo(nowMs: number): DeveloperTokenInfo | null {
   if (!isAppleMusicConfigured) return null
   const now = Math.floor(nowMs / 1000)
-  if (cached && cached.exp - now > RENEW_BEFORE_SEC) return cached.token
+  if (cached && cached.exp - now > RENEW_BEFORE_SEC) return cached
 
   const exp = now + LIFETIME_SEC
   const header = base64url(JSON.stringify({ alg: "ES256", kid: KEY_ID }))
@@ -54,5 +65,5 @@ export function getDeveloperToken(nowMs: number): string | null {
   })
   const token = `${data}.${base64url(signature)}`
   cached = { token, exp }
-  return token
+  return cached
 }

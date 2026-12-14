@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Menu } from "@base-ui/react/menu"
-import { Check, Ellipsis, Pencil, Plus, Trash2 } from "lucide-react"
+import { Check, Ellipsis, Link2, Pencil, Plus, Trash2 } from "lucide-react"
 
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { EditPlaylistDialog } from "@/components/library/edit-playlist-dialog"
@@ -17,10 +17,13 @@ import {
   removeCollectionFromLibrary,
   wasRemovedFromLibraryId,
 } from "@/lib/apple/library"
+import { collectionAppleMusicUrl, copyText } from "@/lib/apple/share-link"
 import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
 
 export type LibraryTarget = CollectionRef & {
+  /** 공유용 Apple Music 주소 (API가 줄 때만) */
+  appleMusicUrl?: string
   /** 보관함에서 지울 수 있는지 ("즐겨찾는 노래" 플레이리스트는 못 지워요) */
   canDelete?: boolean
   /** 내가 만든 플레이리스트 (지우면 되돌릴 수 없어요) */
@@ -77,14 +80,16 @@ export function LibraryActions({
     }
   }, [music, authorized, kind, catalogId, libraryId, key])
 
-  if (!authorized || !music) return null
+  const shareUrl = collectionAppleMusicUrl(kind, catalogId, target.appleMusicUrl)
+  // 링크 복사는 연결 없이도 돼요. 보관함 버튼·삭제·편집은 연결했을 때만 보여요.
+  if ((!authorized || !music) && !shareUrl) return null
 
   const inLibrary = libraryId
     ? !wasRemovedFromLibraryId(libraryId)
     : added === item || (result?.key === key ? result.inLibrary : null)
 
   const add = async () => {
-    if (!catalogId) return
+    if (!catalogId || !music) return
     setSaving(true)
     try {
       await addToLibrary(music, kind, catalogId)
@@ -100,13 +105,25 @@ export function LibraryActions({
   }
 
   const note = kind === "albums" ? t.library.noteAlbum : target.ownPlaylist ? t.library.noteOwnPlaylist : undefined
-  const canRemove = inLibrary === true && target.canDelete !== false
+  const connected = authorized && music !== null
+  const canRemove = connected && inLibrary === true && target.canDelete !== false
   // 이름은 내가 만든 보관함 플레이리스트만 바꿀 수 있어요
-  const canEdit = kind === "playlists" && !!libraryId && !!target.ownPlaylist && inLibrary === true
+  const canEdit = connected && kind === "playlists" && !!libraryId && !!target.ownPlaylist && inLibrary === true
+
+  const copyLink = () => {
+    if (!shareUrl) return
+    copyText(shareUrl).then(
+      () => notify(t.track.linkCopied),
+      (error) => {
+        console.error(error)
+        notify(t.notices.updateFailed)
+      }
+    )
+  }
 
   return (
     <>
-      {!libraryId && catalogId && (
+      {connected && !libraryId && catalogId && (
         <button
           type="button"
           onClick={() => void add()}
@@ -131,7 +148,7 @@ export function LibraryActions({
         </button>
       )}
 
-      {(canRemove || canEdit) && (
+      {(canRemove || canEdit || shareUrl) && (
         <Menu.Root
           onOpenChangeComplete={(open) => {
             if (open || !afterClose.current) return
@@ -169,6 +186,12 @@ export function LibraryActions({
                   >
                     <Trash2 />
                     {t.library.removeFromLibrary}
+                  </Menu.Item>
+                )}
+                {shareUrl && (
+                  <Menu.Item className={menuItemClass} onClick={copyLink}>
+                    <Link2 />
+                    {t.track.copyLink}
                   </Menu.Item>
                 )}
               </Menu.Popup>

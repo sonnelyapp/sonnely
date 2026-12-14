@@ -58,6 +58,7 @@ export function songToTrack(song: AmSong): Track | null {
     playParams: a.playParams,
     previewUrl: a.previews?.[0]?.url,
     dateAdded: a.dateAdded,
+    appleMusicUrl: isLibrary ? catalog?.attributes?.url : a.url,
   }
 }
 
@@ -80,6 +81,7 @@ function albumToCollection(album: AmAlbum): Collection | null {
     releaseDate: a.releaseDate,
     explicit: a.contentRating === "explicit",
     dateAdded: a.dateAdded,
+    appleMusicUrl: a.url,
   }
 }
 
@@ -95,6 +97,7 @@ function playlistToCollection(playlist: AmPlaylist, fallbackCurator = ""): Colle
     coverHue: hueFromId(playlist.id),
     href: `/playlist/${playlist.id}`,
     dateAdded: a.dateAdded,
+    appleMusicUrl: a.url,
   }
 }
 

@@ -396,23 +396,243 @@ html[data-desktop] [data-player-bar] {
     linear-gradient(210deg, var(--np-mix-2, #14121a) 0%, #050505 70%);
   opacity: 0.85;
 }
-.np-motion-a {
-  transform: translate3d(var(--np-a-x, 0%), var(--np-a-y, 0%), 0)
-    scale(var(--np-a-z, 1.28)) rotate(var(--np-a-r, 0deg));
+/*
+ * 움직이는 커버 배경: 전부 transform 계열(translate·rotate·scale·transform)이라 합성 스레드에서 돌아요.
+ * 예전 JS 루프의 사인 항을 층마다 각자 주기의 왕복 애니메이션으로 옮겼어요 (반주기 = 시간).
+ * 서로 다른 주기가 겹쳐서 같은 모양이 잘 반복되지 않아요.
+ */
+.np-motion-a1 {
+  animation:
+    np-a-x1 6.6s cubic-bezier(0.37, 0, 0.63, 1) -3.3s infinite alternate,
+    np-a-x2 10.7s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate,
+    np-a-r1 8.2s cubic-bezier(0.37, 0, 0.63, 1) -4.1s infinite alternate;
 }
-.np-motion-b {
-  transform: translate3d(var(--np-b-x, 0%), var(--np-b-y, 0%), 0)
-    scale(var(--np-b-z, 1.42)) rotate(var(--np-b-r, 0deg));
+.np-motion-a2 {
+  animation:
+    np-a-y1 4.7s cubic-bezier(0.37, 0, 0.63, 1) -2.35s infinite alternate,
+    np-a-y2 7.2s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate,
+    np-a-z 3.46s cubic-bezier(0.37, 0, 0.63, 1) -1.73s infinite alternate,
+    np-a-r2 12.9s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
 }
-.np-motion-c {
-  transform: translate3d(var(--np-c-x, 0%), var(--np-c-y, 0%), 0)
-    scale(var(--np-c-z, 1.18)) rotate(var(--np-c-r, 0deg));
+.np-motion-b1 {
+  animation:
+    np-b-x1 6s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate,
+    np-b-x2 9.1s cubic-bezier(0.37, 0, 0.63, 1) -4.55s infinite alternate,
+    np-b-r1 9.4s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
+  animation-direction: alternate-reverse, alternate, alternate-reverse;
+}
+.np-motion-b2 {
+  animation:
+    np-b-y1 5.3s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate,
+    np-b-y2 10.1s cubic-bezier(0.37, 0, 0.63, 1) -5.05s infinite alternate,
+    np-b-z 4.1s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate,
+    np-b-r2 14.8s cubic-bezier(0.37, 0, 0.63, 1) -7.4s infinite alternate;
+}
+.np-motion-c1 {
+  animation:
+    np-c-x1 8.5s cubic-bezier(0.37, 0, 0.63, 1) -2s infinite alternate,
+    np-c-x2 13.2s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate,
+    np-c-r1 11.9s cubic-bezier(0.37, 0, 0.63, 1) -5.95s infinite alternate;
+}
+.np-motion-c2 {
+  animation:
+    np-c-y1 6.6s cubic-bezier(0.37, 0, 0.63, 1) -1s infinite alternate,
+    np-c-y2 11.3s cubic-bezier(0.37, 0, 0.63, 1) -5.65s infinite alternate,
+    np-c-z 5s cubic-bezier(0.37, 0, 0.63, 1) -2.5s infinite alternate;
+}
+.np-motion-breath {
+  animation:
+    np-breath-1 0.88s cubic-bezier(0.37, 0, 0.63, 1) -0.44s infinite alternate,
+    np-breath-2 1.41s cubic-bezier(0.37, 0, 0.63, 1) -0.7s infinite alternate;
+}
+/* 일시정지·창 숨김이면 멈춰서 새 프레임을 안 만들어요 */
+.np-motion-bg[data-paused] .np-motion-anim {
+  animation-play-state: paused;
+}
+@keyframes np-a-x1 {
+  from {
+    translate: -14% 0;
+  }
+  to {
+    translate: 14% 0;
+  }
+}
+@keyframes np-a-x2 {
+  from {
+    transform: translateX(-8%);
+  }
+  to {
+    transform: translateX(8%);
+  }
+}
+@keyframes np-a-r1 {
+  from {
+    rotate: -5.5deg;
+  }
+  to {
+    rotate: 5.5deg;
+  }
+}
+@keyframes np-a-y1 {
+  from {
+    translate: 0 -16%;
+  }
+  to {
+    translate: 0 16%;
+  }
+}
+@keyframes np-a-y2 {
+  from {
+    transform: translateY(-11%);
+  }
+  to {
+    transform: translateY(11%);
+  }
+}
+@keyframes np-a-z {
+  from {
+    scale: 1.18;
+  }
+  to {
+    scale: 1.38;
+  }
+}
+@keyframes np-a-r2 {
+  from {
+    rotate: -2.8deg;
+  }
+  to {
+    rotate: 2.8deg;
+  }
+}
+@keyframes np-b-x1 {
+  from {
+    translate: -16% 0;
+  }
+  to {
+    translate: 16% 0;
+  }
+}
+@keyframes np-b-x2 {
+  from {
+    transform: translateX(-9%);
+  }
+  to {
+    transform: translateX(9%);
+  }
+}
+@keyframes np-b-r1 {
+  from {
+    rotate: -7deg;
+  }
+  to {
+    rotate: 7deg;
+  }
+}
+@keyframes np-b-y1 {
+  from {
+    translate: 0 -18%;
+  }
+  to {
+    translate: 0 18%;
+  }
+}
+@keyframes np-b-y2 {
+  from {
+    transform: translateY(-10%);
+  }
+  to {
+    transform: translateY(10%);
+  }
+}
+@keyframes np-b-z {
+  from {
+    scale: 1.3;
+  }
+  to {
+    scale: 1.54;
+  }
+}
+@keyframes np-b-r2 {
+  from {
+    rotate: -3.2deg;
+  }
+  to {
+    rotate: 3.2deg;
+  }
+}
+@keyframes np-c-x1 {
+  from {
+    translate: -12% 0;
+  }
+  to {
+    translate: 12% 0;
+  }
+}
+@keyframes np-c-x2 {
+  from {
+    transform: translateX(-7%);
+  }
+  to {
+    transform: translateX(7%);
+  }
+}
+@keyframes np-c-r1 {
+  from {
+    rotate: -4.5deg;
+  }
+  to {
+    rotate: 4.5deg;
+  }
+}
+@keyframes np-c-y1 {
+  from {
+    translate: 0 -14%;
+  }
+  to {
+    translate: 0 14%;
+  }
+}
+@keyframes np-c-y2 {
+  from {
+    transform: translateY(-9%);
+  }
+  to {
+    transform: translateY(9%);
+  }
+}
+@keyframes np-c-z {
+  from {
+    scale: 1.09;
+  }
+  to {
+    scale: 1.27;
+  }
+}
+@keyframes np-breath-1 {
+  from {
+    scale: 0.957;
+  }
+  to {
+    scale: 1.043;
+  }
+}
+@keyframes np-breath-2 {
+  from {
+    transform: scale(0.975);
+  }
+  to {
+    transform: scale(1.025);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .np-motion-a,
-  .np-motion-b,
-  .np-motion-c {
-    transform: scale(1.25);
+  .np-motion-anim {
+    animation: none;
+  }
+  .np-motion-a2,
+  .np-motion-b2,
+  .np-motion-c2 {
+    scale: 1.25;
   }
 }
 

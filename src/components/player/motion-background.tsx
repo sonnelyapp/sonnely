@@ -1,14 +1,32 @@
 "use client"
 
-import { useEffect, useRef, type CSSProperties } from "react"
+import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from "react"
 
 import type { CoverColors } from "@/lib/cover-colors"
 import { cn } from "@/lib/utils"
-import { readPlaybackEnergy } from "./playback-energy"
+
+/** 흐린 층을 이만큼 작게 그려서 CSS로 키워요. 큰 블러라 해상도 차이는 안 보여요 */
+const DOWNSCALE = 4
+
+/**
+ * 층마다 크기(inset)·블러·위치가 달라요. 움직임은 globals.css 의 np-motion-* 키프레임.
+ * 클래스 문자열은 Tailwind가 찾을 수 있게 그대로 적어요.
+ */
+const LAYERS = [
+  { key: "a", box: "inset-[-45%]", inset: 0.45, blur: 96, posX: 0.5, posY: 0.5, className: "" },
+  { key: "b", box: "inset-[-55%] opacity-[0.72]", inset: 0.55, blur: 110, posX: 0.65, posY: 0.4, className: "scale-x-[-1]" },
+  { key: "c", box: "inset-[-40%] opacity-[0.55] mix-blend-soft-light", inset: 0.4, blur: 78, posX: 0.3, posY: 0.7, className: "" },
+] as const
+
+type Layer = (typeof LAYERS)[number]
 
 /**
  * 커버를 여러 장 크게 흐려 겹쳐 천천히 어긋나게 밀어요.
  * 색이 서로 스며든 연기처럼 보이게 하고, 원형 색 점은 안 그려요.
+ *
+ * 가볍게: 흐린 커버는 곡이 바뀔 때 한 번만 1/4 크기 캔버스에 그려 두고(매 프레임 블러 없음),
+ * 움직임·숨쉬기는 전부 CSS 애니메이션(transform 계열)이라 메인 스레드가 안 깨어나요.
+ * 일시정지거나 창이 안 보이면 애니메이션도 멈춰요.
  */
 export function MotionBackground({
   colors,
@@ -22,84 +40,52 @@ export function MotionBackground({
   trackKey: string
   className?: string
 }) {
-  const rootRef = useRef<HTMLDivElement>(null)
+  const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([])
+  const visible = useSyncExternalStore(subscribeVisibility, isDocumentVisible, () => true)
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    const root = rootRef.current
-    if (!root) return
+    if (!coverUrl) return
+    let cancelled = false
+    let timer = 0
+    const img = new Image()
+    img.decoding = "async"
+    img.src = coverUrl
 
-    let alive = true
-    let frame = 0
-    let smooth = 0.22
-
-    const tick = (now: number) => {
-      if (!alive) return
-      const sampled = playing ? readPlaybackEnergy() : 0
-      const breath = 0.4 + 0.28 * Math.sin(now / 280) + 0.16 * Math.sin(now / 450)
-      const target = !playing ? 0.22 : sampled !== null && sampled > 0.02 ? Math.min(1, Math.max(sampled, 0.35)) : breath
-      smooth += (target - smooth) * 0.2
-      const e = smooth
-
-      // 층마다 다른 주기·위상으로 밀어서 색이 서로 스며들게
-      const aX = Math.sin(now / 2100) * 14 + Math.cos(now / 3400) * 8
-      const aY = Math.sin(now / 1500) * 16 + Math.cos(now / 2300) * 11
-      const aZ = 1.28 + e * 0.22 + Math.sin(now / 1100) * 0.1
-      const aR = Math.sin(now / 2600) * 5.5 + Math.cos(now / 4100) * 2.8
-
-      const bX = Math.cos(now / 1900) * 16 + Math.sin(now / 2900) * 9
-      const bY = Math.cos(now / 1700) * 18 + Math.sin(now / 3200) * 10
-      const bZ = 1.42 + e * 0.18 + Math.cos(now / 1300) * 0.12
-      const bR = Math.cos(now / 3000) * -7 + Math.sin(now / 4700) * 3.2
-
-      const cX = Math.sin(now / 2700 + 1.2) * 12 + Math.cos(now / 4200) * 7
-      const cY = Math.cos(now / 2100 + 0.8) * 14 + Math.sin(now / 3600) * 9
-      const cZ = 1.18 + e * 0.2 + Math.sin(now / 1600) * 0.09
-      const cR = Math.sin(now / 3800) * 4.5
-
-      root.style.setProperty("--np-a-x", `${aX}%`)
-      root.style.setProperty("--np-a-y", `${aY}%`)
-      root.style.setProperty("--np-a-z", String(aZ))
-      root.style.setProperty("--np-a-r", `${aR}deg`)
-      root.style.setProperty("--np-b-x", `${bX}%`)
-      root.style.setProperty("--np-b-y", `${bY}%`)
-      root.style.setProperty("--np-b-z", String(bZ))
-      root.style.setProperty("--np-b-r", `${bR}deg`)
-      root.style.setProperty("--np-c-x", `${cX}%`)
-      root.style.setProperty("--np-c-y", `${cY}%`)
-      root.style.setProperty("--np-c-z", String(cZ))
-      root.style.setProperty("--np-c-r", `${cR}deg`)
-
-      frame = requestAnimationFrame(tick)
+    const paint = () => {
+      if (cancelled || !img.naturalWidth) return
+      LAYERS.forEach((layer, i) => {
+        const canvas = canvasRefs.current[i]
+        if (canvas) paintLayer(canvas, img, layer)
+      })
     }
-    frame = requestAnimationFrame(tick)
+    img.decode().then(paint, () => {
+      // 새 커버를 못 읽으면 이전 곡 색이 남지 않게 비워요
+      if (cancelled) return
+      for (const canvas of canvasRefs.current) canvas?.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height)
+    })
+
+    // 창 비율이 바뀌면 커버 자르기(object-cover)를 다시 맞춰요
+    const onResize = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(paint, 200)
+    }
+    window.addEventListener("resize", onResize)
     return () => {
-      alive = false
-      cancelAnimationFrame(frame)
+      cancelled = true
+      window.clearTimeout(timer)
+      window.removeEventListener("resize", onResize)
     }
-  }, [playing])
+  }, [coverUrl])
 
   const [p0, p1, p2] = colors.palette
 
   return (
     <div
-      ref={rootRef}
       className={cn("np-motion-bg pointer-events-none absolute inset-0 overflow-hidden bg-[#050505]", className)}
+      data-paused={!playing || !visible ? "" : undefined}
       aria-hidden
       style={
         {
-          "--np-a-x": "0%",
-          "--np-a-y": "0%",
-          "--np-a-z": "1.28",
-          "--np-a-r": "0deg",
-          "--np-b-x": "0%",
-          "--np-b-y": "0%",
-          "--np-b-z": "1.42",
-          "--np-b-r": "0deg",
-          "--np-c-x": "0%",
-          "--np-c-y": "0%",
-          "--np-c-z": "1.18",
-          "--np-c-r": "0deg",
           "--np-mix-0": dusk(p0),
           "--np-mix-1": dusk(p1),
           "--np-mix-2": dusk(p2),
@@ -110,43 +96,65 @@ export function MotionBackground({
       <div className="np-motion-wash absolute inset-0" />
 
       {coverUrl && (
-        <>
-          <div className="np-motion-layer np-motion-a absolute inset-[-45%] will-change-transform">
-            {/* eslint-disable-next-line @next/next/no-img-element -- 배경 안개용, next/image 불필요 */}
-            <img
-              src={coverUrl}
-              alt=""
-              draggable={false}
-              className="size-full max-w-none object-cover brightness-[0.46] saturate-[1.15]"
-              style={{ filter: "blur(96px)" }}
-            />
-          </div>
-          <div className="np-motion-layer np-motion-b absolute inset-[-55%] will-change-transform opacity-[0.72]">
-            {/* eslint-disable-next-line @next/next/no-img-element -- 배경 안개용, next/image 불필요 */}
-            <img
-              src={coverUrl}
-              alt=""
-              draggable={false}
-              className="size-full max-w-none scale-x-[-1] object-cover object-[65%_40%] brightness-[0.4] saturate-[1.25]"
-              style={{ filter: "blur(110px)" }}
-            />
-          </div>
-          <div className="np-motion-layer np-motion-c absolute inset-[-40%] will-change-transform opacity-[0.55] mix-blend-soft-light">
-            {/* eslint-disable-next-line @next/next/no-img-element -- 배경 안개용, next/image 불필요 */}
-            <img
-              src={coverUrl}
-              alt=""
-              draggable={false}
-              className="size-full max-w-none object-cover object-[30%_70%] brightness-[0.5] saturate-[1.35]"
-              style={{ filter: "blur(78px)" }}
-            />
-          </div>
-        </>
+        // 재생 중 숨쉬듯 살짝 커졌다 작아져요 (예전 시간 기반 요동과 같은 주기)
+        <div className="np-motion-breath np-motion-anim absolute inset-0">
+          {LAYERS.map((layer, i) => (
+            <div key={layer.key} className={cn("absolute", layer.box)}>
+              <div className={`np-motion-${layer.key}1 np-motion-anim absolute inset-0`}>
+                <div className={`np-motion-${layer.key}2 np-motion-anim absolute inset-0`}>
+                  <canvas
+                    ref={(el) => {
+                      canvasRefs.current[i] = el
+                    }}
+                    className={cn("absolute inset-0 size-full", layer.className)}
+                  />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       )}
 
       <div className="absolute inset-0 bg-black/38" />
     </div>
   )
+}
+
+const canvasFilter =
+  typeof CanvasRenderingContext2D !== "undefined" && "filter" in CanvasRenderingContext2D.prototype
+
+/** 층 상자의 1/4 크기로 커버를 object-cover 처럼 그리고 블러도 1/4 로 걸어요 */
+function paintLayer(canvas: HTMLCanvasElement, img: HTMLImageElement, layer: Layer) {
+  const boxW = canvas.clientWidth || window.innerWidth * (1 + layer.inset * 2)
+  const boxH = canvas.clientHeight || window.innerHeight * (1 + layer.inset * 2)
+  const w = Math.max(1, Math.round(boxW / DOWNSCALE))
+  const h = Math.max(1, Math.round(boxH / DOWNSCALE))
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext("2d")
+  if (!ctx) return
+
+  const s = Math.max(w / img.naturalWidth, h / img.naturalHeight)
+  const dw = img.naturalWidth * s
+  const dh = img.naturalHeight * s
+  ctx.imageSmoothingQuality = "high"
+  if (canvasFilter) {
+    ctx.filter = `blur(${layer.blur / DOWNSCALE}px)`
+    canvas.style.filter = ""
+  } else {
+    // 캔버스 filter 가 없는 WebView 는 예전처럼 CSS 블러 (상자 크기 기준 px)
+    canvas.style.filter = `blur(${layer.blur}px)`
+  }
+  ctx.drawImage(img, (w - dw) * layer.posX, (h - dh) * layer.posY, dw, dh)
+}
+
+function subscribeVisibility(onChange: () => void) {
+  document.addEventListener("visibilitychange", onChange)
+  return () => document.removeEventListener("visibilitychange", onChange)
+}
+
+function isDocumentVisible() {
+  return document.visibilityState !== "hidden"
 }
 
 /** 커버 팔레트를 배경에 쓰기 좋게 어둡고 탁하게 */

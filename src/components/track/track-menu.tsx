@@ -7,6 +7,7 @@ import {
   Check,
   ChevronRight,
   Disc3,
+  Link2,
   Ellipsis,
   Heart,
   ListEnd,
@@ -32,6 +33,7 @@ import {
   removeTrackFromLibrary,
   setLoved,
 } from "@/lib/apple/library"
+import { copyText, trackAppleMusicUrl } from "@/lib/apple/share-link"
 import { albumHref, artistHref } from "@/lib/format"
 import { useT } from "@/lib/i18n/locale"
 import { isPlayable, type Track } from "@/lib/types"
@@ -99,6 +101,18 @@ export function TrackMenu({
       console.error(error)
       notify(t.notices.updateFailed)
     }
+  }
+
+  const shareUrl = trackAppleMusicUrl(track)
+  const copyLink = () => {
+    if (!shareUrl) return
+    copyText(shareUrl).then(
+      () => notify(t.track.linkCopied),
+      (error) => {
+        console.error(error)
+        notify(t.notices.updateFailed)
+      }
+    )
   }
 
   const toggleLove = () => {
@@ -254,6 +268,12 @@ export function TrackMenu({
                 <UserRound />
                 {t.track.goToArtist}
               </Menu.LinkItem>
+              {shareUrl && (
+                <Menu.Item className={menuItemClass} onClick={copyLink}>
+                  <Link2 />
+                  {t.track.copyLink}
+                </Menu.Item>
+              )}
             </Menu.Popup>
           </Menu.Positioner>
         </Menu.Portal>

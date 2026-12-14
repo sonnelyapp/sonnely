@@ -30,8 +30,14 @@ export function PlaylistView({ playlist, curator }: { playlist: AmPlaylist; cura
         tracks={tracks}
         library={
           playlist.type === "playlists"
-            ? { kind: "playlists", catalogId: playlist.id }
-            : { kind: "playlists", libraryId: playlist.id, canDelete: a.canDelete, ownPlaylist: a.canEdit }
+            ? { kind: "playlists", catalogId: playlist.id, appleMusicUrl: a.url }
+            : {
+                kind: "playlists",
+                libraryId: playlist.id,
+                canDelete: a.canDelete,
+                ownPlaylist: a.canEdit,
+                appleMusicUrl: a.url,
+              }
         }
       />
 

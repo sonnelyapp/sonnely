@@ -69,6 +69,8 @@ export type AmAlbum = {
     contentRating?: string
     isSingle?: boolean
     playParams?: AmPlayParams
+    /** 공유용 Apple Music 주소 */
+    url?: string
     /** 보관함 앨범: 보관함에 담은 날짜 */
     dateAdded?: string
   }
@@ -90,6 +92,8 @@ export type AmPlaylist = {
     /** 보관함 플레이리스트: 보관함에 담은(만든) 날짜 */
     dateAdded?: string
     playParams?: AmPlayParams
+    /** 공유용 Apple Music 주소 */
+    url?: string
     /** 내 보관함 플레이리스트: 내가 만들어서 곡을 넣을 수 있는지 */
     canEdit?: boolean
     /** 내 보관함 플레이리스트: 보관함에서 지울 수 있는지 ("즐겨찾는 노래"는 못 지워요) */

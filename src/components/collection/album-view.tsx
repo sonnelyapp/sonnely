@@ -39,8 +39,8 @@ export function AlbumView({ album, highlight }: { album: AmAlbum; highlight?: st
         explicit={a.contentRating === "explicit"}
         library={
           album.type === "albums"
-            ? { kind: "albums", catalogId: album.id }
-            : { kind: "albums", catalogId: a.playParams?.catalogId, libraryId: album.id }
+            ? { kind: "albums", catalogId: album.id, appleMusicUrl: a.url }
+            : { kind: "albums", catalogId: a.playParams?.catalogId, libraryId: album.id, appleMusicUrl: a.url }
         }
         tracks={tracks}
       />

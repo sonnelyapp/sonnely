@@ -21,10 +21,11 @@ import {
   trackSortKeys,
   useLibrarySort,
 } from "@/components/library/library-sort"
+import { StationCard } from "@/components/radio/station-card"
 import { PlayAllButton } from "@/components/track/play-all-button"
 import { TrackRow } from "@/components/track/track-row"
 import { appendById } from "@/lib/append-by-id"
-import { artistToSummary, songsToTracks, toCollections } from "@/lib/apple/convert"
+import { type AddedItem, artistToSummary, songsToTracks, toAddedItems, toCollections } from "@/lib/apple/convert"
 import { wasRemovedFromLibrary, wasRemovedFromLibraryId } from "@/lib/apple/library"
 import {
   LIBRARY_ADDED_KEY,
@@ -189,22 +190,42 @@ function LibraryAlbums() {
   return <GridState state={state} empty={emptyText(t, "albums")} sortTab="albums" />
 }
 
-/** 최근에 보관함에 담은 앨범·플레이리스트 (Apple은 한 번에 25개씩 줘요) */
+/** 최근에 보관함에 담은 앨범·플레이리스트·라디오 스테이션 (Apple은 한 번에 25개씩 줘요) */
 function RecentlyAdded() {
   const t = useT()
-  const state = useAppleProgressiveLoader<Collection[]>(LIBRARY_ADDED_KEY, (music, push) =>
-    loadMePages<AmAlbum | AmPlaylist | AmStation, Collection[]>(music, push, {
+  const state = useAppleProgressiveLoader<AddedItem[]>(LIBRARY_ADDED_KEY, (music, push) =>
+    loadMePages<AmAlbum | AmPlaylist | AmStation, AddedItem[]>(music, push, {
       path: "/v1/me/library/recently-added",
       firstPageSize: 25,
       pageSize: 25,
       maxItems: 100,
-      map: (items) =>
-        toCollections(items.filter((item): item is AmAlbum | AmPlaylist => item.type !== "stations")),
+      map: toAddedItems,
       merge: appendById,
       empty: [],
     })
   )
-  return <GridState state={state} empty={emptyText(t, "added")} />
+  if (state.status !== "done") return <Pending state={state} />
+  // 방금 보관함에서 지운 앨범·플레이리스트는 목록을 새로 받기 전에도 바로 숨겨요
+  const items = state.data.filter((entry) => entry.kind === "station" || !wasRemovedFromLibraryId(entry.id))
+  if (items.length === 0) return <Empty>{emptyText(t, "added")}</Empty>
+  return (
+    <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+      {items.map((entry) =>
+        entry.kind === "station" ? (
+          <StationCard key={`station-${entry.id}`} station={entry.station} />
+        ) : (
+          <CollectionCard
+            key={`${entry.item.kind}-${entry.id}`}
+            item={
+              entry.item.kind === "playlist" && !entry.item.subtitle
+                ? { ...entry.item, subtitle: t.library.myPlaylist }
+                : entry.item
+            }
+          />
+        )
+      )}
+    </div>
+  )
 }
 
 /** 보관함 아티스트. 사진과 아티스트 페이지는 카탈로그 아티스트로 이어 줘요 */

@@ -11,7 +11,8 @@
 export const LIBRARY_PLAYLISTS_KEY = "library-playlists"
 export const LIBRARY_SONGS_KEY = "library-songs"
 export const LIBRARY_RECENT_KEY = "recent-tracks"
-export const LIBRARY_ADDED_KEY = "library-recently-added"
+/** v2: entries can be stations now, so the old album/playlist-only disk cache must not be read back */
+export const LIBRARY_ADDED_KEY = "library-recently-added-v2"
 
 /** 이 시간 안이면(그리고 목록을 끝까지 받은 뒤라면) 다시 받지 않아요 */
 const ME_CACHE_FRESH_MS = 90_000

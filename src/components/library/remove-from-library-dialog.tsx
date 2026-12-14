@@ -55,7 +55,7 @@ export function RemoveFromLibraryDialog({
       // 앨범은 곡을 하나씩 지우다 멈췄을 수 있어서, 보관함 목록을 새로 받아 둬요
       libraryChanged()
       const message =
-        error instanceof MeApiError && (error.status === 401 || error.status === 403)
+        error instanceof MeApiError && !error.guarded && (error.status === 401 || error.status === 403)
           ? t.removeReconnect
           : t.removeFailed
       notify(message)

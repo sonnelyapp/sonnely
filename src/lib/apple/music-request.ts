@@ -21,6 +21,8 @@ export function isTransientAppleError(error: unknown): boolean {
 /** 사용자 토큰이 없거나 만료·거부된 경우 */
 export function isAppleAuthError(error: unknown): boolean {
   const name = errorName(error)
+  // 우리 서버 검사가 막은 403 은 Apple 로그인과 상관없어요 (me-client PROXY_FORBIDDEN)
+  if (name === "PROXY_FORBIDDEN") return false
   if (
     name === "ACCESS_DENIED" ||
     name === "UNAUTHORIZED_ERROR" ||

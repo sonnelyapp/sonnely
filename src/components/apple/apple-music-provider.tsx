@@ -14,6 +14,7 @@ import {
   AppleMusicUnavailableError,
   loadMusicKit,
   type MusicKitInstance,
+  refreshDeveloperToken,
 } from "@/lib/apple/musickit-client"
 import { probeLibraryAccess } from "@/lib/apple/music-request"
 
@@ -69,9 +70,16 @@ async function hasUsableAuth(music: MusicKitInstance): Promise<boolean> {
   }
 }
 
+/**
+ * 보관함 확인이 auth 로 실패하면 정말 로그인이 깨졌는지 보고, 깨졌으면 연결을 끊어요.
+ * 6시간짜리 개발자 토큰이 만료돼도 Apple 은 401 을 줘요. 그래서 끊기 전에 개발자 토큰을 새로 받아 넣고
+ * 한 번 더 확인해요. 새 토큰으로도 auth 일 때만 사용자 로그인이 깨진 거예요.
+ */
 async function revokeIfAuthBroken(music: MusicKitInstance): Promise<boolean> {
-  const access = await probeLibraryAccess(music)
-  if (access !== "auth") return false
+  if ((await probeLibraryAccess(music)) !== "auth") return false
+  // 새 개발자 토큰을 못 받았거나 못 넣었으면 확인할 수 없으니 연결은 그대로 둬요
+  if (!(await refreshDeveloperToken(music, { force: true }))) return false
+  if ((await probeLibraryAccess(music)) !== "auth") return false
   clearRememberedMusicUserToken()
   clearLibrarySessionHints()
   clearMeCache({ forgetDevice: true })

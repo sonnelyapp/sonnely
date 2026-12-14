@@ -5,6 +5,8 @@
  */
 
 import type { PlayableTrack } from "@/lib/types"
+import { type DeveloperTokenResponse, isRefreshDue, refreshTimeFor } from "./developer-token"
+import { applyDeveloperToken } from "./musickit-token"
 import { STOREFRONT } from "./storefront"
 import type { AmSong, AmStation } from "./types"
 
@@ -54,6 +56,8 @@ type SetQueueOptions =
   | { station: string; startPlaying: boolean }
 
 export type MusicKitInstance = {
+  /** 지금 쓰는 개발자 토큰 (읽기 전용). 바꾸는 건 lib/apple/musickit-token.ts */
+  readonly developerToken: string
   isAuthorized: boolean
   /** authorize() 뒤에 생기는 사용자 토큰. 보관함 amp 프록시에 넣어요 */
   musicUserToken?: string
@@ -162,12 +166,110 @@ function loadScript(): Promise<MusicKitGlobal> {
   })
 }
 
-async function fetchToken(): Promise<string> {
-  const res = await fetch("/api/apple-music/token")
+type FetchedToken = {
+  token: string
+  /** 이 기기 시계로 새로 받을 시각 (ms) */
+  refreshAt: number
+}
+
+async function fetchToken(): Promise<FetchedToken> {
+  // 브라우저가 저장해 둔 (곧 만료될) 토큰을 받지 않게 늘 서버에 물어요
+  const res = await fetch("/api/apple-music/token", { cache: "no-store" })
   if (res.status === 503) throw new AppleMusicUnavailableError()
   if (!res.ok) throw new Error(`토큰을 받지 못했어요 (${res.status})`)
-  const { token } = (await res.json()) as { token: string }
-  return token
+  const { token, expiresIn } = (await res.json()) as DeveloperTokenResponse
+  return { token, refreshAt: refreshTimeFor(Date.now(), expiresIn) }
+}
+
+/** 개발자 토큰을 새로 받을 시각 (이 기기 시계, ms) */
+let tokenRefreshAt = 0
+let tokenRefreshing: Promise<boolean> | null = null
+/** 받기·넣기에 실패하면 이만큼 뒤에 다시 해요 */
+const TOKEN_RETRY_MS = 60 * 1000
+/** 타이머는 컴퓨터가 잠든 동안 멈춰서, 짧게 자주 시계를 보고 깨어날 때 이벤트도 봐요 */
+const TOKEN_CHECK_MS = 30 * 1000
+
+/**
+ * 개발자 토큰(6시간)을 새로 받아 켜져 있는 MusicKit 에 넣어요. 재생은 멈추지 않아요.
+ * force 가 아니면 새로 받을 때가 됐을 때만 받아요.
+ * 지금 토큰이 쓸 만하거나 새 토큰을 넣었으면 true, 받지 못했거나 넣지 못했으면 false.
+ */
+export function refreshDeveloperToken(music: MusicKitInstance, options: { force?: boolean } = {}): Promise<boolean> {
+  if (!options.force && !isRefreshDue(tokenRefreshAt, Date.now())) return Promise.resolve(true)
+  tokenRefreshing ??= (async () => {
+    try {
+      const next = await fetchToken()
+      const applied = await applyDeveloperToken(music, next.token)
+      if (!applied) {
+        console.warn("[musickit] 새 개발자 토큰을 MusicKit 에 넣지 못했어요")
+        tokenRefreshAt = Date.now() + TOKEN_RETRY_MS
+        return false
+      }
+      tokenRefreshAt = next.refreshAt
+      return true
+    } catch (error) {
+      console.warn("[musickit] 개발자 토큰을 새로 받지 못했어요", error instanceof Error ? error.message : error)
+      tokenRefreshAt = Date.now() + TOKEN_RETRY_MS
+      return false
+    } finally {
+      tokenRefreshing = null
+    }
+  })()
+  return tokenRefreshing
+}
+
+/** 곡을 틀거나 준비하는 MusicKit 함수들 */
+const PLAYBACK_METHODS = [
+  "setQueue",
+  "play",
+  "skipToNextItem",
+  "skipToPreviousItem",
+  "changeToMediaAtIndex",
+  "playNext",
+  "playLater",
+] as const
+
+type AnyFunction = (...args: unknown[]) => unknown
+
+/** 새로 받을 때가 됐으면 받은 뒤에 부르고, 아니면 바로 불러요 (사용자 클릭 직후 재생 허용이 그대로 유지돼요) */
+function afterFreshToken(music: MusicKitInstance, target: object, original: AnyFunction): AnyFunction {
+  return (...args) => {
+    if (!isRefreshDue(tokenRefreshAt, Date.now())) return original.apply(target, args)
+    return refreshDeveloperToken(music).then(() => original.apply(target, args))
+  }
+}
+
+/**
+ * 잠자기에서 깨어나 바로 재생을 누르면, 토큰 확인보다 MusicKit 의 곡 준비가 먼저 갈 수 있어요.
+ * 만료된 개발자 토큰으로 곡 준비가 AUTHORIZATION_ERROR 가 나면 MusicKit 이 스스로 사용자 로그인을 지워요.
+ * 그래서 재생·곡 준비(마우스 올림 미리 준비 포함, lib/apple/prepare.ts) 앞에서 먼저 토큰을 확인해요.
+ */
+function refreshBeforePlayback(music: MusicKitInstance) {
+  const instance = music as unknown as Record<string, unknown>
+  for (const name of PLAYBACK_METHODS) {
+    const original = instance[name]
+    if (typeof original === "function") instance[name] = afterFreshToken(music, music, original as AnyFunction)
+  }
+  const services = instance._services as { mediaItemPlayback?: Record<string, unknown> } | undefined
+  const playback = services?.mediaItemPlayback
+  const prepareToPlay = playback?.prepareToPlay
+  if (playback && typeof prepareToPlay === "function") {
+    playback.prepareToPlay = afterFreshToken(music, playback, prepareToPlay as AnyFunction)
+  }
+}
+
+/** 만료 전에 새 토큰을 받아요. 잠자기에서 깨어나 화면이 보이거나, 인터넷이 돌아오거나, 창을 누르면 바로 확인해요 */
+function keepDeveloperTokenFresh(music: MusicKitInstance) {
+  const check = () => {
+    void refreshDeveloperToken(music)
+  }
+  window.setInterval(check, TOKEN_CHECK_MS)
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") check()
+  })
+  window.addEventListener("online", check)
+  window.addEventListener("focus", check)
+  window.addEventListener("pageshow", check)
 }
 
 /** MusicKit.PlaybackBitrate.HIGH (kbps). 웹 MusicKit 에서 가장 좋은 음질이에요 (무손실은 공식 앱만) */
@@ -179,7 +281,7 @@ let pending: Promise<MusicKitInstance> | null = null
 export function loadMusicKit(): Promise<MusicKitInstance> {
   pending ??= (async () => {
     // 키가 없으면 Apple 스크립트를 받지 않아요
-    const token = await fetchToken()
+    const { token, refreshAt } = await fetchToken()
     const MusicKit = await loadScript()
     // 로그인 전에는 MusicKit이 미국 스토어를 써서 한국 차트 곡을 못 찾아요.
     // 화면에 보여주는 카탈로그와 같은 스토어로 맞춰요 (로그인하면 그 계정의 스토어를 써요)
@@ -192,6 +294,9 @@ export function loadMusicKit(): Promise<MusicKitInstance> {
       suppressErrorDialog: true,
     })
     const music = MusicKit.getInstance()
+    tokenRefreshAt = refreshAt
+    keepDeveloperTokenFresh(music)
+    refreshBeforePlayback(music)
     // 늘 높은 음질(256kbps)로. MusicKit은 처음 켤 때 navigator.connection.downlink(인터넷 속도)를 보고 고르는데,
     // 값이 없으면(Mac 앱의 WebKit) 낮은 음질(64kbps)로 남아요. Windows 도 켤 때 속도가 낮게 잡히면 64kbps 가 돼요
     music.bitrate = HIGH_BITRATE

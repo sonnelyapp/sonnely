@@ -11,7 +11,7 @@ export const LEGAL = {
   /** 문의를 받을 이메일. Cloudflare 이메일 라우팅으로 운영자 메일함에 전달돼요 */
   contactEmail: "help@sonnely.app",
   /** 시행일: 정식 공개(배포)하는 날. 방침·약관이 바뀌면 이 날짜도 맞춰 주세요 */
-  effectiveDate: "2026년 12월 11일",
+  effectiveDate: "2026년 12월 17일",
 }
 
 /**

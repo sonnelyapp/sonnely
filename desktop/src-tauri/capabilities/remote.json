@@ -15,6 +15,7 @@
     "allow-check-update",
     "allow-install-update",
     "allow-get-close-to-tray",
-    "allow-set-close-to-tray"
+    "allow-set-close-to-tray",
+    "allow-set-tray-locale"
   ]
 }

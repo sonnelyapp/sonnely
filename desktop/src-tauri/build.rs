@@ -5,6 +5,7 @@ fn main() {
         "install_update",
         "get_close_to_tray",
         "set_close_to_tray",
+        "set_tray_locale",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest)).expect("tauri-build")
 }

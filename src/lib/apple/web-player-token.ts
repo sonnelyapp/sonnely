@@ -1,5 +1,11 @@
 import "server-only"
 
+import {
+  isWithinCooldown,
+  WEB_PLAYER_REFRESH_COOLDOWN_MS,
+  WEB_PLAYER_SCRAPE_FAILURE_BACKOFF_MS,
+} from "./amp-retry-policy"
+
 /**
  * Apple Music 웹 플레이어(music.apple.com)가 쓰는 개발자 토큰(AMPWebPlay).
  * 공식 MusicKit 키로 /v1/me 보관함이 500일 때, Cider·Soundestop처럼
@@ -18,6 +24,8 @@ type Cached = { token: string; expiresAt: number }
 
 let memory: Cached | null = null
 let pending: Promise<string> | null = null
+let lastForcedRefreshAt: number | null = null
+let lastScrapeFailureAt: number | null = null
 
 function readPayload(token: string): { iss?: string; exp?: number } | null {
   try {
@@ -65,12 +73,29 @@ async function scrapeWebPlayerToken(): Promise<Cached> {
 /** 서버 전용. 브라우저에는 절대 노출하지 마세요 */
 export async function getWebPlayerDeveloperToken(forceRefresh = false): Promise<string> {
   if (!forceRefresh && isFresh(memory)) return memory.token
-  if (pending) return pending
+  const now = Date.now()
+  if (pending) {
+    if (forceRefresh) lastForcedRefreshAt = now
+    return pending
+  }
+  if (isWithinCooldown(now, lastScrapeFailureAt, WEB_PLAYER_SCRAPE_FAILURE_BACKOFF_MS)) {
+    throw new Error("웹 플레이어 토큰 스크랩이 잠시 제한돼요")
+  }
+  if (forceRefresh && isWithinCooldown(now, lastForcedRefreshAt, WEB_PLAYER_REFRESH_COOLDOWN_MS) && memory) {
+    return memory.token
+  }
+  if (forceRefresh) lastForcedRefreshAt = now
 
   pending = (async () => {
-    const fresh = await scrapeWebPlayerToken()
-    memory = fresh
-    return fresh.token
+    try {
+      const fresh = await scrapeWebPlayerToken()
+      memory = fresh
+      lastScrapeFailureAt = null
+      return fresh.token
+    } catch (error) {
+      lastScrapeFailureAt = Date.now()
+      throw error
+    }
   })()
 
   try {

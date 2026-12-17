@@ -10,6 +10,7 @@ import {
   playlistEditBody,
   playlistTracksBody,
 } from "./me-path"
+import { shouldRetryWithWebPlayerToken } from "./amp-retry-policy"
 import { getWebPlayerDeveloperToken } from "./web-player-token"
 
 export {
@@ -25,6 +26,16 @@ export {
 
 const AMP_API = "https://amp-api.music.apple.com"
 
+async function fetchWithWebPlayerToken(request: (token: string) => Promise<Response>): Promise<Response> {
+  const token = await getWebPlayerDeveloperToken()
+  const response = await request(token)
+  if (response.status !== 401 && response.status !== 403) return response
+
+  const refreshedToken = await getWebPlayerDeveloperToken(true)
+  if (!shouldRetryWithWebPlayerToken(response.status, token, refreshedToken)) return response
+  return request(refreshedToken)
+}
+
 /**
  * Apple 웹 플레이어와 같은 호스트·Origin으로 /v1/me 요청을 보내요.
  * musicUserToken은 브라우저 MusicKit 로그인에서 받은 값이에요.
@@ -37,7 +48,6 @@ export async function fetchAmpMe(
   method: "GET" | "DELETE" | "PATCH" | "PUT" = "GET",
   body?: unknown
 ): Promise<Response> {
-  const token = await getWebPlayerDeveloperToken()
   const url = new URL(path, AMP_API)
   for (const [key, value] of searchParams) {
     if (key === "musicUserToken") continue
@@ -45,7 +55,7 @@ export async function fetchAmpMe(
   }
   if (!url.searchParams.has("l")) url.searchParams.set("l", "ko-KR")
 
-  return fetch(url, {
+  return fetchWithWebPlayerToken((token) => fetch(url, {
     method,
     body: body === undefined ? undefined : JSON.stringify(body),
     headers: {
@@ -62,7 +72,7 @@ export async function fetchAmpMe(
     },
     // 사용자마다 토큰이 달라서 Next 캐시에 넣지 않아요
     cache: "no-store",
-  })
+  }))
 }
 
 /**
@@ -71,11 +81,10 @@ export async function fetchAmpMe(
  */
 export async function fetchAmpAlbumVideo(albumId: string): Promise<Response> {
   if (!/^\d+$/.test(albumId)) throw new Error("invalid album id")
-  const token = await getWebPlayerDeveloperToken()
   const url = new URL(`/v1/catalog/kr/albums/${albumId}`, AMP_API)
   url.searchParams.set("extend", "editorialVideo")
   url.searchParams.set("fields[albums]", "editorialVideo,name")
-  return fetch(url, {
+  return fetchWithWebPlayerToken((token) => fetch(url, {
     headers: {
       Authorization: `Bearer ${token}`,
       Origin: "https://music.apple.com",
@@ -85,7 +94,7 @@ export async function fetchAmpAlbumVideo(albumId: string): Promise<Response> {
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     },
     cache: "no-store",
-  })
+  }))
 }
 
 /** 가사 종류: 단어마다 시간이 있는 것(syllable-lyrics)과 줄마다 시간이 있는 것(lyrics) */
@@ -102,10 +111,9 @@ export async function fetchAmpSongLyrics(
   musicUserToken: string
 ): Promise<Response> {
   if (!/^\d+$/.test(songId)) throw new Error("invalid song id")
-  const token = await getWebPlayerDeveloperToken()
   const url = new URL(`/v1/catalog/kr/songs/${songId}/${kind}`, AMP_API)
   url.searchParams.set("l", "ko-KR")
-  return fetch(url, {
+  return fetchWithWebPlayerToken((token) => fetch(url, {
     headers: {
       Authorization: `Bearer ${token}`,
       "Music-User-Token": musicUserToken,
@@ -117,5 +125,5 @@ export async function fetchAmpSongLyrics(
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     },
     cache: "no-store",
-  })
+  }))
 }

@@ -92,6 +92,7 @@ fn main() {
             update::install_update,
             prefs::get_close_to_tray,
             prefs::set_close_to_tray,
+            tray::set_tray_locale,
         ])
         // 기본은 창을 닫으면 앱도 끝나요. 설정에서 켜면 트레이로 숨겨요 (prefs.rs)
         .on_window_event(|window, event| {

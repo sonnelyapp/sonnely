@@ -12,6 +12,14 @@
   /** 창 기능 부르기 (capabilities/*.json 에서 허락한 것만 돼요) */
   const windowCommand = (command) => window.__TAURI_INTERNALS__?.invoke(`plugin:window|${command}`, { label: "main" })
 
+  let lastTrayLang = null
+  function syncTrayLocale() {
+    const lang = document.documentElement.lang
+    if (lang === lastTrayLang) return
+    lastTrayLang = lang
+    window.__TAURI_INTERNALS__?.invoke("set_tray_locale", { locale: lang }).catch(() => {})
+  }
+
   /** 버튼·입력칸은 끌기에서 빼요 (globals.css 의 no-drag 와 같아요) */
   const INTERACTIVE = 'a, button, input, select, textarea, [role="button"], [role="tab"], [role="radio"]'
 
@@ -229,6 +237,11 @@
 
   function start() {
     markDesktop()
+    syncTrayLocale()
+    new MutationObserver(syncTrayLocale).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["lang"],
+    })
     // 웹(React)이 <html> 속성을 다시 그려도 표시가 남게 해요
     new MutationObserver(markDesktop).observe(document.documentElement, {
       attributes: true,

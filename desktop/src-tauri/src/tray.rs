@@ -8,7 +8,7 @@
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, State};
 
 use crate::update;
 
@@ -16,12 +16,43 @@ use crate::update;
 #[cfg(target_os = "macos")]
 const TEMPLATE_ICON: &[u8] = include_bytes!("../icons/tray-template.png");
 
+pub struct TrayMenuItems {
+    open: MenuItem,
+    toggle: MenuItem,
+    previous: MenuItem,
+    next: MenuItem,
+    quit: MenuItem,
+}
+
+#[tauri::command]
+pub fn set_tray_locale(state: State<'_, TrayMenuItems>, locale: String) -> Result<(), String> {
+    let labels = if locale == "ko" {
+        ["Sonnely 열기", "재생 / 일시정지", "이전 곡", "다음 곡", "Sonnely 끄기"]
+    } else {
+        ["Open Sonnely", "Play / Pause", "Previous", "Next", "Quit Sonnely"]
+    };
+
+    state.open.set_text(labels[0]).map_err(|error| error.to_string())?;
+    state.toggle.set_text(labels[1]).map_err(|error| error.to_string())?;
+    state.previous.set_text(labels[2]).map_err(|error| error.to_string())?;
+    state.next.set_text(labels[3]).map_err(|error| error.to_string())?;
+    state.quit.set_text(labels[4]).map_err(|error| error.to_string())?;
+    Ok(())
+}
+
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Sonnely 열기", true, None::<&str>)?;
-    let toggle = MenuItem::with_id(app, "toggle", "재생 / 일시정지", true, None::<&str>)?;
-    let previous = MenuItem::with_id(app, "previous", "이전 곡", true, None::<&str>)?;
-    let next = MenuItem::with_id(app, "next", "다음 곡", true, None::<&str>)?;
-    let quit_item = MenuItem::with_id(app, "quit", "Sonnely 끄기", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "Open Sonnely", true, None::<&str>)?;
+    let toggle = MenuItem::with_id(app, "toggle", "Play / Pause", true, None::<&str>)?;
+    let previous = MenuItem::with_id(app, "previous", "Previous", true, None::<&str>)?;
+    let next = MenuItem::with_id(app, "next", "Next", true, None::<&str>)?;
+    let quit_item = MenuItem::with_id(app, "quit", "Quit Sonnely", true, None::<&str>)?;
+    app.manage(TrayMenuItems {
+        open: open.clone(),
+        toggle: toggle.clone(),
+        previous: previous.clone(),
+        next: next.clone(),
+        quit: quit_item.clone(),
+    });
     let menu = Menu::with_items(
         app,
         &[

@@ -17,11 +17,11 @@ use crate::update;
 const TEMPLATE_ICON: &[u8] = include_bytes!("../icons/tray-template.png");
 
 pub struct TrayMenuItems {
-    open: MenuItem,
-    toggle: MenuItem,
-    previous: MenuItem,
-    next: MenuItem,
-    quit: MenuItem,
+    open: MenuItem<tauri::Wry>,
+    toggle: MenuItem<tauri::Wry>,
+    previous: MenuItem<tauri::Wry>,
+    next: MenuItem<tauri::Wry>,
+    quit: MenuItem<tauri::Wry>,
 }
 
 #[tauri::command]

@@ -17,6 +17,12 @@ type LibraryKind = "songs" | "albums" | "playlists"
 
 type SongRef = { id: string; type: "songs" | "library-songs" }
 
+const LIBRARY_TRACK_PAGE_LIMIT = 10_000
+
+export function shouldRejectIncompleteTrackList(itemCount: number, hasNextPage: boolean) {
+  return itemCount >= LIBRARY_TRACK_PAGE_LIMIT && hasNextPage
+}
+
 /** 보관함에만 있는 곡(카탈로그에 없음)은 보관함 아이디로 다뤄요 */
 function songRef(track: Track): SongRef {
   return track.libraryId && track.id === track.libraryId
@@ -112,7 +118,7 @@ async function fetchLibraryTrackPages(
   emptyOnNotFound = false
 ): Promise<AmSong[]> {
   const items: AmSong[] = []
-  for (let offset = 0; offset < 10_000; offset += 100) {
+  for (let offset = 0; offset < LIBRARY_TRACK_PAGE_LIMIT; offset += 100) {
     let page: AmList<AmSong>
     try {
       page = await fetchMeJson<AmList<AmSong>>(music, path, { limit: 100, offset })
@@ -122,6 +128,9 @@ async function fetchLibraryTrackPages(
       throw error
     }
     items.push(...page.data)
+    if (shouldRejectIncompleteTrackList(items.length, Boolean(page.next))) {
+      throw new Error("보관함 곡 목록이 너무 커서 전체를 안전하게 불러오지 못했어요")
+    }
     if (!page.next || page.data.length < 100) break
   }
   return items

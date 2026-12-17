@@ -1,7 +1,7 @@
 /**
  * Apple Music 가사 찾기 (로그인한 사용자만).
  * 공식 키로는 가사를 안 줘서 우리 서버(/api/apple-music/lyrics)를 거쳐 웹 플레이어처럼 물어봐요.
- * 못 받으면(로그인 안 함·가사 없음·Apple이 막음) null → LRCLIB로 찾아요.
+ * 로그인 안 함·가사 없음이면 null, 요청 실패는 오류로 처리해요.
  */
 
 import { resolveMusicUserToken } from "@/lib/apple/me-client"
@@ -24,7 +24,7 @@ export async function findAppleLyrics(
     cache: "no-store",
     signal,
   })
-  if (!res.ok) return null
+  if (!res.ok) throw new Error(`Apple Music lyrics request failed (${res.status})`)
   const { ttml } = (await res.json()) as { ttml?: string | null }
   const lyrics = parseTtml(ttml)
   return lyrics ? { lyrics: { ...lyrics, source: "apple" }, instrumental: false } : null

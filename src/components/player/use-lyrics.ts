@@ -33,7 +33,11 @@ async function englishNames(music: MusicKitInstance | null, track: Track) {
  * Apple 가사에 시간이 없으면 LRCLIB에 시간 맞춘 가사가 있는지 보고 그쪽을 써요
  */
 async function findBest(music: MusicKitInstance | null, track: Track): Promise<FoundLyrics | null> {
-  const apple = await findAppleLyrics(music, track.id).catch(() => null)
+  let appleFailed = false
+  const apple = await findAppleLyrics(music, track.id).catch(() => {
+    appleFailed = true
+    return null
+  })
   if (apple?.lyrics?.synced) return apple
   const lrclib = await findLyrics(
     { title: track.title, artist: track.artistName, durationSec: track.durationSec },
@@ -43,7 +47,9 @@ async function findBest(music: MusicKitInstance | null, track: Track): Promise<F
     if (apple) return null
     throw error
   })
-  return lrclib?.lyrics?.synced ? lrclib : (apple ?? lrclib)
+  const result = lrclib?.lyrics?.synced ? lrclib : (apple ?? lrclib)
+  if (appleFailed && !result) throw new Error("Apple Music lyrics request failed")
+  return result
 }
 
 function fetchOnce(music: MusicKitInstance | null, track: Track): Promise<FoundLyrics | null> {

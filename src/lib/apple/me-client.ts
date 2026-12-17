@@ -8,6 +8,13 @@ import type { MusicKitInstance } from "./musickit-client"
  */
 export const PROXY_FORBIDDEN = "PROXY_FORBIDDEN"
 
+const DELETE_RETRY_LIMIT = 3
+const DELETE_RETRY_DELAY_MS = 1_000
+
+export function shouldRetryDelete(status: number, retryCount: number) {
+  return status === 429 && retryCount < DELETE_RETRY_LIMIT
+}
+
 /** 상태 코드로 MKError 와 비슷한 이름을 정해요. guarded = 우리 검사가 막은 403 */
 export function meErrorName(status: number, guarded = false): string {
   if (status === 403 && guarded) return PROXY_FORBIDDEN
@@ -99,9 +106,13 @@ async function fetchMeProxy(music: MusicKitInstance, path: string, init: Request
 
 /** 우리 amp 프록시로 보관함 항목 하나를 지워요 (/v1/me/library/songs/i.xxx 처럼) */
 export async function deleteMe(music: MusicKitInstance, path: string): Promise<void> {
-  const res = await fetchMeProxy(music, path, { method: "DELETE" })
-  // 이미 없는 것(404)도 지운 걸로 쳐요
-  if (!res.ok && res.status !== 404) throw MeApiError.fromResponse(res)
+  for (let retryCount = 0; ; retryCount++) {
+    const res = await fetchMeProxy(music, path, { method: "DELETE" })
+    // 이미 없는 것(404)도 지운 걸로 쳐요
+    if (res.ok || res.status === 404) return
+    if (!shouldRetryDelete(res.status, retryCount)) throw MeApiError.fromResponse(res)
+    await new Promise((resolve) => setTimeout(resolve, DELETE_RETRY_DELAY_MS))
+  }
 }
 
 /** 우리 amp 프록시로 보관함 항목 하나를 고쳐요 (플레이리스트 이름·설명은 PATCH, 곡 목록은 PUT) */

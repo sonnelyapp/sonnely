@@ -156,7 +156,7 @@ jobs:
           fi
           ls -l out
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact }}
           path: out/*
@@ -178,7 +178,7 @@ jobs:
           dpkg-deb -I out/Sonnely-Linux.deb
           dpkg-deb -c out/Sonnely-Linux.deb
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: sonnely-linux
           path: out/*

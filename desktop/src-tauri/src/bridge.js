@@ -31,6 +31,14 @@
   const BUTTON_WIDTH = 46
   /** Segoe Fluent Icons 글자 (최소화, 최대화, 이전 크기로, 닫기) */
   const GLYPH = { minimize: "", maximize: "", restore: "", close: "" }
+  const CAPTION_LABELS = {
+    ko: { minimize: "최소화", maximize: "최대화", restore: "이전 크기로", close: "닫기" },
+    en: { minimize: "Minimize", maximize: "Maximize", restore: "Restore Down", close: "Close" },
+  }
+
+  function currentCaptionLabels() {
+    return document.documentElement.lang === "ko" ? CAPTION_LABELS.ko : CAPTION_LABELS.en
+  }
 
   const CAPTION_CSS = `
     :host {
@@ -73,26 +81,40 @@
   function createCaption() {
     const host = document.createElement("sonnely-caption")
     const root = host.attachShadow({ mode: "closed" })
+    const labels = currentCaptionLabels()
     root.innerHTML = `<style>${CAPTION_CSS}</style>
-      <button type="button" class="minimize" aria-label="최소화" title="최소화">${GLYPH.minimize}</button>
-      <button type="button" class="maximize" aria-label="최대화" title="최대화">${GLYPH.maximize}</button>
-      <button type="button" class="close" aria-label="닫기" title="닫기">${GLYPH.close}</button>`
+      <button type="button" class="minimize" aria-label="${labels.minimize}" title="${labels.minimize}">${GLYPH.minimize}</button>
+      <button type="button" class="maximize" aria-label="${labels.maximize}" title="${labels.maximize}">${GLYPH.maximize}</button>
+      <button type="button" class="close" aria-label="${labels.close}" title="${labels.close}">${GLYPH.close}</button>`
 
+    const minimize = root.querySelector(".minimize")
     const maximize = root.querySelector(".maximize")
-    root.querySelector(".minimize").addEventListener("click", () => windowCommand("minimize"))
+    const close = root.querySelector(".close")
+    minimize.addEventListener("click", () => windowCommand("minimize"))
     maximize.addEventListener("click", () => windowCommand("toggle_maximize"))
-    root.querySelector(".close").addEventListener("click", () => windowCommand("close"))
+    close.addEventListener("click", () => windowCommand("close"))
 
     // 최대화 상태에 따라 아이콘을 바꿔요
     async function syncMaximized() {
       const maximized = await windowCommand("is_maximized").catch(() => false)
       maximize.textContent = maximized ? GLYPH.restore : GLYPH.maximize
-      const label = maximized ? "이전 크기로" : "최대화"
+      const labels = currentCaptionLabels()
+      const label = maximized ? labels.restore : labels.maximize
       maximize.setAttribute("aria-label", label)
       maximize.title = label
     }
+
+    function syncLabels() {
+      const labels = currentCaptionLabels()
+      minimize.setAttribute("aria-label", labels.minimize)
+      minimize.title = labels.minimize
+      close.setAttribute("aria-label", labels.close)
+      close.title = labels.close
+      syncMaximized()
+    }
     addEventListener("resize", syncMaximized)
-    syncMaximized()
+    host.syncLabels = syncLabels
+    syncLabels()
 
     // 창이 비활성이면 버튼을 흐리게 (Windows 와 같아요)
     addEventListener("blur", () => host.setAttribute("data-blurred", ""))
@@ -103,10 +125,16 @@
   function startWindowsCaption() {
     const caption = createCaption()
 
+    let lastLang = document.documentElement.lang
     let lastTheme = null
     function sync() {
       // 웹(React)이 화면을 다시 그리면서 빼 버려도 다시 붙여요
       if (!caption.isConnected) document.body.append(caption)
+      const lang = document.documentElement.lang
+      if (lang !== lastLang) {
+        lastLang = lang
+        caption.syncLabels()
+      }
       const theme = currentTheme()
       if (theme !== lastTheme) {
         lastTheme = theme
@@ -127,7 +155,7 @@
     sync()
     new MutationObserver(scheduleSync).observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-theme", "data-titlebar"],
+      attributeFilter: ["data-theme", "data-titlebar", "lang"],
       childList: true,
       subtree: true,
     })

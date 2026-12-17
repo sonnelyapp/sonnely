@@ -27,7 +27,73 @@ permissions:
   contents: read
 
 jobs:
+  version-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check desktop versions
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs")
+
+          const readJsonVersion = (path, select = (value) => value.version) =>
+            select(JSON.parse(fs.readFileSync(path, "utf8")))
+
+          const readTomlPackageVersion = (path, packageName) => {
+            const contents = fs.readFileSync(path, "utf8")
+            const sections = contents.split(/(?=^\[)/m)
+            const section = sections.find((value) =>
+              /^\[+\s*package\s*\]+/m.test(value) &&
+              /^name\s*=\s*"([^"]+)"/m.exec(value)?.[1] === packageName
+            )
+            const version = section && /^version\s*=\s*"([^"]+)"/m.exec(section)?.[1]
+            if (!version) throw new Error(`Could not read ${packageName} version from ${path}`)
+            return version
+          }
+
+          const versions = {
+            "desktop/package.json": readJsonVersion("desktop/package.json"),
+            "desktop/package-lock.json": readJsonVersion("desktop/package-lock.json"),
+            'desktop/package-lock.json packages[""]': readJsonVersion(
+              "desktop/package-lock.json",
+              (value) => value.packages[""].version
+            ),
+            "desktop/src-tauri/tauri.conf.json": readJsonVersion(
+              "desktop/src-tauri/tauri.conf.json"
+            ),
+            "desktop/src-tauri/Cargo.toml": readTomlPackageVersion(
+              "desktop/src-tauri/Cargo.toml",
+              "sonnely"
+            ),
+            "desktop/src-tauri/Cargo.lock": readTomlPackageVersion(
+              "desktop/src-tauri/Cargo.lock",
+              "sonnely"
+            ),
+          }
+
+          const entries = Object.entries(versions)
+          const uniqueVersions = new Set(Object.values(versions))
+          if (uniqueVersions.size !== 1) {
+            console.error("Desktop app versions do not match:")
+            for (const [file, version] of entries) console.error(`  ${file}: ${version}`)
+            process.exit(1)
+          }
+
+          if (process.env.GITHUB_REF_TYPE === "tag") {
+            const tag = process.env.GITHUB_REF_NAME
+            if (!tag.startsWith("v") || tag.slice(1) !== entries[0][1]) {
+              console.error(`Desktop app version ${entries[0][1]} does not match tag ${tag}`)
+              process.exit(1)
+            }
+          }
+
+          console.log(`Desktop versions match: ${entries[0][1]}`)
+          NODE
+
   build:
+    needs: version-check
     strategy:
       fail-fast: false
       matrix:
@@ -98,6 +164,7 @@ jobs:
 
   # Linux 는 실행 스크립트·바로가기·아이콘만 담아서 금방 만들어요. 버전은 Tauri 앱과 같게 맞춰요
   linux:
+    needs: version-check
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

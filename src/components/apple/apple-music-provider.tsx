@@ -267,6 +267,8 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
     setMeCacheUser(null)
     try {
       await music.unauthorize()
+    } catch {
+      // The token may already be invalid.
     } finally {
       leavingRef.current = false
     }

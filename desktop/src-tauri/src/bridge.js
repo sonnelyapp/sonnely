@@ -125,11 +125,16 @@
   function startWindowsCaption() {
     const caption = createCaption()
 
+    let lastLang = document.documentElement.lang
     let lastTheme = null
     function sync() {
       // 웹(React)이 화면을 다시 그리면서 빼 버려도 다시 붙여요
       if (!caption.isConnected) document.body.append(caption)
-      caption.syncLabels()
+      const lang = document.documentElement.lang
+      if (lang !== lastLang) {
+        lastLang = lang
+        caption.syncLabels()
+      }
       const theme = currentTheme()
       if (theme !== lastTheme) {
         lastTheme = theme

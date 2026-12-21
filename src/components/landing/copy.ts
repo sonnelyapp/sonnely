@@ -40,7 +40,7 @@ const en = {
     getFor: (os: string) => `Download for ${os}`,
     /** 다른 컴퓨터용 작은 버튼 */
     otherFor: (os: string) => `For ${os}`,
-    mobileNote: "Desktop apps (Windows, Mac and Linux) only for now · The phone app is coming soon",
+    mobileNote: "A desktop app for Windows, Mac and Linux · Open sonnely.app on your computer to get it",
     /** Linux 첫 화면 버튼 아래: 크롬이 있어야 해요 (Linux 앱은 크롬 앱 창이에요) */
     linuxNote: "Free · Ubuntu and Debian (.deb) · Requires Google Chrome and Apple Music",
     /** 첫 화면 버튼 아래. version 은 지금 받는 앱 버전 (못 읽으면 null) */
@@ -64,12 +64,6 @@ const en = {
           "Needs Google Chrome (or another Chromium browser) for Apple Music playback. Install with: sudo apt install ./Sonnely-Linux.deb",
       },
     } satisfies Record<DesktopOs, { detail: string; firstRun: string }>,
-    phone: {
-      title: "Phone",
-      sub: "iPhone · Android",
-      badge: "Coming soon",
-      text: "We're building the phone app. For now, please listen with the desktop app.",
-    },
   },
   faqTitle: "FAQ",
   faq: [
@@ -84,7 +78,7 @@ const en = {
     },
     {
       q: "Can I listen on my phone or in a browser?",
-      a: "For now, only with the Windows, Mac and Linux apps. The phone app is coming soon.",
+      a: "No, only in the Windows, Mac and Linux apps.",
     },
     {
       q: "I see a warning when I install it",
@@ -140,7 +134,7 @@ const ko: LandingCopy = {
     sub: "설치 파일이 몇 MB밖에 안 돼요. 받아서 열고 Apple Music을 연결하면 끝이에요.",
     getFor: (os) => `${os}용 받기`,
     otherFor: (os) => `${os}용`,
-    mobileNote: "지금은 컴퓨터(Windows·Mac·Linux) 앱만 있어요 · 휴대폰 앱은 준비 중이에요",
+    mobileNote: "Windows·Mac·Linux 컴퓨터 앱이에요 · 컴퓨터에서 sonnely.app을 열고 받아 주세요",
     linuxNote: "무료 · Ubuntu·Debian(.deb) · Google Chrome과 Apple Music 구독이 필요해요",
     note: (size, version) => `무료 · ${version ? `v${version} · ` : ""}${size ? `${size} · ` : ""}Apple Music 구독이 필요해요`,
     version: (version) => `최신 버전 ${version}`,
@@ -160,13 +154,6 @@ const ko: LandingCopy = {
           "Apple Music 재생에 Google Chrome(또는 크롬 계열 브라우저)이 필요해요. 설치: sudo apt install ./Sonnely-Linux.deb",
       },
     },
-
-    phone: {
-      title: "휴대폰",
-      sub: "iPhone · Android",
-      badge: "준비 중이에요",
-      text: "휴대폰 앱은 만들고 있어요. 지금은 컴퓨터 앱으로 들어 주세요.",
-    },
   },
   faqTitle: "자주 묻는 것",
   faq: [
@@ -181,7 +168,7 @@ const ko: LandingCopy = {
     },
     {
       q: "휴대폰이나 브라우저에서도 들을 수 있나요?",
-      a: "지금은 Windows·Mac·Linux 컴퓨터 앱으로만 들을 수 있어요. 휴대폰 앱은 준비 중이에요.",
+      a: "아니요, Windows·Mac·Linux 컴퓨터 앱으로만 들을 수 있어요.",
     },
     {
       q: "설치할 때 경고 창이 떠요",

@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react"
 
 import type { DesktopOs } from "@/lib/downloads"
 
-/** 휴대폰은 아직 앱이 없어서 "준비 중" 칸을 표시해요 */
+/** Device type used to tailor the hero download note. */
 export type Device = DesktopOs | "mobile" | "other"
 
 function detectDevice(): Device {

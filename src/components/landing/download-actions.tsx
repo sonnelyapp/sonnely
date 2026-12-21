@@ -1,6 +1,6 @@
 "use client"
 
-import { Download, Laptop, Monitor, Smartphone, SquareTerminal } from "lucide-react"
+import { Download, Laptop, Monitor, SquareTerminal } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { DESKTOP_DOWNLOADS, type DesktopOs } from "@/lib/downloads"
@@ -63,7 +63,7 @@ const OS_ICON = { windows: Monitor, mac: Laptop, linux: SquareTerminal } as cons
 const card = "flex flex-col gap-4 rounded-3xl border bg-card p-6"
 const picked = "border-foreground/60 ring-1 ring-foreground/60"
 
-/** 아래 다운로드 칸: Windows · Mac · Linux · 휴대폰(준비 중). 쓰는 기기 칸을 테두리로 표시해요 */
+/** Download cards for Windows, Mac, and Linux; the active device is highlighted. */
 export function DownloadCards({ lang, version }: { lang: Lang; version: string | null }) {
   const t = LANDING_COPY[lang].download
   const device = useDevice()
@@ -73,7 +73,7 @@ export function DownloadCards({ lang, version }: { lang: Lang; version: string |
       {version && (
         <p className="-mt-6 mb-6 text-center text-sm text-muted-foreground tabular-nums">{t.version(version)}</p>
       )}
-      <div className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2">
+      <div className="mx-auto grid max-w-md gap-4 lg:max-w-none lg:grid-cols-3">
         {(Object.keys(DESKTOP_DOWNLOADS) as DesktopOs[]).map((os) => {
           const d = DESKTOP_DOWNLOADS[os]
           const Icon = OS_ICON[os]
@@ -88,30 +88,8 @@ export function DownloadCards({ lang, version }: { lang: Lang; version: string |
             </div>
           )
         })}
-        <ComingSoonCard icon={Smartphone} copy={t.phone} picked={device === "mobile"} />
       </div>
     </>
-  )
-}
-
-/** 아직 앱이 없는 기기 칸 (휴대폰): 누를 수 없는 "준비 중" 표시 */
-function ComingSoonCard({
-  icon: Icon,
-  copy,
-  picked: isPicked,
-}: {
-  icon: typeof Smartphone
-  copy: { title: string; sub: string; badge: string; text: string }
-  picked: boolean
-}) {
-  return (
-    <div className={cn(card, isPicked && picked)}>
-      <CardHead icon={<Icon className="size-5" aria-hidden />} title={copy.title} sub={copy.sub} />
-      <span className={cn(secondary, "h-11 cursor-default text-sm text-muted-foreground hover:bg-background")}>
-        {copy.badge}
-      </span>
-      <p className="text-xs leading-relaxed text-muted-foreground">{copy.text}</p>
-    </div>
   )
 }
 

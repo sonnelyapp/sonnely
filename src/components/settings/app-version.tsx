@@ -5,6 +5,7 @@ import { LoaderCircle } from "lucide-react"
 
 import { SettingsList } from "@/components/settings/settings-ui"
 import { Button } from "@/components/ui/button"
+import { DESKTOP_DOWNLOADS, type DesktopOs } from "@/lib/downloads"
 import { useT } from "@/lib/i18n/locale"
 
 declare global {
@@ -32,7 +33,45 @@ type UpdateState =
   | { status: "latest" }
   | { status: "available"; version: string }
   | { status: "installing" }
-  | { status: "error"; message: "checkFailed" | "installFailed" }
+  | { status: "error"; message: "checkFailed" | UpdateFailureReason }
+
+export type UpdateFailureReason = "installFailedNetwork" | "installFailedLocation" | "installFailedUnknown"
+
+const NETWORK_ERRORS = [
+  "error sending request",
+  "download request failed",
+  "timed out",
+  "error decoding response body",
+  "request or response body error",
+  "error following redirect",
+]
+
+const LOCATION_ERRORS = [
+  "read-only file system",
+  "temp directory is not on the same mount point as the app",
+  "permission denied",
+  "operation not permitted",
+  "failed to move the new app into place",
+  "authentication failed or was cancelled",
+]
+
+// The number must end there so "os error 1" does not match "os error 13" or "os error 110".
+const LOCATION_OS_ERRORS = /\bos error (?:1|13|18|30)(?!\d)/
+
+/** Sorts an install_update failure into a download problem, a Mac install location problem, or anything else. */
+export function classifyUpdateFailure(error: unknown, platform: string): UpdateFailureReason {
+  const message = String(error).toLowerCase()
+  if (NETWORK_ERRORS.some((text) => message.includes(text))) return "installFailedNetwork"
+  if (
+    platform === "darwin" &&
+    (LOCATION_ERRORS.some((text) => message.includes(text)) || LOCATION_OS_ERRORS.test(message))
+  ) {
+    return "installFailedLocation"
+  }
+  return "installFailedUnknown"
+}
+
+const DOWNLOAD_OS: Record<string, DesktopOs> = { win32: "windows", darwin: "mac", linux: "linux" }
 
 /**
  * 설정 맨 아래: 지금 쓰는 컴퓨터 앱 버전과 "업데이트 확인" 버튼. 컴퓨터 앱에서만 보여요.
@@ -69,7 +108,7 @@ export function AppVersionSetting() {
       await invoke("install_update")
     } catch (error) {
       console.error(error)
-      setUpdate({ status: "error", message: "installFailed" })
+      setUpdate({ status: "error", message: classifyUpdateFailure(error, platform) })
     }
   }
 
@@ -116,6 +155,17 @@ export function AppVersionSetting() {
         {update.status === "error" && (
           <p role="alert" className="px-4 pb-3 text-xs text-destructive">
             {t[update.message]}
+            {(update.message === "installFailedLocation" || update.message === "installFailedUnknown") && (
+              // target="_blank" opens a new window, which the desktop app sends to the default browser.
+              <a
+                href={DESKTOP_DOWNLOADS[DOWNLOAD_OS[platform] ?? "windows"].href}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-1 block w-fit underline"
+              >
+                {t.downloadAgain}
+              </a>
+            )}
           </p>
         )}
       </div>

@@ -131,7 +131,11 @@ export const en = {
       installing: "Installing…",
       installingNote: "Downloading the new version. When it's done, Sonnely will close and reopen on its own.",
       checkFailed: "Couldn't check for updates. Check your internet connection.",
-      installFailed: "Couldn't install the update. Try again in a moment.",
+      installFailedNetwork: "Couldn't download the new version. Check your internet connection and try again.",
+      installFailedLocation:
+        "Sonnely isn't in the Applications folder, or doesn't have permission to update itself. Download it again, drag it to Applications, and open it from there.",
+      installFailedUnknown: "Couldn't install the update. Download and install the app again to get the latest version.",
+      downloadAgain: "Download Again",
     },
   },
   notices: {

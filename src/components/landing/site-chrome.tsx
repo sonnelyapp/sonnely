@@ -26,12 +26,12 @@ export function SiteHeader({ lang, switchLang }: { lang: Lang; switchLang?: Lang
   const t = LANDING_COPY[lang].header
   return (
     <header className="sticky top-0 z-20 bg-background/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-5">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-3 sm:px-5">
         <Link href={landingPath(lang)} aria-label={t.home} className="inline-flex">
           <Logo />
         </Link>
         <div className="flex items-center gap-2">
-          <a href={SOURCE_URL} aria-label={t.source} title={t.source} className={`${pill} px-2.5`}>
+          <a href={SOURCE_URL} aria-label={t.source} title={t.source} className={`${pill} px-2.5 max-sm:hidden`}>
             <GitHubMark className="size-4" />
           </a>
           {switchLang && (

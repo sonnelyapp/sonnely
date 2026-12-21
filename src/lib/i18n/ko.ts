@@ -91,8 +91,8 @@ export const ko: Dictionary = {
       idleNote: "곡을 틀면 여기에 보이는 모습 그대로 프로필에 떠요.",
       missingTitle: "디스코드 앱을 찾지 못했어요",
       missingSubtitle: "디스코드를 켜면 바로 나타나요",
-      missingNote: "이 컴퓨터에서 디스코드 앱을 켜면 자동으로 이어져요.",
-      offNote: "켜 두면 지금 듣는 곡, 가수, 커버가 디스코드 프로필에 보여요.",
+      missingNote: "이 컴퓨터에서 디스코드 앱을 켜면 자동으로 이어져요. 브라우저 디스코드로는 안 떠요.",
+      offNote: "켜 두면 지금 듣는 곡, 가수, 커버가 디스코드 프로필에 보여요. 디스코드 앱이 켜져 있어야 해요. 브라우저 디스코드로는 안 떠요.",
     },
     appleMusic: {
       heading: "Apple Music",

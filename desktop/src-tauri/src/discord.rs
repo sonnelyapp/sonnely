@@ -15,9 +15,9 @@ use discord_rich_presence::{DiscordIpc, DiscordIpcClient};
 use serde_json::Value;
 use tauri::{AppHandle, Manager, State, Url};
 
-/// Public Discord application ID. Empty until the owner registers the Sonnely app.
+/// Public Discord application ID of the Sonnely app.
 /// While it is empty, no connection to Discord is attempted.
-const DISCORD_APP_ID: &str = "";
+const DISCORD_APP_ID: &str = "1584454770394013748";
 
 /// Settings file name inside the app config folder.
 const DISCORD_PRESENCE_FILE: &str = "discord-presence";

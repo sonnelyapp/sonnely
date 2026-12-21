@@ -97,8 +97,8 @@ export const en = {
       idleNote: "Play a song and your profile will look just like this.",
       missingTitle: "Discord app not found",
       missingSubtitle: "Open Discord and it appears here",
-      missingNote: "Open the Discord app on this computer and it connects by itself.",
-      offNote: "Turn on to show the song, artist, and cover on your Discord profile.",
+      missingNote: "Open the Discord app on this computer and it connects by itself. Discord in a browser won't work.",
+      offNote: "Turn on to show the song, artist, and cover on your Discord profile. The Discord app must be open; Discord in a browser won't work.",
     },
     appleMusic: {
       heading: "Apple Music",

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { discordActivity, type Playback, presenceSync, shouldSendPresence } from "./discord-presence"
+import { createPresenceSender, discordActivity, type Playback, presenceSync, shouldSendPresence } from "./discord-presence"
 
 const now = 1_798_000_000_000
 const current = {
@@ -16,7 +16,7 @@ const current = {
   coverUrl: "https://example.org/cover.jpg",
   appleMusicUrl: "https://music.apple.com/song/123",
 }
-const song: Playback = { current, isPlaying: true, position: 127.25, duration: 203, live: false }
+const song: Playback = { current, isPlaying: true, loading: false, position: 127.25, duration: 203, live: false }
 
 test("maps only public song metadata and calculates Unix millisecond timestamps", () => {
   assert.deepEqual(discordActivity(song, now, "ko"), {
@@ -65,4 +65,93 @@ test("ignores normal progress and sends only for seeks over two seconds in eithe
     assert.equal(shouldSendPresence(previous, after(delta), false), true)
   }
   assert.equal(shouldSendPresence(previous, after(-30), true), false)
+})
+
+test("resends when the end appears, disappears or changes by more than two seconds", () => {
+  const previous = presenceSync(song, now)
+  const duration = (seconds: number) => presenceSync({ ...song, duration: seconds }, now)
+  assert.equal(shouldSendPresence(previous, duration(205), false), false)
+  assert.equal(shouldSendPresence(previous, duration(205.001), false), true)
+  assert.equal(shouldSendPresence(previous, duration(200), false), true)
+  assert.equal(shouldSendPresence(previous, duration(0), false), true)
+  assert.equal(shouldSendPresence(duration(0), previous, false), true)
+  assert.equal(shouldSendPresence(previous, presenceSync({ ...song, live: true }, now), true), true)
+})
+
+function recorder() {
+  const calls: ReturnType<typeof discordActivity>[] = []
+  const sender = createPresenceSender((activity) => calls.push(activity))
+  return { calls, update: (sample: Playback) => sender.update(sample, "ko"), cancel: sender.cancel }
+}
+
+test("keeps activity through loading, settles the new duration and clears once after a real pause", (t) => {
+  const clock = t.mock.timers
+  clock.enable({ apis: ["setTimeout", "Date"], now })
+  const { calls, update } = recorder()
+  update(song)
+  clock.tick(300)
+  update({ ...song, loading: true, isPlaying: false })
+  clock.tick(1500)
+  const next = { ...song, current: { ...current, id: "456", title: "Next", durationSec: 260 }, position: 0 }
+  update(next)
+  clock.tick(150)
+  const corrected = { ...next, position: 0.15, duration: 260 }
+  update(corrected)
+  clock.tick(299)
+  assert.equal(calls.length, 1)
+  clock.tick(1)
+  assert.deepEqual(calls, [discordActivity(song, now, "ko"), discordActivity(corrected, now + 1950, "ko")])
+  assert.equal(calls[1]?.endsAt, now + 1800 + 260000)
+
+  update({ ...corrected, isPlaying: false })
+  clock.tick(999)
+  assert.equal(calls.length, 2)
+  clock.tick(1)
+  update({ ...corrected, current: null })
+  clock.tick(2000)
+  assert.deepEqual(calls.slice(2), [null])
+})
+
+test("corrects an already sent duration and coalesces seeks without starving on progress ticks", (t) => {
+  const clock = t.mock.timers
+  clock.enable({ apis: ["setTimeout", "Date"], now })
+  const { calls, update } = recorder()
+  update(song)
+  clock.tick(500)
+  update({ ...song, position: song.position + 0.5, duration: 260 })
+  clock.tick(300)
+  assert.equal(calls[1]?.endsAt, now - 127250 + 260000)
+  update({ ...song, position: 10, duration: 260 })
+  clock.tick(150)
+  update({ ...song, position: 20, duration: 260 })
+  clock.tick(200)
+  update({ ...song, position: 20.2, duration: 260 })
+  assert.equal(calls.length, 2)
+  clock.tick(100)
+  assert.equal(calls.length, 3)
+  assert.equal(calls[2]?.startedAt, now + 950 - 20000)
+})
+
+test("cancels transient pauses, interrupted loads and pending sends on teardown", (t) => {
+  const clock = t.mock.timers
+  clock.enable({ apis: ["setTimeout", "Date"], now })
+  const { calls, update, cancel } = recorder()
+  update(song)
+  clock.tick(300)
+  update({ ...song, current: null })
+  clock.tick(900)
+  update(song)
+  clock.tick(300)
+  update({ ...song, position: 60 })
+  clock.tick(100)
+  update({ ...song, loading: true })
+  clock.tick(500)
+  update({ ...song, isPlaying: false })
+  clock.tick(200)
+  cancel()
+  clock.tick(1500)
+  update({ ...song, position: 20 })
+  cancel()
+  clock.tick(500)
+  assert.deepEqual(calls, [discordActivity(song, now, "ko")])
 })

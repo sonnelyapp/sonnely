@@ -5,30 +5,38 @@ import { artworkUrl } from "./convert"
 export type Playback = {
   current: Track | null
   isPlaying: boolean
+  loading: boolean
   position: number
   duration: number
   live: boolean
 }
 
-export type PresenceSync = { id: string; startedAt: number } | null
+type PresenceSync = { id: string; startedAt: number; endsAt?: number } | null
 
-export function presenceSync({ current, isPlaying, position }: Playback, now: number): PresenceSync {
+export function presenceSync({ current, isPlaying, position, duration, live }: Playback, now: number): PresenceSync {
   if (!current || !isPlaying) return null
   const elapsed = Number.isFinite(position) ? Math.max(0, position) : 0
-  return { id: current.id, startedAt: now - Math.round(elapsed * 1000) }
+  const startedAt = now - Math.round(elapsed * 1000)
+  const sync = { id: current.id, startedAt }
+  if (live || !Number.isFinite(duration) || duration <= 0) return sync
+  return { ...sync, endsAt: startedAt + Math.round(duration * 1000) }
 }
 
 export function shouldSendPresence(previous: PresenceSync | undefined, next: PresenceSync, live: boolean) {
   if (!previous || !next) return previous !== next
+  if (previous.id !== next.id) return true
+  if ((previous.endsAt === undefined) !== (next.endsAt === undefined)) return true
   // Normal playback advances the position and the clock together, leaving the start time unchanged.
-  return previous.id !== next.id || (!live && Math.abs(previous.startedAt - next.startedAt) > 2000)
+  if (live) return false
+  if (Math.abs(previous.startedAt - next.startedAt) > 2000) return true
+  return Math.abs((previous.endsAt ?? 0) - (next.endsAt ?? 0)) > 2000
 }
 
 export function discordActivity(playback: Playback, now: number, locale: Locale) {
-  const { current, duration, live } = playback
+  const { current } = playback
   const sync = presenceSync(playback, now)
   if (!current || !sync) return null
-  const { startedAt } = sync
+  const { startedAt, endsAt } = sync
   return {
     title: current.title,
     artist: current.artistName,
@@ -36,7 +44,42 @@ export function discordActivity(playback: Playback, now: number, locale: Locale)
     artworkUrl: artworkUrl(current.artwork, 512) ?? current.coverUrl,
     songUrl: current.appleMusicUrl,
     startedAt,
-    ...(!live && Number.isFinite(duration) && duration > 0 ? { endsAt: startedAt + Math.round(duration * 1000) } : {}),
+    ...(endsAt === undefined ? {} : { endsAt }),
     locale,
   }
+}
+
+export function createPresenceSender(send: (activity: ReturnType<typeof discordActivity>) => void) {
+  let sent: PresenceSync | undefined
+  let pending: { sync: PresenceSync; playback: Playback; now: number; locale: Locale } | undefined
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  function cancel() {
+    clearTimeout(timer)
+    pending = undefined
+  }
+
+  function flush() {
+    if (!pending) return
+    const { sync, playback, now, locale } = pending
+    pending = undefined
+    sent = sync
+    send(discordActivity(playback, now, locale))
+  }
+
+  function update(playback: Playback, locale: Locale) {
+    if (playback.current && playback.loading) return cancel()
+    const now = Date.now()
+    const sync = presenceSync(playback, now)
+    if (!shouldSendPresence(sent, sync, playback.live)) return cancel()
+
+    // Keep the latest sample without letting ordinary progress ticks postpone the send.
+    if (shouldSendPresence(pending?.sync, sync, playback.live)) {
+      clearTimeout(timer)
+      timer = setTimeout(flush, sync ? 300 : 1000)
+    }
+    pending = { sync, playback, now, locale }
+  }
+
+  return { update, cancel }
 }

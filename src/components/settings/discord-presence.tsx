@@ -26,10 +26,10 @@ function Progress({ position, duration }: { position: number; duration: number }
 
 export function DiscordPresenceSetting() {
   const t = useT().settings.discordPresence
-  const { current, isPlaying, position, duration, station } = usePlayer()
+  const { current, isPlaying, loading, position, duration, station } = usePlayer()
   const { status, setStatus } = useContext(DiscordPresenceContext) ?? {}
   const polling = status?.enabled && !status.saving
-  const playing = Boolean(current && isPlaying)
+  const playing = Boolean(current && (isPlaying || loading))
   const [checkedPlayback, setCheckedPlayback] = useState(false)
 
   // Discord only connects with an active song. Give it one poll after enabling or resuming.
@@ -82,12 +82,7 @@ export function DiscordPresenceSetting() {
     <section className="flex flex-col gap-2">
       <h2 className="px-1 text-sm font-semibold text-muted-foreground">{t.heading}</h2>
       <SettingsList>
-        <div
-          className={cn(
-            "motion-reduce:[&_button_span]:transition-none",
-            !enabled && "dark:[&_button>span>span]:bg-foreground"
-          )}
-        >
+        <div>
           <SettingsSwitchRow label={t.label} checked={enabled} onChange={onChange} />
           <div
             aria-hidden={!enabled}
@@ -122,7 +117,7 @@ export function DiscordPresenceSetting() {
           </div>
         </div>
       </SettingsList>
-      <p className="px-1 text-xs leading-[1.6] text-muted-foreground">{note}</p>
+      <p className="px-1 text-xs leading-relaxed text-muted-foreground">{note}</p>
     </section>
   )
 }

@@ -601,7 +601,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(id)
   }, [notice])
 
-  const discord = useDiscordPresence({ current, isPlaying, position, duration: length, live })
+  const discord = useDiscordPresence({ current, isPlaying, loading, position, duration: length, live })
   useMediaSession({
     current,
     isPlaying,

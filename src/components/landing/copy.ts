@@ -133,7 +133,7 @@ const ko: LandingCopy = {
     shelf: { title: "진열대", text: "앨범 커버를 넘기면서 다음 곡을 골라요" },
     library: { title: "내 보관함 그대로", text: "Apple Music 보관함·플레이리스트를 그대로 불러와요" },
     radio: { title: "신곡과 라디오", text: "새로 나온 곡, 차트, 라디오 방송을 한곳에서" },
-    desktop: { title: "컴퓨터에 맞게", text: "단축키, 취침 타이머, 디스코드 프로필에 듣는 곡 표시" },
+    desktop: { title: "컴퓨터에 맞게", text: "단축키, 취침 타이머, 디스코드 프로필 표시" },
   },
   download: {
     title: "Sonnely 받기",

@@ -42,6 +42,8 @@ const NETWORK_ERRORS = [
   "download request failed",
   "timed out",
   "error decoding response body",
+  "request or response body error",
+  "error following redirect",
 ]
 
 const LOCATION_ERRORS = [
@@ -105,9 +107,8 @@ export function AppVersionSetting() {
       // 성공하면 앱이 꺼졌다가 새 버전으로 다시 켜져요
       await invoke("install_update")
     } catch (error) {
-      const reason = classifyUpdateFailure(error, platform)
-      if (reason === "installFailedUnknown") console.error(error)
-      setUpdate({ status: "error", message: reason })
+      console.error(error)
+      setUpdate({ status: "error", message: classifyUpdateFailure(error, platform) })
     }
   }
 

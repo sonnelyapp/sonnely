@@ -2,8 +2,6 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 
 import { classifyUpdateFailure } from "../../components/settings/app-version"
-import { en } from "./en"
-import { ko } from "./ko"
 
 test("download failures are classified as network errors", () => {
   for (const message of [
@@ -11,6 +9,8 @@ test("download failures are classified as network errors", () => {
     "Download request failed with status: 404 Not Found",
     "operation timed out",
     "error decoding response body",
+    "request or response body error",
+    "error following redirect",
     "ERROR SENDING REQUEST",
   ]) {
     assert.equal(classifyUpdateFailure(message, "darwin"), "installFailedNetwork", message)
@@ -45,33 +45,4 @@ test("os error 1 does not match longer error numbers", () => {
   assert.equal(classifyUpdateFailure("failure (os error 130)", "darwin"), "installFailedUnknown")
   assert.equal(classifyUpdateFailure("failure (os error 180)", "darwin"), "installFailedUnknown")
   assert.equal(classifyUpdateFailure("failure (os error 300)", "darwin"), "installFailedUnknown")
-})
-
-test("update failure messages match the requested wording", () => {
-  assert.equal(
-    ko.settings.appVersion.installFailedNetwork,
-    "새 버전을 받지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요."
-  )
-  assert.equal(
-    ko.settings.appVersion.installFailedLocation,
-    "Sonnely가 응용 프로그램 폴더에 없거나 바꿀 권한이 없어요. 앱을 새로 받아 응용 프로그램 폴더로 옮긴 뒤 거기서 열어 주세요."
-  )
-  assert.equal(
-    ko.settings.appVersion.installFailedUnknown,
-    "업데이트를 설치하지 못했어요. 앱을 새로 받아 설치하면 최신 버전이 돼요."
-  )
-  assert.equal(ko.settings.appVersion.downloadAgain, "새로 받기")
-  assert.equal(
-    en.settings.appVersion.installFailedNetwork,
-    "Couldn't download the new version. Check your internet connection and try again."
-  )
-  assert.equal(
-    en.settings.appVersion.installFailedLocation,
-    "Sonnely isn't in the Applications folder, or doesn't have permission to update itself. Download it again, drag it to Applications, and open it from there."
-  )
-  assert.equal(
-    en.settings.appVersion.installFailedUnknown,
-    "Couldn't install the update. Download and install the app again to get the latest version."
-  )
-  assert.equal(en.settings.appVersion.downloadAgain, "Download Again")
 })

@@ -6,6 +6,9 @@ fn main() {
         "get_close_to_tray",
         "set_close_to_tray",
         "set_tray_locale",
+        "get_discord_presence",
+        "set_discord_presence",
+        "update_discord_presence",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest)).expect("tauri-build")
 }

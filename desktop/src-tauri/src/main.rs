@@ -12,6 +12,7 @@ use tauri::webview::{Color, NewWindowResponse, PageLoadEvent};
 use tauri::{AppHandle, Manager, Theme, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_opener::OpenerExt;
 
+mod discord;
 mod prefs;
 mod tray;
 mod update;
@@ -93,6 +94,9 @@ fn main() {
             prefs::get_close_to_tray,
             prefs::set_close_to_tray,
             tray::set_tray_locale,
+            discord::get_discord_presence,
+            discord::set_discord_presence,
+            discord::update_discord_presence,
         ])
         // 기본은 창을 닫으면 앱도 끝나요. 설정에서 켜면 트레이로 숨겨요 (prefs.rs)
         .on_window_event(|window, event| {
@@ -190,6 +194,7 @@ fn main() {
             let _ = window.set_background_color(Some(background));
 
             prefs::init(&handle);
+            discord::init(&handle);
             tray::create(&handle)?;
             update::remember_version(&handle);
             update::start(&handle);
@@ -198,6 +203,12 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("Sonnely를 켜지 못했어요")
         .run(|_app, _event| {
+            if matches!(
+                _event,
+                tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit
+            ) {
+                discord::shutdown(_app);
+            }
             // macOS: 창을 닫은 뒤 Dock 아이콘을 누르면 다시 보여 줘요
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Reopen { .. } = _event {

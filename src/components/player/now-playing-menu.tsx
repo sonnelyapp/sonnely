@@ -16,6 +16,7 @@ import {
   Minus,
   PanelLeftOpen,
   Plus,
+  Snowflake,
 } from "lucide-react"
 
 import { useT } from "@/lib/i18n/locale"
@@ -23,6 +24,7 @@ import { cn } from "@/lib/utils"
 import { LYRICS_DELAY_STEP, nudgeLyricsDelay, setLyricsDelay, useLyricsDelay } from "./lyrics-delay"
 import { setMotionArtworkEnabled, useMotionArtworkEnabled } from "./motion-artwork"
 import { NOW_PLAYING_MODES, type NowPlayingMode, setNowPlayingMode } from "./now-playing-mode"
+import { setSnowfallEnabled, useSnowAvailable, useSnowfallEnabled } from "./snowfall"
 
 const MODE_ICONS: Record<NowPlayingMode, typeof Disc3> = {
   classic: LayoutPanelLeft,
@@ -121,6 +123,7 @@ export function NowPlayingMenu({
 
             <Divider />
             <MotionArtworkToggle />
+            <SnowfallToggle />
             {fullscreen.supported && (
               <button type="button" onClick={fullscreen.toggle} className={rowClass}>
                 {fullscreen.active ? (
@@ -195,6 +198,22 @@ function MotionArtworkToggle() {
       icon={Clapperboard}
       label={t.animatedArtwork}
       title={t.animatedArtworkHint}
+    />
+  )
+}
+
+function SnowfallToggle() {
+  const available = useSnowAvailable()
+  const on = useSnowfallEnabled()
+  const t = useT().nowPlaying
+  if (!available) return null
+  return (
+    <MenuSwitch
+      on={on}
+      onToggle={() => setSnowfallEnabled(!on)}
+      icon={Snowflake}
+      label={t.snowfall}
+      title={t.snowfallHint}
     />
   )
 }

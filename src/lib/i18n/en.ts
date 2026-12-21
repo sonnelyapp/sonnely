@@ -180,6 +180,8 @@ export const en = {
     closePlayer: "Close Now Playing",
     animatedArtwork: "Animated Artwork",
     animatedArtworkHint: "Albums with animated artwork play as video.",
+    snowfall: "Snowfall",
+    snowfallHint: "Snow falls on this screen from December to February",
     lyricsSync: "Lyrics Sync",
     resetDelay: "Reset",
     delayValue: (delay: number) => `${delay > 0 ? "+" : ""}${delay.toFixed(1)}s`,

@@ -173,6 +173,8 @@ export const ko: Dictionary = {
     closePlayer: "재생 화면 닫기",
     animatedArtwork: "움직이는 커버",
     animatedArtworkHint: "움직이는 커버가 있는 앨범은 영상으로 보여 줘요",
+    snowfall: "눈 내리기",
+    snowfallHint: "12월부터 2월까지 재생 화면에 눈이 내려요",
     lyricsSync: "가사 싱크",
     resetDelay: "0초로",
     delayValue: (delay) => `${delay > 0 ? "+" : ""}${delay.toFixed(1)}초`,

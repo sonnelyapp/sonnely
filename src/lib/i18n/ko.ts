@@ -124,7 +124,11 @@ export const ko: Dictionary = {
       installing: "설치하는 중",
       installingNote: "새 버전을 받는 중이에요. 다 받으면 Sonnely가 잠깐 꺼졌다가 새 버전으로 다시 켜져요.",
       checkFailed: "업데이트를 확인하지 못했어요. 인터넷 연결을 확인해 주세요.",
-      installFailed: "업데이트를 설치하지 못했어요. 잠시 후 다시 해 주세요.",
+      installFailedNetwork: "새 버전을 받지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.",
+      installFailedLocation:
+        "Sonnely가 응용 프로그램 폴더에 없거나 바꿀 권한이 없어요. 앱을 새로 받아 응용 프로그램 폴더로 옮긴 뒤 거기서 열어 주세요.",
+      installFailedUnknown: "업데이트를 설치하지 못했어요. 앱을 새로 받아 설치하면 최신 버전이 돼요.",
+      downloadAgain: "새로 받기",
     },
   },
   notices: {

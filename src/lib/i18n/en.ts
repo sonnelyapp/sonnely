@@ -88,6 +88,18 @@ export const en = {
       offNote:
         "Turn on to keep Sonnely in the tray and the music playing after you close the window. Right now, closing the window quits Sonnely.",
     },
+    discordPresence: {
+      heading: "Discord",
+      label: "Show what I'm playing on my profile",
+      playingNote: "This is what your friends see. It disappears when you pause.",
+      idleTitle: "Nothing is showing right now",
+      idleSubtitle: "Play a song and it appears here",
+      idleNote: "Play a song and your profile will look just like this.",
+      missingTitle: "Discord app not found",
+      missingSubtitle: "Open Discord and it appears here",
+      missingNote: "Open the Discord app on this computer and it connects by itself.",
+      offNote: "Turn this on to show the song, artist, and cover on your Discord profile.",
+    },
     appleMusic: {
       heading: "Apple Music",
       connect: "Connect Apple Music",

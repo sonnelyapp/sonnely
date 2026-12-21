@@ -60,6 +60,21 @@ export default function PrivacyPage() {
             이 요청은 운영자 서버를 거치지 않으며, LRCLIB은 다른 웹사이트처럼 이용자의 IP 주소를 볼 수 있습니다.
           </li>
           <li>
+            컴퓨터 앱의 설정에서 &quot;듣는 곡을 프로필에 보여 주기&quot;를 켜면, 지금 듣는 곡의 제목, 가수,
+            앨범 이름, 커버 주소, 곡 링크, 재생 시각을 이 컴퓨터에 설치된 Discord 앱에 전달하고, Discord가 이를
+            이용자의 프로필에 표시합니다. 이 정보는 운영자 서버를 거치지 않습니다. 기본은 꺼져 있고 언제든
+            끌 수 있습니다. Discord가 처리하는 정보는 Discord의 개인정보처리방침(
+            <Ext href="https://discord.com/privacy">https://discord.com/privacy</Ext>)을 따릅니다.
+            <p lang="en" className="mt-1.5">
+              If you turn on &ldquo;Show what I&apos;m playing on my profile&rdquo; in the desktop app settings,
+              Sonnely sends the song title, artist, album name, cover URL, song link, and playback timestamps to
+              the Discord app on this computer. Discord displays this information on your profile. It does not
+              pass through Sonnely&rsquo;s servers. This setting is off by default and you can turn it off at any
+              time. <Ext href="https://discord.com/privacy">Discord&rsquo;s Privacy Policy</Ext> applies to the
+              information Discord processes.
+            </p>
+          </li>
+          <li>
             설정의 &ldquo;연결 해제&rdquo;를 누르면 이 기기에서 토큰이 지워집니다. Apple 계정 설정에서도
             {s}의 접근 권한을 거둘 수 있습니다.
           </li>

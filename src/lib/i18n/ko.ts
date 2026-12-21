@@ -82,6 +82,18 @@ export const ko: Dictionary = {
       onNote: "창을 닫아도 음악이 계속 나와요. 완전히 끄려면 트레이 메뉴에서 Sonnely 끄기를 눌러 주세요.",
       offNote: "켜 두면 창을 닫아도 트레이에 남아 음악이 계속 나와요. 지금은 창을 닫으면 Sonnely가 완전히 꺼져요.",
     },
+    discordPresence: {
+      heading: "디스코드",
+      label: "듣는 곡을 프로필에 보여 주기",
+      playingNote: "친구에게 이렇게 보여요. 곡을 멈추면 바로 사라져요.",
+      idleTitle: "지금은 보이는 곡이 없어요",
+      idleSubtitle: "곡을 틀면 바로 나타나요",
+      idleNote: "곡을 틀면 여기에 보이는 모습 그대로 프로필에 떠요.",
+      missingTitle: "디스코드 앱을 찾지 못했어요",
+      missingSubtitle: "디스코드를 켜면 바로 나타나요",
+      missingNote: "이 컴퓨터에서 디스코드 앱을 켜면 자동으로 이어져요.",
+      offNote: "켜 두면 지금 듣는 곡, 가수, 커버가 디스코드 프로필에 보여요.",
+    },
     appleMusic: {
       heading: "Apple Music",
       connect: "Apple Music 연결",

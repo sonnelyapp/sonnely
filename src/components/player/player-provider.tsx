@@ -41,6 +41,7 @@ import {
   repeatToMusicKit,
   savePlayModes,
 } from "./play-modes"
+import { DiscordPresenceContext, useDiscordPresence } from "./use-discord-presence"
 import { useMediaSession } from "./use-media-session"
 
 type PlayerContextValue = {
@@ -600,6 +601,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearTimeout(id)
   }, [notice])
 
+  const discord = useDiscordPresence({ current, isPlaying, loading, position, duration: length, live })
   useMediaSession({
     current,
     isPlaying,
@@ -685,7 +687,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     ]
   )
 
-  return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>
+  return (
+    <PlayerContext.Provider value={value}>
+      <DiscordPresenceContext value={discord}>{children}</DiscordPresenceContext>
+    </PlayerContext.Provider>
+  )
 }
 
 export function usePlayer(): PlayerContextValue {

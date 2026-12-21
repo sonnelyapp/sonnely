@@ -25,6 +25,8 @@ const DISCORD_PRESENCE_FILE: &str = "discord-presence";
 /// Discord limits activity updates to about one every 4 seconds.
 const MIN_UPDATE_INTERVAL: Duration = Duration::from_secs(4);
 const RECONNECT_INTERVAL: Duration = Duration::from_secs(15);
+/// While a card is shown, it is sent again this often so a lost Discord connection is noticed.
+const REFRESH_INTERVAL: Duration = Duration::from_secs(15);
 /// Extra time after `endsAt` before a card with no newer update is removed.
 const EXPIRY_GRACE: Duration = Duration::from_secs(5);
 const SHUTDOWN_WAIT: Duration = Duration::from_millis(500);
@@ -64,8 +66,6 @@ struct Card {
     button: Option<(String, String)>,
     start: Option<i64>,
     end: Option<i64>,
-    /// Valid end time used to remove a stale card, even if timestamps are shown.
-    expires_at: Option<i64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -119,6 +119,8 @@ pub struct DiscordPresence {
     tx: Mutex<Option<Sender<Command>>>,
     done: Mutex<Option<Receiver<()>>>,
     stopped: AtomicBool,
+    /// Serializes setting changes so saving and applying stay in the same order.
+    setting: Mutex<()>,
 }
 
 fn discord_app_id() -> String {
@@ -171,6 +173,7 @@ pub fn init(app: &AppHandle) {
         tx: Mutex::new(tx),
         done: Mutex::new(Some(done_rx)),
         stopped: AtomicBool::new(false),
+        setting: Mutex::new(()),
     });
 }
 
@@ -212,9 +215,32 @@ pub fn set_discord_presence(
     state: State<'_, DiscordPresence>,
     enabled: bool,
 ) -> Result<(), String> {
-    state.enabled.store(enabled, Ordering::SeqCst);
-    send_command(&state, Command::SetEnabled(enabled));
-    save_enabled(&app, enabled)
+    let _guard = state.setting.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    apply_setting(
+        enabled,
+        || save_enabled(&app, enabled),
+        |value| {
+            state.enabled.store(value, Ordering::SeqCst);
+            send_command(&state, Command::SetEnabled(value));
+        },
+    )
+}
+
+/// Turning the feature on applies only after the setting is saved.
+/// Turning it off applies immediately, even if saving fails. A failed save returns an error.
+fn apply_setting(
+    enabled: bool,
+    save: impl FnOnce() -> Result<(), String>,
+    mut apply: impl FnMut(bool),
+) -> Result<(), String> {
+    if enabled {
+        save()?;
+        apply(true);
+        Ok(())
+    } else {
+        apply(false);
+        save()
+    }
 }
 
 #[tauri::command]
@@ -369,7 +395,6 @@ fn build_card(input: &ActivityInput) -> Option<Card> {
     });
 
     let (start, end) = valid_timestamps(input.started_at, input.ends_at);
-    let expires_at = end;
 
     Some(Card {
         details,
@@ -379,7 +404,6 @@ fn build_card(input: &ActivityInput) -> Option<Card> {
         button,
         start,
         end,
-        expires_at,
     })
 }
 
@@ -447,6 +471,16 @@ impl Worker {
         self.outbox.pending = None;
     }
 
+    /// Sends the clear request, then closes the connection.
+    fn clear_and_disconnect(&mut self) {
+        if let Some(client) = self.client.as_mut() {
+            if client.clear_activity().is_ok() {
+                let _ = Self::read_response(client);
+            }
+        }
+        self.disconnect();
+    }
+
     fn desired(&self) -> Desired {
         if self.enabled {
             if let Some(card) = self.activity.as_ref() {
@@ -498,11 +532,35 @@ impl Worker {
             return;
         }
         if self.shown.as_ref() == Some(&desired) {
-            // A newer pending change was replaced by a return to what is already shown.
-            self.outbox.pending = Some(desired);
+            // The pending change returned to what is already shown, so nothing needs sending.
+            self.outbox.pending = None;
             return;
         }
         self.outbox.push(desired);
+    }
+
+    fn showing_card(&self) -> bool {
+        self.is_connected() && matches!(self.shown, Some(Desired::Show(_)))
+    }
+
+    /// Time until the shown card should be sent again, if a card is being shown.
+    fn refresh_in(&self, now: Instant) -> Option<Duration> {
+        if !self.showing_card() || !self.enabled || self.activity.is_none() {
+            return None;
+        }
+        let last = self.outbox.last_sent?;
+        Some(refresh_delay(last, now))
+    }
+
+    fn queue_refresh(&mut self, now: Instant) {
+        if self.outbox.pending.is_some() {
+            return;
+        }
+        if self.refresh_in(now) == Some(Duration::ZERO) {
+            if let Some(shown) = self.shown.clone() {
+                self.outbox.push(shown);
+            }
+        }
     }
 
     fn flush(&mut self, now: Instant) {
@@ -535,7 +593,7 @@ impl Worker {
         let Some(card) = self.activity.as_ref() else {
             return;
         };
-        if let Some(end) = card.expires_at {
+        if let Some(end) = card.end {
             if now_millis >= end.saturating_add(EXPIRY_GRACE.as_millis() as i64) {
                 self.activity = None;
                 self.queue_desired();
@@ -552,8 +610,7 @@ impl Worker {
             Command::SetEnabled(enabled) => {
                 self.enabled = enabled;
                 if !enabled {
-                    // Closing the connection removes the card immediately.
-                    self.disconnect();
+                    self.clear_and_disconnect();
                     self.next_retry = now;
                 } else {
                     self.next_retry = now;
@@ -568,33 +625,39 @@ impl Worker {
                 self.queue_desired();
             }
             Command::Shutdown => {
-                if let Some(client) = self.client.as_mut() {
-                    if client.clear_activity().is_ok() {
-                        let _ = Self::read_response(client);
-                    }
-                }
-                self.disconnect();
+                self.clear_and_disconnect();
                 return false;
             }
         }
         true
     }
 
-    fn next_wait(&self, now: Instant, now_millis: i64) -> Duration {
-        let mut wait = Duration::from_secs(1);
-        if let Some(delay) = self.outbox.wait(now) {
-            wait = wait.min(delay.max(Duration::from_millis(20)));
-        }
-        if !self.is_connected() && self.wants_connection() {
-            wait = wait.min(self.next_retry.saturating_duration_since(now).max(Duration::from_millis(20)));
-        }
-        if let Some(end) = self.activity.as_ref().and_then(|card| card.expires_at) {
+    fn next_wait(&self, now: Instant, now_millis: i64) -> Option<Duration> {
+        let pending = if self.is_connected() {
+            self.outbox.wait(now)
+        } else {
+            None
+        };
+        let reconnect = if !self.is_connected() && self.wants_connection() {
+            Some(self.next_retry.saturating_duration_since(now))
+        } else {
+            None
+        };
+        let expiry = self.activity.as_ref().and_then(|card| card.end).map(|end| {
             let deadline = end.saturating_add(EXPIRY_GRACE.as_millis() as i64);
-            let remaining = deadline.saturating_sub(now_millis).max(0) as u64;
-            wait = wait.min(Duration::from_millis(remaining).max(Duration::from_millis(20)));
-        }
-        wait
+            Duration::from_millis(deadline.saturating_sub(now_millis).max(0) as u64)
+        });
+        earliest_wait([pending, reconnect, expiry, self.refresh_in(now)])
     }
+}
+
+fn refresh_delay(last_sent: Instant, now: Instant) -> Duration {
+    REFRESH_INTERVAL.saturating_sub(now.duration_since(last_sent))
+}
+
+/// Returns the shortest scheduled wait, or `None` when nothing is scheduled.
+fn earliest_wait(waits: [Option<Duration>; 4]) -> Option<Duration> {
+    waits.into_iter().flatten().min()
 }
 
 fn run_worker(
@@ -619,10 +682,14 @@ fn run_worker(
         let now = Instant::now();
         worker.check_expiry(now_ms());
         worker.try_connect(now);
+        worker.queue_refresh(Instant::now());
         worker.flush(Instant::now());
 
-        let wait = worker.next_wait(Instant::now(), now_ms());
-        match rx.recv_timeout(wait) {
+        let received = match worker.next_wait(Instant::now(), now_ms()) {
+            Some(wait) => rx.recv_timeout(wait),
+            None => rx.recv().map_err(|_| RecvTimeoutError::Disconnected),
+        };
+        match received {
             Ok(command) => {
                 if !worker.handle(command, Instant::now()) {
                     break;
@@ -759,7 +826,6 @@ mod tests {
                 button: None,
                 start: None,
                 end: None,
-                expires_at: None,
             })
         };
 
@@ -785,7 +851,6 @@ mod tests {
             button: None,
             start: None,
             end: None,
-            expires_at: None,
         }));
         assert!(outbox.take_ready(start).is_some());
 
@@ -793,6 +858,111 @@ mod tests {
         assert_eq!(outbox.take_ready(start + Duration::from_secs(1)), None);
         assert_eq!(outbox.take_ready(start + Duration::from_secs(4)), Some(Desired::Clear));
         assert_eq!(outbox.take_ready(start + Duration::from_secs(10)), None);
+    }
+
+    #[test]
+    fn next_wake_is_none_when_nothing_is_scheduled() {
+        assert_eq!(earliest_wait([None, None, None, None]), None);
+
+        let worker = Worker {
+            app_id: DISCORD_APP_ID.into(),
+            enabled: false,
+            activity: None,
+            client: None,
+            connected: Arc::new(AtomicBool::new(false)),
+            outbox: Outbox::default(),
+            shown: None,
+            next_retry: Instant::now(),
+        };
+        assert_eq!(worker.next_wait(Instant::now(), now_ms()), None);
+    }
+
+    #[test]
+    fn next_wake_uses_the_earliest_scheduled_time() {
+        let waits = [
+            Some(Duration::from_secs(4)),
+            Some(Duration::from_secs(15)),
+            None,
+            Some(Duration::from_secs(9)),
+        ];
+        assert_eq!(earliest_wait(waits), Some(Duration::from_secs(4)));
+        assert_eq!(
+            earliest_wait([None, Some(REFRESH_INTERVAL), None, None]),
+            Some(Duration::from_secs(15))
+        );
+    }
+
+    #[test]
+    fn shown_card_is_resent_after_fifteen_seconds() {
+        let start = Instant::now();
+        assert_eq!(refresh_delay(start, start), REFRESH_INTERVAL);
+        assert_eq!(
+            refresh_delay(start, start + Duration::from_secs(10)),
+            Duration::from_secs(5)
+        );
+        assert_eq!(refresh_delay(start, start + Duration::from_secs(15)), Duration::ZERO);
+        assert_eq!(refresh_delay(start, start + Duration::from_secs(20)), Duration::ZERO);
+        assert!(REFRESH_INTERVAL >= MIN_UPDATE_INTERVAL);
+    }
+
+    #[test]
+    fn reconnect_is_scheduled_while_enabled_with_a_song_and_disconnected() {
+        let now = Instant::now();
+        let worker = Worker {
+            app_id: DISCORD_APP_ID.into(),
+            enabled: true,
+            activity: Some(Card {
+                details: Some("Song".into()),
+                state: None,
+                large_image: LOGO_ASSET.into(),
+                large_text: None,
+                button: None,
+                start: None,
+                end: None,
+            }),
+            client: None,
+            connected: Arc::new(AtomicBool::new(false)),
+            outbox: Outbox::default(),
+            shown: None,
+            next_retry: now + RECONNECT_INTERVAL,
+        };
+        assert_eq!(worker.next_wait(now, now_ms()), Some(RECONNECT_INTERVAL));
+
+        let disabled = Worker {
+            enabled: false,
+            ..worker
+        };
+        assert_eq!(disabled.next_wait(now, now_ms()), None);
+    }
+
+    #[test]
+    fn enabling_applies_only_after_a_successful_save() {
+        let applied = std::cell::RefCell::new(Vec::new());
+        let result = apply_setting(true, || Err("disk full".into()), |value| applied.borrow_mut().push(value));
+        assert!(result.is_err());
+        assert!(applied.borrow().is_empty());
+
+        let result = apply_setting(true, || Ok(()), |value| applied.borrow_mut().push(value));
+        assert!(result.is_ok());
+        assert_eq!(*applied.borrow(), vec![true]);
+    }
+
+    #[test]
+    fn disabling_applies_before_saving_even_when_saving_fails() {
+        let events = std::cell::RefCell::new(Vec::new());
+        let result = apply_setting(
+            false,
+            || {
+                events.borrow_mut().push("save");
+                Err("disk full".into())
+            },
+            |value| {
+                assert!(!value);
+                events.borrow_mut().push("apply");
+            },
+        );
+        assert!(result.is_err());
+        assert_eq!(*events.borrow(), vec!["apply", "save"]);
     }
 
     #[test]

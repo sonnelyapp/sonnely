@@ -21,6 +21,7 @@ import {
   VinylLayout,
 } from "./now-playing-layouts"
 import { ClockLayout } from "./modes/clock"
+import { Snowfall } from "./snowfall"
 
 /** 재생 바에서 곡을 누르면 열리는 전체 화면. 왼쪽 위 메뉴에서 모드와 가사 싱크를 바꿔요 */
 export function NowPlaying({ onClose }: { onClose: () => void }) {
@@ -71,6 +72,8 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
           trackKey={current.id}
         />
       )}
+
+      <Snowfall playing={isPlaying} />
 
       <div className="relative flex min-h-0 flex-1 flex-col">
         <header

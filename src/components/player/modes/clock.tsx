@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react"
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 
 import { CoverArt } from "@/components/cover-art"
 import { useLocale } from "@/lib/i18n/locale"
@@ -9,10 +9,9 @@ import { cn } from "@/lib/utils"
 import { Controls, TrackInfo } from "../now-playing-parts"
 import { usePlayer } from "../player-provider"
 import { useCoverColors } from "../use-cover-colors"
+import { useReducedMotion } from "../use-reduced-motion"
 import type { ModeProps } from "./types"
 import styles from "./clock.module.css"
-
-const REDUCED_MOTION = "(prefers-reduced-motion: reduce)"
 
 /** 번인 방지 자리. 정수 px라 멈춰 있을 때 글자가 흐려지지 않아요 */
 const SHIFTS: [number, number][] = [
@@ -28,21 +27,6 @@ const SHIFTS: [number, number][] = [
 const SHIFT_EVERY_MS = 3 * 60 * 1000
 
 const CLOCK_SIZE = "text-[clamp(4.5rem,min(21vw,30vh),11rem)] leading-none"
-
-/** 움직임 줄이기 설정 (prefers-reduced-motion) */
-function useReducedMotion() {
-  return useSyncExternalStore(subscribeReducedMotion, readReducedMotion, () => false)
-}
-
-function subscribeReducedMotion(onChange: () => void) {
-  const query = window.matchMedia(REDUCED_MOTION)
-  query.addEventListener("change", onChange)
-  return () => query.removeEventListener("change", onChange)
-}
-
-function readReducedMotion() {
-  return window.matchMedia(REDUCED_MOTION).matches
-}
 
 /** 지금 시각. 매 프레임이 아니라 초가 바뀌는 순간에 한 번씩만 다시 읽어요 */
 function useDeskClock() {

@@ -90,7 +90,7 @@ export const en = {
     },
     discordPresence: {
       heading: "Discord",
-      label: "Show what I'm playing on my profile",
+      label: "Show Current Song on Profile",
       playingNote: "This is what your friends see. It disappears when you pause.",
       idleTitle: "Nothing is showing right now",
       idleSubtitle: "Play a song and it appears here",
@@ -98,7 +98,7 @@ export const en = {
       missingTitle: "Discord app not found",
       missingSubtitle: "Open Discord and it appears here",
       missingNote: "Open the Discord app on this computer and it connects by itself.",
-      offNote: "Turn this on to show the song, artist, and cover on your Discord profile.",
+      offNote: "Turn on to show the song, artist, and cover on your Discord profile.",
     },
     appleMusic: {
       heading: "Apple Music",

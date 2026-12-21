@@ -10,7 +10,9 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use discord_rich_presence::activity::{Activity, ActivityType, Assets, Button, Timestamps};
+use discord_rich_presence::activity::{
+    Activity, ActivityType, Assets, Button, StatusDisplayType, Timestamps,
+};
 use discord_rich_presence::{DiscordIpc, DiscordIpcClient};
 use serde_json::Value;
 use tauri::{AppHandle, Manager, State, Url};
@@ -410,7 +412,10 @@ fn build_card(input: &ActivityInput) -> Option<Card> {
 fn activity_from_card(card: &Card) -> Activity<'_> {
     let mut activity = Activity::new().activity_type(ActivityType::Listening);
     if let Some(details) = card.details.as_deref() {
-        activity = activity.details(details);
+        // Show the song title in the member list and friend list status line.
+        activity = activity
+            .details(details)
+            .status_display_type(StatusDisplayType::Details);
     }
     if let Some(state) = card.state.as_deref() {
         activity = activity.state(state);
@@ -963,6 +968,37 @@ mod tests {
         );
         assert!(result.is_err());
         assert_eq!(*events.borrow(), vec!["apply", "save"]);
+    }
+
+    fn card_with(details: Option<&str>, state: Option<&str>) -> Card {
+        Card {
+            details: details.map(str::to_string),
+            state: state.map(str::to_string),
+            large_image: LOGO_ASSET.into(),
+            large_text: None,
+            button: None,
+            start: None,
+            end: None,
+        }
+    }
+
+    #[test]
+    fn status_display_type_uses_the_song_title_when_present() {
+        let card = card_with(Some("Song title"), Some("Artist"));
+        let activity = activity_from_card(&card);
+        let json = serde_json::to_value(&activity).unwrap();
+        assert_eq!(json["details"], "Song title");
+        assert_eq!(json["status_display_type"], 2);
+        assert_eq!(json["type"], 2);
+    }
+
+    #[test]
+    fn status_display_type_is_omitted_without_a_song_title() {
+        let card = card_with(None, Some("Artist"));
+        let activity = activity_from_card(&card);
+        let json = serde_json::to_value(&activity).unwrap();
+        assert!(json.get("details").is_none());
+        assert!(json.get("status_display_type").is_none());
     }
 
     #[test]

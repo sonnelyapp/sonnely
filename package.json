@@ -4,17 +4,19 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node scripts/copy-reading-dictionaries.mjs && next dev",
+    "build": "node scripts/copy-reading-dictionaries.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "tsx --test src/lib/apple/*.test.ts src/lib/i18n/*.test.ts src/lib/lyrics/*.test.ts",
+    "test": "tsx --test src/lib/apple/*.test.ts src/lib/i18n/*.test.ts src/lib/lyrics/*.test.ts src/lib/lyrics/reading/*.test.ts",
     "audit:deps": "pnpm audit --audit-level=high"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@patdx/kuromoji": "1.0.4",
     "class-variance-authority": "^0.7.1",
+    "cmu-pronouncing-dictionary": "3.0.0",
     "cn": "^0.5.2",
     "hls.js": "^1.7.5",
     "lucide-react": "^1.94.0",

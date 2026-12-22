@@ -119,9 +119,20 @@ function HlsVideo({ src, className }: { src: string; className?: string }) {
       }
     })
 
+    // Pause decoding and downloads while the window is hidden
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") el.pause()
+      else void el.play().catch(() => undefined)
+    }
+    document.addEventListener("visibilitychange", onVisibility)
+    el.addEventListener("playing", onVisibility)
+
     return () => {
       alive = false
+      document.removeEventListener("visibilitychange", onVisibility)
+      el.removeEventListener("playing", onVisibility)
       destroy?.()
+      el.pause()
       el.removeAttribute("src")
       el.load()
     }

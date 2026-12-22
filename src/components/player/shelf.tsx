@@ -185,6 +185,20 @@ const ShelfStage = memo(function ShelfStage({
     onGo(Math.round(settled - g.offset))
   }
 
+  function onPointerCancel(e: React.PointerEvent) {
+    const g = gesture.current
+    if (!g || g.id !== e.pointerId) return
+    gesture.current = null
+    if (!g.dragging) return
+    cancelAnimationFrame(frame.current)
+    frame.current = 0
+    browsed.current = null
+    setDragging(false)
+    onBrowse(null)
+    // A cancelled gesture (for example the browser taking over for scrolling) returns to the current song
+    layout(settled)
+  }
+
   function onWheel(e: React.WheelEvent) {
     if (locked) return
     const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
@@ -211,7 +225,7 @@ const ShelfStage = memo(function ShelfStage({
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerEnd}
-      onPointerCancel={onPointerEnd}
+      onPointerCancel={onPointerCancel}
       onWheel={onWheel}
       className={cn(
         "group/shelf relative w-full shrink-0 touch-pan-y overflow-x-clip select-none [perspective:1100px]",

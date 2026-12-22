@@ -45,6 +45,7 @@ export type MusicKitMediaItem = MusicKitSong | MusicKitLiveStation
 export const PLAYBACK_ENDED = 5
 /** 소리가 나기 시작함 */
 export const PLAYBACK_PLAYING = 2
+export const PLAYBACK_PAUSED = 3
 /** 곡을 받는 중 (loading 1, waiting 8, stalled 9) */
 export const PLAYBACK_LOADING: readonly number[] = [1, 8, 9]
 
@@ -172,9 +173,15 @@ type FetchedToken = {
   refreshAt: number
 }
 
+const TOKEN_TIMEOUT_MS = 10_000
+
 async function fetchToken(): Promise<FetchedToken> {
   // 브라우저가 저장해 둔 (곧 만료될) 토큰을 받지 않게 늘 서버에 물어요
-  const res = await fetch("/api/apple-music/token", { cache: "no-store" })
+  const res = await fetch("/api/apple-music/token", {
+    cache: "no-store",
+    // Playback waits for this when the token is due, so it must not hang
+    signal: AbortSignal.timeout(TOKEN_TIMEOUT_MS),
+  })
   if (res.status === 503) throw new AppleMusicUnavailableError()
   if (!res.ok) throw new Error(`토큰을 받지 못했어요 (${res.status})`)
   const { token, expiresIn } = (await res.json()) as DeveloperTokenResponse

@@ -136,6 +136,8 @@ export const ko: Dictionary = {
     unavailable: "Apple Music 연결을 준비 중이에요. 곧 들을 수 있어요.",
     error: "Apple Music을 불러오지 못했어요. 새로고침해 주세요.",
     failed: "이 곡을 재생하지 못했어요.",
+    interrupted: "연결이 불안정해서 멈췄어요. 재생을 누르면 다시 나와요.",
+    deviceLimit: "같은 Apple 계정으로 다른 기기에서 듣고 있어서 멈췄어요.",
     unplayable: "이 곡은 한국 Apple Music에서 들을 수 없어요.",
     radioSignIn: "라디오는 Apple Music을 연결하면 들을 수 있어요.",
     radioQueue: "라디오를 듣는 중에는 다음 곡을 정할 수 없어요.",

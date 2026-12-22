@@ -14,6 +14,7 @@ import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { songToTrack, stationAsTrack } from "@/lib/apple/convert"
 import { keepPlaybackConnectionsWarm } from "@/lib/apple/keep-warm"
 import { createPlaybackClock } from "@/lib/apple/playback-clock"
+import { createPlaybackRecovery, isRetryablePlaybackError, playbackErrorName } from "@/lib/apple/playback-recovery"
 import { prepareTrack, takePrepared } from "@/lib/apple/prepare"
 import { isAppleAuthError } from "@/lib/apple/music-request"
 import { findSimilarTracks } from "@/lib/apple/similar-tracks"
@@ -22,6 +23,7 @@ import {
   type MusicKitMediaItem,
   PLAYBACK_ENDED,
   PLAYBACK_LOADING,
+  PLAYBACK_PAUSED,
   PLAYBACK_PLAYING,
   setMusicRepeat,
   setMusicShuffle,
@@ -106,7 +108,9 @@ const PlayerContext = createContext<PlayerContextValue | null>(null)
 
 const DEFAULT_VOLUME = 0.8
 /** 처음 트는 곡은 Apple에서 받는 데 6초쯤 걸릴 때가 있어요 (2026-12-10 측정 2~7초). 넉넉히 기다려요 */
-const START_TIMEOUT_MS = 20_000
+const STALL_TIMEOUT_MS = 20_000
+/** Playback that moved this far is healthy again */
+const HEALTHY_AFTER_SEC = 2
 
 /**
  * 페이지를 이동해도 끊기지 않는 전역 플레이어. 실제 재생은 Apple의 MusicKit이 하고,
@@ -143,6 +147,15 @@ function queueHasRepeats(queue: PlayableTrack[]) {
 /** 재생 목록을 MusicKit에 넘길 모양으로 바꿔요. 누른 곡을 미리 준비해 뒀으면 그걸 넣어 바로 틀어요 */
 function withPrepared(queue: PlayableTrack[], index: number) {
   return queue.map((t, i) => (i === index && takePrepared(t)) || toQueueItem(t))
+}
+
+/** Replaces the whole MusicKit queue and starts at index */
+function startQueue(mk: MusicKitInstance, queue: PlayableTrack[], index: number): Promise<unknown> {
+  // startWith는 숫자 인덱스보다 아이디가 안정적이에요 (MusicKit이 목록을 다시 잡을 때).
+  // 같은 곡이 어디든 두 번 있으면 MusicKit이 하나를 빼서, 묶음으로 나눠 넣어요
+  return queueHasRepeats(queue)
+    ? setQueueWithRepeats(mk, splitRepeats(queue), index)
+    : mk.setQueue({ items: withPrepared(queue, index), startWith: queue[index].playParams.id, startPlaying: true })
 }
 
 /** 첫 묶음은 setQueue로, 나머지는 playLater로 이어 붙이고, 누른 자리가 뒤쪽 묶음이면 거기로 옮겨 틀어요 */
@@ -196,22 +209,65 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   /** 같은 목록·같은 마지막 곡으로 비슷한 곡을 두 번 찾지 않게 기억해요 */
   const autoplayKeyRef = useRef<string | null>(null)
 
-  /** 오류 없이 끝내 안 나오는 곡이 있어도 버튼이 계속 막히지 않게, 이만큼 지나면 불러오는 중을 풀어요 */
-  const startTimerRef = useRef<number | undefined>(undefined)
+  /** Bumped on every start so the stall watchdog below counts from the newest one */
+  const [startCount, setStartCount] = useState(0)
+  /** MusicKit is fetching audio. It briefly reports "playing" before that, so startingRef alone is not enough */
+  const bufferingRef = useRef(false)
   const startLoading = () => {
     startingRef.current = true
     setLoading(true)
-    window.clearTimeout(startTimerRef.current)
-    startTimerRef.current = window.setTimeout(() => {
-      if (!startingRef.current) return
-      startingRef.current = false
-      setLoading(false)
-    }, START_TIMEOUT_MS)
+    setStartCount((n) => n + 1)
   }
   const stopLoading = () => {
     startingRef.current = false
+    bufferingRef.current = false
     setLoading(false)
   }
+
+  /** Playback broke and is not coming back by itself: play and resume must start the song over */
+  const brokenRef = useRef(false)
+  /** False after a pause, so a late error never starts music the user stopped */
+  const wantsPlayingRef = useRef(false)
+  /** Last heard second of the current song, to pick up from there */
+  const heardRef = useRef(0)
+  /** Set while a restarted song still has to jump back to where it broke */
+  const healthyFromRef = useRef(0)
+  /** Latest list for restarts made from event handlers */
+  const queueRef = useRef<{ queue: Track[]; index: number }>({ queue: [], index: -1 })
+  useEffect(() => {
+    queueRef.current = { queue, index: queueIndex }
+  }, [queue, queueIndex])
+  /** Identifies the newest start; a rejection from an older one is not a failure of the current song */
+  const startIdRef = useRef(0)
+  const recoveryRef = useRef<ReturnType<typeof createPlaybackRecovery> | null>(null)
+  const restartRef = useRef<((from: "current" | "first", rebuild: boolean) => void) | null>(null)
+
+  /** Runs a MusicKit call that starts a song and sends its failure to recovery */
+  const attempt = useCallback((start: () => Promise<unknown>) => {
+    const id = ++startIdRef.current
+    brokenRef.current = false
+    wantsPlayingRef.current = true
+    return start().then(
+      () => id === startIdRef.current,
+      (error: unknown) => {
+        if (id !== startIdRef.current || (error as { name?: string } | null)?.name === "AbortError") return false
+        console.error(error)
+        recoveryRef.current?.failed(error)
+        return false
+      }
+    )
+  }, [])
+
+  /** The user chose what to play: forget earlier failures */
+  const startFresh = useCallback(
+    (start: () => Promise<unknown>) => {
+      recoveryRef.current?.reset()
+      heardRef.current = 0
+      healthyFromRef.current = 0
+      return attempt(start)
+    },
+    [attempt]
+  )
 
   /** MusicKit이 보관함/카탈로그 아이디 중 아무거나 줘도 같은 곡을 찾게 기억해요 */
   const rememberTrack = (map: Map<string, Track>, t: PlayableTrack) => {
@@ -233,6 +289,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       const track = toTrack(item)
       if (track) setCurrent(track)
       setPosition(0)
+      heardRef.current = 0
     }
     const syncQueue = () => {
       const items = music.queue.items
@@ -247,12 +304,15 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       setIsPlaying(music.isPlaying)
       const state = (event as { state?: number } | undefined)?.state
       if (state === PLAYBACK_PLAYING) {
-        startingRef.current = false
-        setLoading(false)
+        wantsPlayingRef.current = true
+        stopLoading()
       } else if (state !== undefined && PLAYBACK_LOADING.includes(state)) {
         // 다음 곡으로 넘어가거나 끊겨서 다시 받는 중
+        bufferingRef.current = true
         setLoading(true)
       } else if (!startingRef.current) {
+        if (state === PLAYBACK_PAUSED) wantsPlayingRef.current = false
+        bufferingRef.current = false
         setLoading(false)
       }
     }
@@ -262,19 +322,71 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       const at = music.queue.position
       const last = music.queue.length - 1
       const target = music.repeatMode === 1 ? at : at < last ? at + 1 : music.repeatMode === 2 ? 0 : -1
-      if (target >= 0) void music.changeToMediaAtIndex(target)
+      if (target >= 0) void startFresh(() => music.changeToMediaAtIndex(target))
     }
-    const onTime = () => setPosition(music.currentPlaybackTime)
+    const onTime = () => {
+      const time = music.currentPlaybackTime
+      setPosition(time)
+      if (!music.isPlaying || time <= 0) return
+      heardRef.current = time
+      brokenRef.current = false
+      healthyFromRef.current = Math.min(healthyFromRef.current, time)
+      if (time >= healthyFromRef.current + HEALTHY_AFTER_SEC) recoveryRef.current?.reset()
+    }
     const onDuration = () => setDuration(music.currentPlaybackDuration)
     const onVolume = () => setVolumeState(music.volume)
     const onError = (event: unknown) => {
       console.error(event)
-      startingRef.current = false
-      setLoading(false)
-      setNotice(noticesRef.current.failed)
+      recoveryRef.current?.failed(event)
       // 연결이 끊겨서 못 튼 거면 화면 위에 "연결이 끊겼어요"가 떠요
       if (isAppleAuthError(event)) reportAuthErrorRef.current()
     }
+    const restart = (from: "current" | "first", rebuild: boolean) => {
+      const { queue: list, index } = queueRef.current
+      const at = from === "first" ? 0 : Math.max(index, 0)
+      const resumeAt = from === "first" ? 0 : heardRef.current
+      const target = stationRef.current
+      startLoading()
+      void attempt(() => {
+        if (target) return music.setQueue({ station: target.id, startPlaying: true })
+        // Rebuilding drops song data MusicKit fetched earlier, in case that is what went stale
+        if (rebuild && list.length > 0 && list.every(isPlayable)) return startQueue(music, list, at)
+        return music.changeToMediaAtIndex(at)
+      }).then((started) => {
+        if (!started || target || resumeAt < HEALTHY_AFTER_SEC) return
+        healthyFromRef.current = resumeAt
+        return music.seekToTime(resumeAt)
+      }).catch((error: unknown) => console.error(error))
+    }
+    restartRef.current = restart
+    const recovery = createPlaybackRecovery({
+      restart: (count) => restart("current", count > 1),
+      onRetrying: startLoading,
+      onGiveUp: (error) => {
+        stopLoading()
+        brokenRef.current = true
+        const n = noticesRef.current
+        if (playbackErrorName(error) === "DEVICE_LIMIT") setNotice(n.deviceLimit)
+        else if (isRetryablePlaybackError(error)) setNotice(n.interrupted)
+        else setNotice(n.failed)
+      },
+      isOnline: () => navigator.onLine,
+    })
+    const guarded = {
+      ...recovery,
+      failed: (error: unknown) => {
+        // Broke while paused: stay quiet, the next press starts it over
+        if (!wantsPlayingRef.current) {
+          brokenRef.current = true
+          stopLoading()
+          return
+        }
+        recovery.failed(error)
+      },
+    }
+    recoveryRef.current = guarded
+    window.addEventListener("online", recovery.online)
+
     const listeners = [
       ["nowPlayingItemDidChange", syncItem],
       ["queueItemsDidChange", syncQueue],
@@ -302,9 +414,39 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
     return () => {
       stopKeepWarm()
+      window.removeEventListener("online", recovery.online)
+      recovery.reset()
+      recoveryRef.current = null
+      restartRef.current = null
       for (const [name, fn] of listeners) music.removeEventListener(name, fn)
     }
-  }, [music])
+  }, [music, attempt, startFresh])
+
+  // Nothing arrived for a while: treat it as a failure instead of spinning forever
+  useEffect(() => {
+    if (!loading) return
+    const id = window.setTimeout(() => {
+      // A retry that is already waiting (offline, for example) ignores this
+      recoveryRef.current?.failed(new Error("Playback stalled"))
+    }, STALL_TIMEOUT_MS)
+    return () => window.clearTimeout(id)
+  }, [loading, startCount, current])
+
+  /** Play or pause. A song that broke or a list that ended has nothing to resume, so start it again */
+  const resumeOrPause = useCallback((mk: MusicKitInstance) => {
+    if (startingRef.current || bufferingRef.current) return
+    if (brokenRef.current || !mk.nowPlayingItem) {
+      if (mk.queue.length === 0 && !stationRef.current) return
+      const broken = brokenRef.current
+      recoveryRef.current?.reset()
+      restartRef.current?.(broken ? "current" : "first", broken)
+    } else if (mk.isPlaying) {
+      wantsPlayingRef.current = false
+      mk.pause()
+    } else {
+      void attempt(() => mk.play())
+    }
+  }, [attempt])
 
   /** MusicKit이 아직 없으면 왜 못 트는지 알려줘요 */
   const ready = useCallback((): MusicKitInstance | null => {
@@ -338,9 +480,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         // 아직 불러오는 중에 한 번 더 누른 거예요. 여기서 멈추면 소리가 나기도 전에 일시정지돼서 그냥 기다려요
         return
       }
-      if (current?.id === track.id && mk.nowPlayingItem && (!clickedRepeated || sameSpot)) {
-        if (mk.isPlaying) mk.pause()
-        else void mk.play()
+      if (current?.id === track.id && mk.nowPlayingItem && !brokenRef.current && (!clickedRepeated || sameSpot)) {
+        resumeOrPause(mk)
         return
       }
       if (!isPlayable(track)) {
@@ -363,18 +504,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       setDuration(track.durationSec)
       setNotice(null)
       startLoading()
-      // startWith는 숫자 인덱스보다 아이디가 안정적이에요 (MusicKit이 목록을 다시 잡을 때).
-      // 같은 곡이 어디든 두 번 있으면 MusicKit이 하나를 빼서, 묶음으로 나눠 넣어요
-      const loaded = queueHasRepeats(queue)
-        ? setQueueWithRepeats(mk, splitRepeats(queue), index)
-        : mk.setQueue({ items: withPrepared(queue, index), startWith: track.playParams.id, startPlaying: true })
-      loaded.catch((error: unknown) => {
-        console.error(error)
-        stopLoading()
-        setNotice(noticesRef.current.failed)
-      })
+      void startFresh(() => startQueue(mk, queue, index))
     },
-    [current, ready]
+    [current, ready, resumeOrPause, startFresh]
   )
 
   const prepare = useCallback(
@@ -392,9 +524,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       const mk = ready()
       if (!mk) return
       if (station?.id === target.id && startingRef.current) return
-      if (station?.id === target.id && mk.nowPlayingItem) {
-        if (mk.isPlaying) mk.pause()
-        else void mk.play()
+      if (station?.id === target.id && mk.nowPlayingItem && !brokenRef.current) {
+        resumeOrPause(mk)
         return
       }
       // 라디오는 미리듣기가 없어서 Apple ID를 연결해야 나와요
@@ -414,36 +545,35 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       setDuration(0)
       setNotice(null)
       startLoading()
-      mk.setQueue({ station: target.id, startPlaying: true }).catch((error: unknown) => {
-        console.error(error)
-        stopLoading()
-        setNotice(noticesRef.current.failed)
-      })
+      void startFresh(() => mk.setQueue({ station: target.id, startPlaying: true }))
     },
-    [station, ready]
+    [station, ready, resumeOrPause, startFresh]
   )
 
   const toggle = useCallback(() => {
     // 불러오는 중에는 누른 걸 무시해요 (곧 소리가 나요). 멈추면 시작하자마자 일시정지가 돼요
-    if (!music?.nowPlayingItem || startingRef.current) return
-    if (music.isPlaying) music.pause()
-    else void music.play()
-  }, [music])
+    if (music) resumeOrPause(music)
+  }, [music, resumeOrPause])
 
   /** 생방송은 넘기거나 되감을 수 없어요 */
   const live = station?.isLive === true
 
   const next = useCallback(() => {
     if (live) return
-    void music?.skipToNextItem()
-  }, [music, live])
+    if (music) void startFresh(() => music.skipToNextItem())
+  }, [music, live, startFresh])
 
   const prev = useCallback(() => {
     if (!music || live) return
     // 3초 이상 들었으면 처음으로, 아니면 이전 곡으로. 라디오는 이전 곡이 없어요
-    if (station || music.currentPlaybackTime > 3 || music.queue.position <= 0) void music.seekToTime(0)
-    else void music.skipToPreviousItem()
-  }, [music, live, station])
+    if (!station && music.currentPlaybackTime <= 3 && music.queue.position > 0) {
+      void startFresh(() => music.skipToPreviousItem())
+    } else if (brokenRef.current || !music.nowPlayingItem) {
+      resumeOrPause(music)
+    } else {
+      music.seekToTime(0).catch((error: unknown) => console.error(error))
+    }
+  }, [music, live, station, resumeOrPause, startFresh])
 
   // 컴퓨터 앱 트레이 메뉴(재생·일시정지, 다음 곡, 이전 곡). 앱이 이 창에 sonnely:media 이벤트를 보내요 (desktop/src-tauri/src/tray.rs)
   useEffect(() => {
@@ -464,7 +594,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       if (!music?.nowPlayingItem || live) return
       const clamped = Math.min(Math.max(sec, 0), length)
       setPosition(clamped)
-      void music.seekToTime(clamped)
+      music.seekToTime(clamped).catch((error: unknown) => console.error(error))
     },
     [music, length, live]
   )
@@ -515,9 +645,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   const jumpTo = useCallback(
     (index: number) => {
-      void music?.changeToMediaAtIndex(index)
+      if (music) void startFresh(() => music.changeToMediaAtIndex(index))
     },
-    [music]
+    [music, startFresh]
   )
 
   const enqueue = useCallback(

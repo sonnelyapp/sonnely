@@ -69,7 +69,7 @@ export function Controls({ compact = false }: { compact?: boolean }) {
     toggle,
     next,
     prev,
-    setVolume,
+    toggleMute,
   } = usePlayer()
   const t = useT()
   if (!current) return null
@@ -135,7 +135,7 @@ export function Controls({ compact = false }: { compact?: boolean }) {
         <div className="hidden items-center gap-3 text-muted-foreground md:flex">
           <button
             type="button"
-            onClick={() => setVolume(volume > 0 ? 0 : 0.8)}
+            onClick={toggleMute}
             aria-label={volume > 0 ? t.player.mute : t.player.unmute}
             className="hover:text-foreground"
           >

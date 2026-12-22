@@ -57,11 +57,6 @@ export function KeyboardShortcuts() {
   useEffect(() => {
     latest.current = { player, router }
   })
-  /** 음소거를 풀 때 돌아갈 음량. 버튼이나 슬라이더로 음소거한 경우에도 그 전 음량을 기억해요 */
-  const unmuteTo = useRef(player.volume > 0 ? player.volume : 0.8)
-  useEffect(() => {
-    if (player.volume > 0) unmuteTo.current = player.volume
-  }, [player.volume])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -76,12 +71,7 @@ export function KeyboardShortcuts() {
       }
       if (e.key === "m" || e.key === "M" || e.key === "ㅡ") {
         if (e.shiftKey) return
-        if (p.volume > 0) {
-          unmuteTo.current = p.volume
-          p.setVolume(0)
-        } else {
-          p.setVolume(unmuteTo.current || 1)
-        }
+        p.toggleMute()
         return
       }
 

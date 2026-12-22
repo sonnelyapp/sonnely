@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import { LoaderCircle, Maximize2, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
@@ -27,18 +27,13 @@ export function PlayerBar() {
     toggle,
     next,
     prev,
-    setVolume,
+    toggleMute,
   } = usePlayer()
   const t = useT().player
   const live = station?.isLive === true
   const [expanded, setExpanded] = useState(false)
   const close = useCallback(() => setExpanded(false), [])
   const barRef = useRef<HTMLDivElement>(null)
-  // Volume to restore when unmuting, so unmuting keeps the level chosen before muting
-  const volumeBeforeMute = useRef(volume > 0 ? volume : 0.8)
-  useEffect(() => {
-    if (volume > 0) volumeBeforeMute.current = volume
-  }, [volume])
 
   // Tauri WebView: fixed + backdrop-blur 막대가 첫 재생에 안 그려질 때가 있어요.
   // 창 모드↔전체 화면으로 리사이즈하면 돌아오는 것과 같이, 나타날 때 리플로우로 깨워요.
@@ -138,7 +133,7 @@ export function PlayerBar() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => setVolume(volume > 0 ? 0 : volumeBeforeMute.current)}
+              onClick={toggleMute}
               aria-label={volume > 0 ? t.mute : t.unmute}
             >
               {volume > 0 ? <Volume2 /> : <VolumeX />}

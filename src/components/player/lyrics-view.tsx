@@ -16,7 +16,9 @@ import {
 
 import { useT } from "@/lib/i18n/locale"
 import { type Lyrics, type TimedWord, activeLineIndex, splitUnspaced, timeWords } from "@/lib/lyrics/format"
+import { kana } from "@/lib/lyrics/reading/language"
 import { cn } from "@/lib/utils"
+import "./lyric-font.css"
 import { useLyricReadings } from "./lyric-readings"
 import { useLyricsDelay } from "./lyrics-delay"
 import { usePlayer } from "./player-provider"
@@ -31,6 +33,9 @@ const LINE_SCROLL_MS = 780
 const INTRO_DOTS_SEC = 2.2
 
 const ZERO_WIDTH_SPACE = "\u200b"
+
+/** SUIT has no accented letters. Songs that use them keep the app font, so no word mixes two fonts */
+const ACCENTED_LATIN = /[\u00c0-\u024f\u0300-\u036f\u1e00-\u1eff]/
 
 /** 0~1 사이로 */
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
@@ -405,6 +410,13 @@ export function LyricsView({
   // break-keep never wraps text without spaces, so mark where Japanese and Chinese lines may break
   const wrappable = useMemo(() => lines.map((line) => splitUnspaced(line.text).join(ZERO_WIDTH_SPACE)), [lines])
 
+  // Japanese songs only: these glyph shapes would be wrong for Chinese lyrics
+  const hasKana = useMemo(() => lines.some((line) => kana.test(line.text)), [lines])
+  useEffect(() => {
+    if (hasKana) import("@/assets/fonts/pretendard-jp/japanese.css").catch(() => {})
+  }, [hasKana])
+  const hasAccents = useMemo(() => lines.some((line) => ACCENTED_LATIN.test(line.text)), [lines])
+
   const readings = useLyricReadings(lyrics).readings
   useActiveLineScroll(boxRef, active, manualUntil, readings)
 
@@ -435,6 +447,7 @@ export function LyricsView({
         onKeyDown={blockArrowScroll}
         onScroll={keepLeft}
         className={cn(
+          hasKana ? "font-lyrics-ja" : hasAccents ? "font-sans" : "font-lyrics",
           // np-lyrics-box: 지난 줄은 숨겼다가 마우스를 올리면 보여 줘요 (globals.css)
           "np-lyrics-box min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none]",
           // 지금 줄의 빛·커지는 글자가 칸 양옆 경계에서 잘리지 않게, 칸을 양옆으로 넓히고 그만큼 안쪽 여백을 둬요
@@ -559,7 +572,7 @@ export function LyricsView({
                   <span className="block">{original}</span>
                   <span
                     aria-hidden="true"
-                    className="mt-[0.2em] block text-[max(0.5em,0.75rem)] leading-[1.3] font-normal tracking-normal break-words text-foreground/55"
+                    className="mt-[0.2em] block text-[max(0.5em,0.75rem)] leading-[1.35] font-semibold tracking-normal break-words text-foreground/72"
                   >
                     {reading}
                   </span>

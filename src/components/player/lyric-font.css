@@ -1,0 +1,12 @@
+/*
+ * SUIT has no kanji and only stray CJK marks, so leave the whole Japanese and
+ * Chinese range to the next font in --font-lyrics.
+ */
+@font-face {
+  font-family: "SUIT Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@sun-typeface/suit/fonts/variable/woff2/SUIT-Variable.woff2") format("woff2-variations");
+  unicode-range: U+0-2E7F, U+3130-318F, U+A960-A97F, U+AC00-D7FF;
+}

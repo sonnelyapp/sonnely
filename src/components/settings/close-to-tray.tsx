@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { SettingsList, SettingsSwitchRow } from "@/components/settings/settings-ui"
 import { useT } from "@/lib/i18n/locale"
@@ -18,15 +18,23 @@ function invokeDesktop<T>(command: string, args?: Record<string, unknown>): Prom
 export function CloseToTraySetting() {
   const [enabled, setEnabled] = useState<boolean | null>(null)
   const t = useT().settings.closeToTray
+  const queue = useRef<Promise<void>>(Promise.resolve())
+  const latestRequest = useRef(0)
+  const confirmed = useRef(false)
 
   useEffect(() => {
     // 컴퓨터 앱이 아니면 아예 안 불러요. 0.4.1 이하 앱에는 명령이 없어서 스위치도 안 보여요
     if (!document.documentElement.dataset.desktop) return
     const result = invokeDesktop<boolean>("get_close_to_tray")
     if (!result) return
-    void result.then(setEnabled).catch((error) => {
-      console.error(error)
-    })
+    void result
+      .then((value) => {
+        confirmed.current = value
+        setEnabled(value)
+      })
+      .catch((error) => {
+        console.error(error)
+      })
   }, [])
 
   // 아직 모르거나 앱이 아니면 안 그려요 (null = 숨김, false/true = 스위치)
@@ -34,12 +42,22 @@ export function CloseToTraySetting() {
 
   const onChange = (next: boolean) => {
     setEnabled(next)
-    const result = invokeDesktop("set_close_to_tray", { enabled: next })
-    if (!result) return
-    void result.catch((error) => {
-      console.error(error)
-      // 저장 실패면 화면만 되돌리고, 앱 쪽 값은 그대로예요
-      setEnabled(!next)
+    const request = ++latestRequest.current
+    // Send changes one at a time so a slower earlier save cannot finish last and overwrite a newer choice.
+    queue.current = queue.current.then(async () => {
+      const result = invokeDesktop("set_close_to_tray", { enabled: next })
+      if (!result) return
+      try {
+        await result
+        confirmed.current = next
+      } catch (error) {
+        console.error(error)
+        if (request !== latestRequest.current) return
+        // Show the value the app actually uses after a failed save.
+        const actual = await invokeDesktop<boolean>("get_close_to_tray")?.catch(() => null)
+        if (request !== latestRequest.current) return
+        setEnabled(typeof actual === "boolean" ? actual : confirmed.current)
+      }
     })
   }
 

@@ -48,3 +48,6 @@ next-env.d.ts
 
 # 홍보용 캡처·영상 (로컬만)
 /promo-shots/
+
+# Generated from the installed kuromoji package; never commit dictionaries.
+/public/reading-dictionaries/

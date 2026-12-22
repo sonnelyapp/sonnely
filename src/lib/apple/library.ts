@@ -118,7 +118,8 @@ async function fetchLibraryTrackPages(
   emptyOnNotFound = false
 ): Promise<AmSong[]> {
   const items: AmSong[] = []
-  for (let offset = 0; offset < LIBRARY_TRACK_PAGE_LIMIT; offset += 100) {
+  let offset = 0
+  while (offset < LIBRARY_TRACK_PAGE_LIMIT) {
     let page: AmList<AmSong>
     try {
       page = await fetchMeJson<AmList<AmSong>>(music, path, { limit: 100, offset })
@@ -131,9 +132,14 @@ async function fetchLibraryTrackPages(
     if (shouldRejectIncompleteTrackList(items.length, Boolean(page.next))) {
       throw new Error("보관함 곡 목록이 너무 커서 전체를 안전하게 불러오지 못했어요")
     }
-    if (!page.next || page.data.length < 100) break
+    // A short page can still have more pages. Stopping there would drop the rest on a full rewrite.
+    if (!page.next) return items
+    if (page.data.length === 0) {
+      throw new Error("보관함 곡 목록을 끝까지 불러오지 못했어요")
+    }
+    offset += page.data.length
   }
-  return items
+  throw new Error("보관함 곡 목록이 너무 커서 전체를 안전하게 불러오지 못했어요")
 }
 
 /** 보관함 앨범의 곡을 전부 받아요 (한 페이지 100곡이라 여러 번 받아요) */
@@ -188,7 +194,8 @@ export function setLoved(music: MusicKitInstance, track: Track, loved: boolean) 
 /** 곡을 넣을 수 있는 내 플레이리스트 (남이 만든 걸 담아 둔 건 빼요). 100개씩 이어서 최대 500개 */
 export async function getEditablePlaylists(music: MusicKitInstance) {
   const out: { id: string; name: string }[] = []
-  for (let offset = 0; offset < 500; offset += 100) {
+  let offset = 0
+  while (offset < 500) {
     const page = await fetchMeJson<AmList<AmPlaylist>>(music, "/v1/me/library/playlists", {
       limit: 100,
       offset,
@@ -196,7 +203,8 @@ export async function getEditablePlaylists(music: MusicKitInstance) {
     for (const p of page.data) {
       if (p.attributes?.canEdit) out.push({ id: p.id, name: p.attributes.name })
     }
-    if (!page.next || page.data.length < 100) break
+    if (!page.next || page.data.length === 0) break
+    offset += page.data.length
   }
   return out
 }

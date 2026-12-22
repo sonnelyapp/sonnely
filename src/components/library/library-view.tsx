@@ -183,7 +183,7 @@ function LibraryAlbums() {
         push(acc)
       }
       offset += page.data.length
-      if (!page.next || page.data.length < limit) break
+      if (!page.next || page.data.length === 0) break
       limit = PAGE_SIZE
     }
   })

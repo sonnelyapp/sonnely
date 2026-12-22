@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useSyncExternalStore } from "react"
+import { useRef, useState, useSyncExternalStore } from "react"
 import { LoaderCircle } from "lucide-react"
 
 import { SettingsList } from "@/components/settings/settings-ui"
@@ -81,6 +81,7 @@ const DOWNLOAD_OS: Record<string, DesktopOs> = { win32: "windows", darwin: "mac"
 export function AppVersionSetting() {
   const app = useSyncExternalStore(noSubscribe, readApp, () => "")
   const [update, setUpdate] = useState<UpdateState>({ status: "idle" })
+  const busyRef = useRef(false)
   const t = useT().settings.appVersion
   if (!app) return null
   const [platform, version] = app.split("|")
@@ -89,7 +90,8 @@ export function AppVersionSetting() {
   const canUpdate = Boolean(version && invoke)
 
   const check = async () => {
-    if (!invoke) return
+    if (!invoke || busyRef.current) return
+    busyRef.current = true
     setUpdate({ status: "checking" })
     try {
       const next = await invoke<string | null>("check_update")
@@ -97,11 +99,14 @@ export function AppVersionSetting() {
     } catch (error) {
       console.error(error)
       setUpdate({ status: "error", message: "checkFailed" })
+    } finally {
+      busyRef.current = false
     }
   }
 
   const install = async () => {
-    if (!invoke) return
+    if (!invoke || busyRef.current) return
+    busyRef.current = true
     setUpdate({ status: "installing" })
     try {
       // 성공하면 앱이 꺼졌다가 새 버전으로 다시 켜져요
@@ -109,6 +114,8 @@ export function AppVersionSetting() {
     } catch (error) {
       console.error(error)
       setUpdate({ status: "error", message: classifyUpdateFailure(error, platform) })
+    } finally {
+      busyRef.current = false
     }
   }
 

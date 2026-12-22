@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 
 import { fetchMeJson } from "@/lib/apple/me-client"
 import {
+  getMeCacheGeneration,
   isMeCacheFresh,
   readMeCache,
   shareMeProgressiveLoad,
@@ -68,10 +69,12 @@ export function useAppleLoader<T>(
     const fresh = attempt === 0 && isMeCacheFresh(key, libraryVersion)
     if (fresh) return
 
+    const generation = getMeCacheGeneration()
     loadRef
       .current(music)
       .then((data) => {
-        writeMeCache(key, libraryVersion, data)
+        // Skip the cache write if the library changed or the account switched while loading
+        if (generation === getMeCacheGeneration()) writeMeCache(key, libraryVersion, data)
         if (alive) setResult({ key, attempt, state: { status: "done", data } })
       })
       .catch((error: unknown) => {
@@ -204,7 +207,7 @@ export async function loadMePages<TItem, TOut>(
     first = false
     push(acc)
     offset += data.data.length
-    if (!data.next || data.data.length < limit) break
+    if (!data.next || data.data.length === 0) break
     limit = nextLimit
   }
 }
@@ -226,10 +229,12 @@ export async function fetchAllPages<T>(
 ): Promise<T[]> {
   const limit = Number(query.limit ?? 100)
   const items: T[] = []
-  for (let offset = 0; offset < maxItems; offset += limit) {
+  let offset = 0
+  while (offset < maxItems) {
     const data = await appleGet<AmList<T>>(music, path, { ...query, limit, offset })
     items.push(...data.data)
-    if (!data.next || data.data.length < limit) break
+    if (!data.next || data.data.length === 0) break
+    offset += data.data.length
   }
   return items
 }

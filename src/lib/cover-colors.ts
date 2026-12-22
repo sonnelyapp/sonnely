@@ -134,7 +134,11 @@ const cache = new Map<string, Promise<CoverColors | null>>()
 export function loadCoverColors(url: string): Promise<CoverColors | null> {
   let pending = cache.get(url)
   if (!pending) {
-    pending = readImage(url)
+    // A failed load (offline, temporary network error) is not remembered, so a later visit can try again
+    pending = readImage(url).then((colors) => {
+      if (!colors) cache.delete(url)
+      return colors
+    })
     cache.set(url, pending)
   }
   return pending

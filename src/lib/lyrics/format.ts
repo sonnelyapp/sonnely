@@ -31,10 +31,19 @@ export type Lyrics = {
 }
 
 /** 부를 시간을 정한 단어. 노래방처럼 단어마다 색을 채워요 */
-export type TimedWord = { text: string; start: number; end: number }
+export type TimedWord = {
+  text: string
+  start: number
+  end: number
+  /** No space before this word, as in Japanese and Chinese */
+  joined?: boolean
+}
 
-const STAMP = /^\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]\s?(.*)$/
+const STAMP = /^\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]\s?/
+const LEADING_STAMP = /^\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]\s*/
 const WORD_STAMP = /<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>/g
+/** LRC ID tags such as [ar:Artist] or [offset:+500] describe the file and are not lyric text */
+const ID_TAG = /^\[(?:ti|ar|al|au|lr|by|length|offset|re|tool|ve|#):[^\]]*\]$/i
 
 function seconds(min: string, sec: string, frac: string | undefined): number {
   return Number(min) * 60 + Number(sec) + (frac ? Number(frac) / 10 ** frac.length : 0)
@@ -90,16 +99,27 @@ export function parseLyrics(raw: string | null | undefined): Lyrics | null {
       pushSpacer(lines, null)
       continue
     }
+    if (ID_TAG.test(line)) continue
     const m = STAMP.exec(line)
     if (m) {
-      const time = seconds(m[1], m[2], m[3])
-      const { text, stamps } = parseWordStamps(m[4] ?? "")
-      if (!text) {
-        // [01:23.00] 만 있는 줄 = 간주·절 사이 쉼
-        pushSpacer(lines, time)
-        continue
+      // "[00:21.10][00:45.10]Chorus" repeats the same text at every listed time
+      const times = [seconds(m[1], m[2], m[3])]
+      let rest = line.slice(m[0].length)
+      for (let next = LEADING_STAMP.exec(rest); next; next = LEADING_STAMP.exec(rest)) {
+        times.push(seconds(next[1], next[2], next[3]))
+        rest = rest.slice(next[0].length)
       }
-      lines.push({ time, ...splitBackground(text), ...(stamps && { stamps }) })
+      const { text, stamps } = parseWordStamps(rest)
+      for (const [k, time] of times.entries()) {
+        if (!text) {
+          // [01:23.00] 만 있는 줄 = 간주·절 사이 쉼
+          pushSpacer(lines, time)
+          continue
+        }
+        // Word times belong to the first occurrence only
+        const wordStamps = k === 0 ? stamps : undefined
+        lines.push({ time, ...splitBackground(text), ...(wordStamps && { stamps: wordStamps.map((s) => ({ ...s })) }) })
+      }
     } else {
       lines.push({ time: null, ...splitBackground(line) })
     }
@@ -108,7 +128,17 @@ export function parseLyrics(raw: string | null | undefined): Lyrics | null {
   while (lines[0]?.spacer) lines.shift()
   while (lines[lines.length - 1]?.spacer) lines.pop()
   if (lines.length === 0) return null
+  // A blank line without a timestamp must not turn timed lyrics into plain text.
+  // It takes the next line's time so the previous lyric stays active until then.
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!
+    if (!line.spacer || line.time !== null) continue
+    const next = lines[i + 1]
+    if (next && !next.spacer && next.time !== null) line.time = next.time
+  }
   const synced = lines.every((l) => l.time !== null)
+  // The active line lookup stops at the first later timestamp, so times must increase
+  if (synced) lines.sort((a, b) => (a.time ?? 0) - (b.time ?? 0))
   // 시간이 일부만 있으면 줄글로 다뤄요 (여백은 유지)
   return {
     lines: synced
@@ -145,6 +175,28 @@ function weightOf(word: string): number {
   return Math.max(w, 0.3)
 }
 
+const UNSPACED = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u
+const HANGUL = /\p{Script=Hangul}/u
+/** Particles, endings and closing punctuation should not start a new row */
+const TRAILING = /^(?:[\p{Script=Hiragana}ー]{1,2}|[^\p{L}\p{N}「『（(【〈《]+)$/u
+const OPENING = /[「『（(【〈《]$/
+
+let segmenter: Intl.Segmenter | null | undefined
+
+/** Split Japanese or Chinese text, which has no spaces, into phrases that can wrap. Other text stays whole. */
+export function splitUnspaced(text: string): string[] {
+  if (!UNSPACED.test(text) || HANGUL.test(text)) return [text]
+  segmenter ??= typeof Intl.Segmenter === "function" ? new Intl.Segmenter("ja", { granularity: "word" }) : null
+  if (!segmenter) return [text]
+  const parts: string[] = []
+  for (const { segment } of segmenter.segment(text)) {
+    const last = parts.length - 1
+    if (last >= 0 && (TRAILING.test(segment) || OPENING.test(parts[last]))) parts[last] += segment
+    else parts.push(segment)
+  }
+  return parts
+}
+
 /**
  * 한 음절을 가장 느리게 부르는 시간.
  * 줄 사이가 이보다 길면 간주나 길게 끄는 음이라 보고, 그 전에 다 부른 것으로 쳐요
@@ -157,6 +209,22 @@ const MAX_SEC_PER_SYLLABLE = 0.6
  * 줄과 다음 줄 사이가 아주 길면(간주) 음절당 0.6초까지만 부르고 끝난 것으로 봐요.
  */
 export function timeWords(lines: LyricLine[], index: number, songLength: number): TimedWord[] {
+  return wordTimes(lines, index, songLength).flatMap((word) => {
+    const parts = splitUnspaced(word.text)
+    if (parts.length < 2) return [word]
+    const weights = parts.map(weightOf)
+    const total = weights.reduce((a, b) => a + b, 0)
+    let t = word.start
+    return parts.map((text, i) => {
+      const start = t
+      t = i === parts.length - 1 ? word.end : t + ((word.end - word.start) * weights[i]) / total
+      const joined = i > 0 || word.joined
+      return { text, start, end: t, ...(joined && { joined }) }
+    })
+  })
+}
+
+function wordTimes(lines: LyricLine[], index: number, songLength: number): TimedWord[] {
   const line = lines[index]
   if (!line || line.time === null || line.spacer || !line.text) return []
   const start = line.time
@@ -166,11 +234,18 @@ export function timeWords(lines: LyricLine[], index: number, songLength: number)
   const available = Math.max(0.3, next - start)
 
   if (line.stamps && line.stamps.length > 0) {
-    return line.stamps.map((s, i) => ({
-      text: s.text,
-      start: s.time,
-      end: line.stamps?.[i + 1]?.time ?? Math.min(next, s.time + 1.5),
-    }))
+    let pos = 0
+    return line.stamps.map((s, i) => {
+      const joined = i > 0 && UNSPACED.test(s.text) && line.text.startsWith(s.text, pos)
+      const at = line.text.indexOf(s.text, pos)
+      if (at >= 0) pos = at + s.text.length
+      return {
+        text: s.text,
+        start: s.time,
+        end: line.stamps?.[i + 1]?.time ?? Math.min(next, s.time + 1.5),
+        ...(joined && { joined }),
+      }
+    })
   }
 
   const parts = line.text.split(/\s+/).filter(Boolean)

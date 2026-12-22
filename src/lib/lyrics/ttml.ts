@@ -33,7 +33,9 @@ function decode(text: string): string {
   return text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (whole, code: string) => {
     if (code[0] === "#") {
       const n = code[1]?.toLowerCase() === "x" ? parseInt(code.slice(2), 16) : Number(code.slice(1))
-      return Number.isFinite(n) ? String.fromCodePoint(n) : whole
+      // fromCodePoint throws on values outside Unicode, which would drop the whole lyrics
+      const valid = Number.isInteger(n) && n >= 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff)
+      return valid ? String.fromCodePoint(n) : whole
     }
     return ENTITIES[code.toLowerCase()] ?? whole
   })
@@ -177,6 +179,8 @@ export function parseTtml(ttml: string | null | undefined): Lyrics | null {
   while (lines[lines.length - 1]?.spacer) lines.pop()
   if (lines.length === 0) return null
   const synced = lines.every((l) => l.time !== null)
+  // The active line lookup stops at the first later timestamp, so times must increase
+  if (synced) lines.sort((a, b) => (a.time ?? 0) - (b.time ?? 0))
   return {
     lines: synced
       ? lines

@@ -18,6 +18,8 @@ import { createPlaybackRecovery, isRetryablePlaybackError, playbackErrorName } f
 import { prepareTrack, takePrepared } from "@/lib/apple/prepare"
 import { isAppleAuthError } from "@/lib/apple/music-request"
 import { findSimilarTracks } from "@/lib/apple/similar-tracks"
+import { shouldStartNewQueueOnAdd } from "@/lib/apple/queue-add"
+import { rememberedAfterVolumeChange, toggleMuteVolume } from "@/lib/apple/mute-volume"
 import {
   type MusicKitInstance,
   type MusicKitMediaItem,
@@ -88,6 +90,8 @@ type PlayerContextValue = {
   /** 곡을 queue 순서대로 재생해요. 이미 재생 중인 곡이면 일시정지/재생을 전환해요 */
   /** position: 목록에서 누른 줄 번호. 같은 곡이 두 번 있을 때 누른 자리부터 틀려고 받아요 */
   play: (track: Track, queue?: Track[], position?: number) => void
+  /** Plays these songs from the first one with repeat-all on. False if playback could not start */
+  playOnRepeat: (tracks: Track[]) => boolean
   /** 곡 위에 마우스를 올렸을 때: 누르면 바로 나오게 미리 준비해요 (lib/apple/prepare.ts) */
   prepare: (track: Track) => void
   /** 라디오를 틀고 있으면 그 스테이션. 곡을 틀면 비워요 */
@@ -99,6 +103,8 @@ type PlayerContextValue = {
   prev: () => void
   seek: (sec: number) => void
   setVolume: (volume: number) => void
+  /** Mutes, or unmutes to the volume from when mute was pressed (0.8 if the volume reached 0 another way) */
+  toggleMute: () => void
 }
 
 /** MusicKit이 소리를 내는 오디오 요소 (MusicKit 내부 이름) */
@@ -240,6 +246,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   /** Identifies the newest start; a rejection from an older one is not a failure of the current song */
   const startIdRef = useRef(0)
   const recoveryRef = useRef<ReturnType<typeof createPlaybackRecovery> | null>(null)
+  /** True from a playback failure until recovery succeeds, gives up, or is reset */
+  const retryingRef = useRef(false)
   const restartRef = useRef<((from: "current" | "first", rebuild: boolean) => void) | null>(null)
 
   /** Runs a MusicKit call that starts a song and sends its failure to recovery */
@@ -262,6 +270,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const startFresh = useCallback(
     (start: () => Promise<unknown>) => {
       recoveryRef.current?.reset()
+      retryingRef.current = false
       heardRef.current = 0
       healthyFromRef.current = 0
       return attempt(start)
@@ -305,6 +314,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       const state = (event as { state?: number } | undefined)?.state
       if (state === PLAYBACK_PLAYING) {
         wantsPlayingRef.current = true
+        retryingRef.current = false
         stopLoading()
       } else if (state !== undefined && PLAYBACK_LOADING.includes(state)) {
         // 다음 곡으로 넘어가거나 끊겨서 다시 받는 중
@@ -361,8 +371,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     restartRef.current = restart
     const recovery = createPlaybackRecovery({
       restart: (count) => restart("current", count > 1),
-      onRetrying: startLoading,
+      onRetrying: () => {
+        retryingRef.current = true
+        startLoading()
+      },
       onGiveUp: (error) => {
+        retryingRef.current = false
         stopLoading()
         brokenRef.current = true
         const n = noticesRef.current
@@ -455,6 +469,27 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     return null
   }, [music, status])
 
+  /** Replaces the queue with these songs and starts at index, showing track as the current one */
+  const replaceQueue = useCallback(
+    (mk: MusicKitInstance, queue: PlayableTrack[], index: number, track: Track) => {
+      stationRef.current = null
+      setStation(null)
+      const known = new Map<string, Track>()
+      for (const t of queue) rememberTrack(known, t)
+      knownRef.current = known
+      setAutoplayed(new Set())
+      setQueue(queue)
+      setQueueIndex(index)
+      setCurrent(track)
+      setPosition(0)
+      setDuration(track.durationSec)
+      setNotice(null)
+      startLoading()
+      return startFresh(() => startQueue(mk, queue, index))
+    },
+    [startFresh]
+  )
+
   const play = useCallback(
     (track: Track, list: Track[] = [track], position?: number) => {
       const mk = ready()
@@ -491,22 +526,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       // 목록에 없으면 누른 곡만 재생해요
       const queue = index >= 0 ? playable : [track]
       if (index < 0) index = 0
-      stationRef.current = null
-      setStation(null)
-      const known = new Map<string, Track>()
-      for (const t of queue) rememberTrack(known, t)
-      knownRef.current = known
-      setAutoplayed(new Set())
-      setQueue(queue)
-      setQueueIndex(index)
-      setCurrent(track)
-      setPosition(0)
-      setDuration(track.durationSec)
-      setNotice(null)
-      startLoading()
-      void startFresh(() => startQueue(mk, queue, index))
+      void replaceQueue(mk, queue, index, track)
     },
-    [current, ready, resumeOrPause, startFresh]
+    [current, ready, resumeOrPause, replaceQueue]
   )
 
   const prepare = useCallback(
@@ -611,14 +633,37 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     })
   }, [music])
 
-  const setVolume = useCallback(
+  /** Volume when the mute button or M was pressed */
+  const volumeBeforeMute = useRef<number | null>(null)
+  const volumeRef = useRef(DEFAULT_VOLUME)
+  useEffect(() => {
+    volumeRef.current = volume
+  }, [volume])
+
+  const applyVolume = useCallback(
     (v: number) => {
       const clamped = Math.min(Math.max(v, 0), 1)
+      volumeRef.current = clamped
       setVolumeState(clamped)
       if (music) setMusicVolume(music, clamped)
     },
     [music]
   )
+
+  const setVolume = useCallback(
+    (v: number) => {
+      const clamped = Math.min(Math.max(v, 0), 1)
+      volumeBeforeMute.current = rememberedAfterVolumeChange(clamped, volumeBeforeMute.current)
+      applyVolume(clamped)
+    },
+    [applyVolume]
+  )
+
+  const toggleMute = useCallback(() => {
+    const next = toggleMuteVolume(volumeRef.current, volumeBeforeMute.current)
+    volumeBeforeMute.current = next.remembered
+    applyVolume(next.volume)
+  }, [applyVolume])
 
   const dismissNotice = useCallback(() => setNotice(null), [])
 
@@ -643,6 +688,19 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     [modes, updateModes]
   )
 
+  const playOnRepeat = useCallback(
+    (tracks: Track[]) => {
+      const mk = ready()
+      const queue = tracks.filter(isPlayable)
+      if (!mk || queue.length === 0) return false
+      updateModes({ ...modes, repeat: "all" })
+      // While a station plays MusicKit ignores repeatMode, so set it again once the songs have taken over
+      void replaceQueue(mk, queue, 0, queue[0]).then(() => setMusicRepeat(mk, repeatToMusicKit(loadPlayModes().repeat)))
+      return true
+    },
+    [modes, ready, replaceQueue, updateModes]
+  )
+
   const jumpTo = useCallback(
     (index: number) => {
       if (music) void startFresh(() => music.changeToMediaAtIndex(index))
@@ -662,15 +720,36 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         setNotice(noticesRef.current.radioQueue)
         return
       }
-      if (!mk.nowPlayingItem) {
+      if (
+        shouldStartNewQueueOnAdd({
+          hasNowPlayingItem: Boolean(mk.nowPlayingItem),
+          queueLength: mk.queue.length,
+          broken: brokenRef.current,
+          retrying: retryingRef.current,
+        })
+      ) {
         play(track)
         return
       }
       rememberTrack(knownRef.current, track)
       const options = { items: [toQueueItem(track)] }
       const added = where === "next" ? mk.playNext(options) : mk.playLater(options)
+      const known = knownRef.current
       added.then(
-        () => setNotice(where === "next" ? noticesRef.current.playNext : noticesRef.current.playLater),
+        () => {
+          setNotice(where === "next" ? noticesRef.current.playNext : noticesRef.current.playLater)
+          // Keep the list used to rebuild the queue after recovery gave up in step with MusicKit
+          const list = mk.queue.items.flatMap((item) => {
+            if (item.type === "radioStation") return []
+            const track = knownRef.current.get(item.id) ?? songToTrack(item)
+            return track ? [track] : []
+          })
+          if (knownRef.current === known && list.length > 0) {
+            queueRef.current = { queue: list, index: mk.queue.position }
+            setQueue(list)
+            setQueueIndex(mk.queue.position)
+          }
+        },
         (error: unknown) => {
           console.error(error)
           setNotice(noticesRef.current.failed)
@@ -718,6 +797,12 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       .then(async (tracks) => {
         // 찾는 동안 다른 목록을 틀었거나 직접 곡을 넣었으면 붙이지 않아요
         if (tracks.length === 0 || knownRef.current !== known || music.queue.length !== length) return
+        // Autoplay may have been turned off, or repeat turned on, while the search was running
+        if (!autoplaySetting.read() || music.repeatMode !== 0 || stationRef.current) {
+          // Let autoplay search again later, for example once repeat is turned off
+          if (autoplayKeyRef.current === key) autoplayKeyRef.current = null
+          return
+        }
         for (const t of tracks) rememberTrack(known, t)
         setAutoplayed((prev) => new Set([...prev, ...tracks.map((t) => t.id)]))
         await music.playLater({ items: tracks.map(toQueueItem) })
@@ -775,6 +860,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       notify: setNotice,
       dismissNotice,
       play,
+      playOnRepeat,
       prepare,
       station,
       playStation,
@@ -783,6 +869,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       prev,
       seek,
       setVolume,
+      toggleMute,
     }),
     [
       current,
@@ -806,6 +893,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       notice,
       dismissNotice,
       play,
+      playOnRepeat,
       prepare,
       station,
       playStation,
@@ -814,6 +902,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       prev,
       seek,
       setVolume,
+      toggleMute,
     ]
   )
 

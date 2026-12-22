@@ -8,6 +8,7 @@ import type { AmList, AmSong } from "@/lib/apple/types"
 import { storedSetting } from "@/lib/stored-setting"
 import type { Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { useReducedMotion } from "./use-reduced-motion"
 
 /** 움직이는 앨범 커버 켜기/끄기 (기기에 저장, 기본은 꺼짐) */
 const setting = storedSetting<boolean>("sonnely:motion-artwork", false, (raw) =>
@@ -65,6 +66,7 @@ const isCatalogId = (id: string | undefined): id is string => !!id && /^\d+$/.te
  */
 export function MotionArtwork({ track, className }: { track: Track; className?: string }) {
   const enabled = useMotionArtworkEnabled()
+  const reduce = useReducedMotion()
   const [video, setVideo] = useState<{ owner: string; url: string } | null>(null)
   const albumId = isCatalogId(track.albumId) ? track.albumId : undefined
   const songId = isCatalogId(track.id) ? track.id : undefined
@@ -72,8 +74,7 @@ export function MotionArtwork({ track, className }: { track: Track; className?: 
   const owner = albumId ?? (songId && `song:${songId}`)
 
   useEffect(() => {
-    if (!enabled || !owner) return
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    if (!enabled || !owner || reduce) return
     let alive = true
     void (albumId ? Promise.resolve(albumId) : findAlbumId(songId!))
       .then((id) => (id ? loadVideoUrl(id) : null))
@@ -83,10 +84,10 @@ export function MotionArtwork({ track, className }: { track: Track; className?: 
     return () => {
       alive = false
     }
-  }, [enabled, owner, albumId, songId])
+  }, [enabled, owner, albumId, songId, reduce])
 
   // 곡이 바뀌면 앞 곡 영상은 바로 내려요
-  if (!enabled || !video || video.owner !== owner) return null
+  if (!enabled || reduce || !video || video.owner !== owner) return null
   return <HlsVideo key={video.url} src={video.url} className={className} />
 }
 
@@ -118,9 +119,20 @@ function HlsVideo({ src, className }: { src: string; className?: string }) {
       }
     })
 
+    // Pause decoding and downloads while the window is hidden
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") el.pause()
+      else void el.play().catch(() => undefined)
+    }
+    document.addEventListener("visibilitychange", onVisibility)
+    el.addEventListener("playing", onVisibility)
+
     return () => {
       alive = false
+      document.removeEventListener("visibilitychange", onVisibility)
+      el.removeEventListener("playing", onVisibility)
       destroy?.()
+      el.pause()
       el.removeAttribute("src")
       el.load()
     }

@@ -1,6 +1,6 @@
 "use client"
 
-import { Fragment, useState } from "react"
+import { Fragment, useRef, useState } from "react"
 import Link from "next/link"
 import { LoaderCircle, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react"
 
@@ -69,7 +69,7 @@ export function Controls({ compact = false }: { compact?: boolean }) {
     toggle,
     next,
     prev,
-    setVolume,
+    toggleMute,
   } = usePlayer()
   const t = useT()
   if (!current) return null
@@ -135,7 +135,7 @@ export function Controls({ compact = false }: { compact?: boolean }) {
         <div className="hidden items-center gap-3 text-muted-foreground md:flex">
           <button
             type="button"
-            onClick={() => setVolume(volume > 0 ? 0 : 0.8)}
+            onClick={toggleMute}
             aria-label={volume > 0 ? t.player.mute : t.player.unmute}
             className="hover:text-foreground"
           >
@@ -209,6 +209,8 @@ export function QueueList({ limit }: { limit?: number }) {
   const t = useT().nowPlaying
   const [dragFrom, setDragFrom] = useState<number | null>(null)
   const [dropAt, setDropAt] = useState<number | null>(null)
+  // Queue as it was when the drag started; indices mean something else after the queue changes
+  const dragQueue = useRef<Track[] | null>(null)
   // 재생 목록에서 몇 번째 자리인지도 같이 들고 다녀요 (같은 곡이 두 번 있을 수 있어요)
   const withIndex = queue.map((track, at) => ({ track, at }))
   // 전체 반복이면 마지막 곡 다음에 처음 곡들이 이어져요
@@ -270,6 +272,7 @@ export function QueueList({ limit }: { limit?: number }) {
               draggable={editable}
               onDragStart={(e) => {
                 e.dataTransfer.effectAllowed = "move"
+                dragQueue.current = queue
                 setDragFrom(at)
               }}
               onDragOver={(e) => {
@@ -279,7 +282,10 @@ export function QueueList({ limit }: { limit?: number }) {
               }}
               onDrop={(e) => {
                 e.preventDefault()
-                if (dragFrom !== null) moveInQueue(dragFrom, at)
+                const before = dragQueue.current
+                const unchanged =
+                  before !== null && before.length === queue.length && before.every((item, i) => item.id === queue[i]?.id)
+                if (dragFrom !== null && unchanged) moveInQueue(dragFrom, at)
                 endDrag()
               }}
               onDragEnd={endDrag}

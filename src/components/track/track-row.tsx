@@ -46,6 +46,7 @@ export function TrackRow({
   handle,
   dragging = false,
   onRemoveFromPlaylist,
+  selection,
 }: {
   track: Track
   queue: Track[]
@@ -64,6 +65,8 @@ export function TrackRow({
   dragging?: boolean
   /** 내 플레이리스트에서만: ⋯ 메뉴의 "이 플레이리스트에서 빼기" */
   onRemoveFromPlaylist?: () => void
+  /** 곡 고르기 모드: 줄 전체가 체크박스가 되고, 재생·링크·⋯ 메뉴는 없어요 */
+  selection?: { checked: boolean; onToggle: () => void }
 }) {
   const { current, isPlaying, loading, play, prepare, queue: playing, queueIndex, shuffle } = usePlayer()
   const t = useT()
@@ -93,6 +96,52 @@ export function TrackRow({
     track.title,
     active && loading ? t.player.loading : active && isPlaying ? t.player.pause : t.player.play
   )
+
+  if (selection) {
+    const playable = isPlayable(track)
+    return (
+      <li
+        className={cn(
+          "w-full select-none rounded-lg transition-colors",
+          selection.checked && "bg-muted/60",
+          playable ? "hover:bg-muted/60" : "opacity-50"
+        )}
+      >
+        <label className={cn("flex items-center gap-3 px-2 py-2", playable && "cursor-pointer")}>
+          <input
+            type="checkbox"
+            checked={selection.checked}
+            disabled={!playable}
+            onChange={selection.onToggle}
+            // Keyboard focus must not end up behind the bottom bars
+            onFocus={(e) => {
+              if (e.target.matches(":focus-visible")) e.target.scrollIntoView({ block: "nearest" })
+            }}
+            aria-label={track.title}
+            className="size-[1.125rem] shrink-0 scroll-mb-[calc(var(--tabbar-h)+var(--player-h)+5rem)] accent-primary"
+          />
+          <CoverArt hue={track.coverHue} src={track.coverUrl} className="size-11" />
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-1.5">
+              <span className="truncate text-sm font-semibold">{track.title}</span>
+              {track.explicit && <ExplicitBadge />}
+            </span>
+            <span className="block truncate text-xs text-muted-foreground">{track.artistName}</span>
+          </span>
+          {showAlbum && track.albumName && (
+            <span className="hidden w-[30%] shrink-0 truncate text-xs text-muted-foreground lg:block">
+              {track.albumName}
+            </span>
+          )}
+          <span className="w-12 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+            {formatDuration(track.durationSec)}
+          </span>
+          {/* Holds the place of the ⋯ button so the columns don't move */}
+          <span className="-ml-1 size-8 shrink-0" aria-hidden />
+        </label>
+      </li>
+    )
+  }
 
   return (
     <li

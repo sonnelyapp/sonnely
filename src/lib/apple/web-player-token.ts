@@ -4,6 +4,8 @@ import {
   isWithinCooldown,
   WEB_PLAYER_REFRESH_COOLDOWN_MS,
   WEB_PLAYER_SCRAPE_FAILURE_BACKOFF_MS,
+  usableCachedWebPlayerToken,
+  createSharedRefresh,
 } from "./amp-retry-policy"
 
 /**
@@ -23,7 +25,7 @@ const USER_AGENT =
 type Cached = { token: string; expiresAt: number }
 
 let memory: Cached | null = null
-let pending: Promise<string> | null = null
+const sharedRefresh = createSharedRefresh()
 let lastForcedRefreshAt: number | null = null
 let lastScrapeFailureAt: number | null = null
 
@@ -74,11 +76,13 @@ async function scrapeWebPlayerToken(): Promise<Cached> {
 export async function getWebPlayerDeveloperToken(forceRefresh = false): Promise<string> {
   if (!forceRefresh && isFresh(memory)) return memory.token
   const now = Date.now()
-  if (pending) {
+  if (sharedRefresh.active) {
     if (forceRefresh) lastForcedRefreshAt = now
-    return pending
+    return sharedRefresh.run(scrapeAndStore, cachedTokenIfUsable)
   }
   if (isWithinCooldown(now, lastScrapeFailureAt, WEB_PLAYER_SCRAPE_FAILURE_BACKOFF_MS)) {
+    const fallback = usableCachedWebPlayerToken(memory, now)
+    if (fallback) return fallback
     throw new Error("웹 플레이어 토큰 스크랩이 잠시 제한돼요")
   }
   if (forceRefresh && isWithinCooldown(now, lastForcedRefreshAt, WEB_PLAYER_REFRESH_COOLDOWN_MS) && memory) {
@@ -86,21 +90,22 @@ export async function getWebPlayerDeveloperToken(forceRefresh = false): Promise<
   }
   if (forceRefresh) lastForcedRefreshAt = now
 
-  pending = (async () => {
-    try {
-      const fresh = await scrapeWebPlayerToken()
-      memory = fresh
-      lastScrapeFailureAt = null
-      return fresh.token
-    } catch (error) {
-      lastScrapeFailureAt = Date.now()
-      throw error
-    }
-  })()
+  // The fallback is applied inside the shared request so callers waiting on it get the same token.
+  return sharedRefresh.run(scrapeAndStore, cachedTokenIfUsable)
+}
 
+async function scrapeAndStore(): Promise<string> {
   try {
-    return await pending
-  } finally {
-    pending = null
+    const fresh = await scrapeWebPlayerToken()
+    memory = fresh
+    lastScrapeFailureAt = null
+    return fresh.token
+  } catch (error) {
+    lastScrapeFailureAt = Date.now()
+    throw error
   }
+}
+
+function cachedTokenIfUsable(): string | null {
+  return usableCachedWebPlayerToken(memory, Date.now())
 }

@@ -70,7 +70,8 @@ export function SearchBox({
           if (alive) setResult({ term: typed, data })
         },
         () => {
-          // 추천은 없어도 검색은 돼요
+          // 추천은 없어도 검색은 돼요. 실패한 검색어에 앞 검색어의 추천을 남기지 않아요
+          if (alive) setResult(null)
         }
       )
     }, SUGGEST_DELAY_MS)
@@ -112,7 +113,8 @@ export function SearchBox({
   }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.nativeEvent.isComposing) return
+    // WebKit reports the Enter that ends IME composition with isComposing false and keyCode 229.
+    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       if (!open) {
         setOpen(true)

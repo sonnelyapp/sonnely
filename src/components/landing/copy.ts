@@ -86,7 +86,7 @@ const en = {
     },
     {
       q: "How do I update Sonnely?",
-      a: "The Windows and Mac apps download new versions on their own. Quit Sonnely completely and open it again to finish. To update right away, use \"Check for Updates\" at the bottom of Settings. If it doesn't work, download the app here and install it again. On Mac, Sonnely has to be in the Applications folder to update.",
+      a: "The Windows and Mac apps download new versions on their own. When one is ready, a bubble appears at the bottom left of the app. Click \"Update Now\" and Sonnely reopens on the new version. If it doesn't work, download the app here and install it again. On Mac, Sonnely has to be in the Applications folder to update.",
     },
     {
       q: "Can I show what I'm listening to on Discord?",
@@ -176,7 +176,7 @@ const ko: LandingCopy = {
     },
     {
       q: "업데이트는 어떻게 하나요?",
-      a: "Windows와 Mac 앱은 새 버전을 알아서 받아요. 완전히 껐다가 다시 켜면 새 버전이 돼요. 바로 하려면 설정 맨 아래에서 \"업데이트 확인\"을 눌러 주세요. 잘 안 되면 여기서 새로 받아 설치하면 돼요. Mac은 앱이 응용 프로그램 폴더에 있어야 업데이트돼요.",
+      a: "Windows와 Mac 앱은 새 버전을 알아서 받아요. 새 버전이 나오면 앱 왼쪽 아래에 말풍선이 떠요. \"지금 업데이트\"를 누르면 새 버전으로 다시 켜져요. 잘 안 되면 여기서 새로 받아 설치하면 돼요. Mac은 앱이 응용 프로그램 폴더에 있어야 업데이트돼요.",
     },
     {
       q: "듣는 곡을 디스코드에 보여 줄 수 있나요?",

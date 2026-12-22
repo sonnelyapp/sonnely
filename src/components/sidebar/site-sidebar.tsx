@@ -5,6 +5,7 @@ import { SidebarAccount } from "@/components/user-menu"
 import { MyPlaylists } from "./my-playlists"
 import { SideNav, SideNavView } from "./side-nav"
 import { SidebarTop } from "./sidebar-top"
+import { UpdateBubble } from "./update-bubble"
 
 /**
  * 컴퓨터 화면 왼쪽 메뉴: 로고 · 검색 · 홈/신곡/라디오/차트 · 라이브러리 · 내 플레이리스트 · 맨 아래 Apple Music 연결.
@@ -23,7 +24,8 @@ export function SiteSidebar() {
           <MyPlaylists />
         </Suspense>
       </div>
-      <div className="border-t p-3">
+      <div className="relative border-t p-3">
+        <UpdateBubble />
         <SidebarAccount />
       </div>
     </aside>

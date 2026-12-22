@@ -1,26 +1,12 @@
 import type { IpadicFeatures } from "@patdx/kuromoji"
 import { englishReading, type PronouncingDictionary } from "./english"
-import { kanaReading } from "./kana"
+import { japaneseReading } from "./japanese"
 import { detectReadingLang, japanese, type ReadingScript } from "./language"
 
 export type Tokenizer = { tokenize(text: string): IpadicFeatures[] }
 export type ReadingResources = {
   japanese(): Promise<Tokenizer>
   english(): Promise<PronouncingDictionary>
-}
-
-function japaneseReading(text: string, tokenizer: Tokenizer, script: ReadingScript): string {
-  const groups: string[] = []
-  let prefix = false
-  for (const token of tokenizer.tokenize(text)) {
-    const sound = token.pronunciation && token.pronunciation !== "*" ? token.pronunciation : token.surface_form
-    const attach = token.pos === "助詞" || token.pos === "助動詞"
-      || token.pos_detail_1 === "接尾" || token.pos_detail_1 === "非自立"
-    if (groups.length && (attach || prefix)) groups[groups.length - 1] += sound
-    else groups.push(sound)
-    prefix = token.pos === "接頭詞"
-  }
-  return groups.map((sound, i) => kanaReading(sound, script, groups[i + 1])).join(" ")
 }
 
 export async function readLines(

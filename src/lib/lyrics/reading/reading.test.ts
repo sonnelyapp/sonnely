@@ -56,7 +56,7 @@ test("real IPADIC pronunciation handles particles, auxiliaries and spacing", asy
   assert.equal(actual[1], "와타시와 에키에 혼오 하코비마스。")
   assert.equal(actual[2], "아리가토오")
   assert.equal(actual[3], "네코가 하싯테이마스。")
-  assert.equal((await readLines(lines, "latin", resources))[0], "kimino nawa")
+  assert.equal((await readLines(lines, "latin", resources))[0], "kimi no na wa")
 })
 
 const requiredEnglish: Record<string, string> = {
@@ -97,14 +97,14 @@ test("mixed scripts preserve punctuation, numbers, emoji and paired brackets", a
   const line = "私は (love [you]) １２３ 42 🎵"
   const hangul = (await readLines([line], "hangul", resources))[0]
   assert.equal(hangul, "와타시와 (러브 [유]) １２３ 42 🎵")
-  assert.equal((await readLines([line], "latin", resources))[0], "watashiwa (love [you]) １２３ 42 🎵")
-  assert.deepEqual(await readLines(["hello", "", "123 🎵", "Zzyqxblorp"], "hangul", resources), ["헐로", null, null, null])
+  assert.equal((await readLines([line], "latin", resources))[0], "watashi wa (love [you]) １２３ 42 🎵")
+  assert.deepEqual(await readLines(["hello", "", "123 🎵", "Zzyqxblorp"], "hangul", resources), ["헬로", null, null, null])
 })
 
 test("resources are lazy, one output per line, and failures reject without a partial result", async () => {
   const never = () => { throw new Error("Unexpected dictionary load") }
   assert.deepEqual(await readLines(["hello"], "latin", { japanese: never, english: never }), [null])
   assert.deepEqual(await readLines(["안녕"], "hangul", { japanese: never, english: never }), [null])
-  assert.deepEqual(await readLines(["かな love"], "latin", { japanese: resources.japanese, english: never }), ["kana love"])
+  assert.deepEqual(await readLines(["かな love"], "latin", { japanese: resources.japanese, english: never }), ["ka na love"])
   await assert.rejects(readLines(["かな"], "hangul", { japanese: async () => { throw new Error("Offline") }, english: never }), /Offline/)
 })

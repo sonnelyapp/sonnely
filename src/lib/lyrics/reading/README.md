@@ -16,8 +16,11 @@ Kanji-only material is read only within a song containing kana.
 The worker starts on the first applicable call. Japanese and CMU dictionaries load
 independently, only when needed. English in `latin` mode yields `null`; English in
 Japanese lines stays unchanged in that mode. Japanese uses IPADIC `pronunciation`
-and Hepburn romanization with macrons for `ー`. Particles, auxiliaries, dependent
-verbs and suffixes attach to the preceding token. Digits, punctuation, brackets,
+and Hepburn romanization with macrons for `ー` and volitional auxiliaries `う` / `よう`.
+A small table handles common kanji-number/counter sound changes, including `一人`
+and `二人`. Hangul particles attach to the preceding token; Latin case particles
+are separated. Conjunctive particles, auxiliaries, dependent verbs and suffixes
+stay attached in both scripts. Digits, punctuation, brackets,
 emoji and existing whitespace are preserved.
 
 No lyric text leaves the browser. Requests fetch versioned same-origin dictionary
@@ -28,10 +31,14 @@ worker terminates 60 seconds after its last completed request. All worker-reside
 dictionary objects and module caches are then released.
 
 Pronunciations are approximate: IPADIC can misread names, ambiguous kanji and
-compound counters. CMU uses American English and cannot resolve heteronyms from
-context. Korean cluster, vowel and rhotic spellings are approximate, with a small
-table for common contractions and the established spellings of `beautiful` and
-`forever`. Unknown English words retain their original spelling.
+counters outside the small table. `十分` is left to IPADIC because it is ambiguous.
+CMU uses American English and cannot resolve heteronyms from context. The fixed
+defaults are `live` → 리브, `wind` → 윈드, and `tears` → 티어즈. Korean cluster,
+vowel and rhotic spellings use general rules plus a compact table of conventional
+spellings. A manually reviewed 308-word corpus covers pronouns, auxiliaries,
+contractions, love, time, body and movement vocabulary. Unknown English words
+retain their original spelling. The loader checks gzip magic bytes and accepts
+both compressed and already decompressed dictionary responses.
 
 Run `pnpm dev` or `pnpm build` to copy the installed kuromoji gzip files to
 `public/reading-dictionaries/kuromoji-1.0.4/`. Generated dictionaries are ignored by

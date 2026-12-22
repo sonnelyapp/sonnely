@@ -18,7 +18,10 @@ export function createResources(): ReadingResources {
                 async loadArrayBuffer(file) {
                   const response = await fetch(dictionaryPath + file, { signal: controller.signal })
                   if (!response.ok || !response.body) throw new Error(`Japanese dictionary unavailable (${response.status})`)
-                  const stream = response.body.pipeThrough(new DecompressionStream("gzip"))
+                  const buffer = await response.arrayBuffer()
+                  const bytes = new Uint8Array(buffer)
+                  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return buffer
+                  const stream = new Blob([buffer]).stream().pipeThrough(new DecompressionStream("gzip"))
                   return new Response(stream).arrayBuffer()
                 },
               },

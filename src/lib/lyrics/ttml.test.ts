@@ -119,6 +119,13 @@ test("a realistic Apple file: translations in head, agents, song parts, leading 
   )
 })
 
+test("invalid numeric character references stay as text instead of throwing", () => {
+  const lyrics = parseTtml(
+    wrap("Line", `<div><p begin="1" end="2">&#9999999999; &#x110000; &#xD800; &#65;</p></div>`)
+  )
+  assert.deepEqual(lyrics?.lines, [{ time: 1, text: "&#9999999999; &#x110000; &#xD800; A" }])
+})
+
 test("single-quoted attributes are read too", () => {
   const lyrics = parseTtml(wrap("Line", `<div><p begin='2.5' end='4'>Hi</p></div>`))
   assert.deepEqual(lyrics?.lines, [{ time: 2.5, text: "Hi" }])

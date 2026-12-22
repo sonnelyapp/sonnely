@@ -33,7 +33,9 @@ function decode(text: string): string {
   return text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (whole, code: string) => {
     if (code[0] === "#") {
       const n = code[1]?.toLowerCase() === "x" ? parseInt(code.slice(2), 16) : Number(code.slice(1))
-      return Number.isFinite(n) ? String.fromCodePoint(n) : whole
+      // fromCodePoint throws on values outside Unicode, which would drop the whole lyrics
+      const valid = Number.isInteger(n) && n >= 0 && n <= 0x10ffff && !(n >= 0xd800 && n <= 0xdfff)
+      return valid ? String.fromCodePoint(n) : whole
     }
     return ENTITIES[code.toLowerCase()] ?? whole
   })

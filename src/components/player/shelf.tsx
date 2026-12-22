@@ -22,7 +22,25 @@ const WHEEL_COOLDOWN_MS = 320
 const PENDING_TIMEOUT_MS = 5000
 const REFLECTION = "below 3px linear-gradient(transparent 62%, rgb(0 0 0 / 0.32))"
 
-type Pending = { index: number; from: number }
+type Pending = { index: number; from: number; id: string; occurrence: number }
+
+/** Which copy of a song this index is, so duplicates stay distinct when the queue changes */
+function occurrenceOf(items: Track[], index: number): number {
+  const id = items[index]?.id
+  let count = 0
+  for (let i = 0; i < index; i++) if (items[i]?.id === id) count++
+  return count
+}
+
+function indexOfOccurrence(items: Track[], id: string, occurrence: number): number {
+  let count = 0
+  for (let i = 0; i < items.length; i++) {
+    if (items[i]?.id !== id) continue
+    if (count === occurrence) return i
+    count++
+  }
+  return -1
+}
 
 /**
  * 진열대: 재생 목록 커버가 줄지어 서 있고, 가운데가 지금 곡이에요.
@@ -38,7 +56,10 @@ export function Shelf({ track, renderInfo }: { track: Track; renderInfo: (focuse
 
   // 넘겼지만 MusicKit이 아직 곡을 안 바꾼 자리. 곡이 바뀌면(queueIndex가 달라지면) 저절로 무시돼요
   const [pending, setPending] = useState<Pending | null>(null)
-  const settled = pending && pending.from === queueIndex && !locked ? pending.index : base
+  // Follow the chosen song if the queue changes before playback reaches it
+  const pendingIndex =
+    pending && pending.from === queueIndex && !locked ? indexOfOccurrence(items, pending.id, pending.occurrence) : -1
+  const settled = pendingIndex >= 0 ? pendingIndex : base
   // 끄는 동안 가운데에 온 커버. 아래 제목을 그 곡으로 바꿔 보여 줘요
   const [browsing, setBrowsing] = useState<number | null>(null)
 
@@ -46,7 +67,7 @@ export function Shelf({ track, renderInfo }: { track: Track; renderInfo: (focuse
     (index: number) => {
       const to = clamp(index, 0, items.length - 1)
       if (locked || to === settled) return
-      setPending({ index: to, from: queueIndex })
+      setPending({ index: to, from: queueIndex, id: items[to]?.id ?? "", occurrence: occurrenceOf(items, to) })
       jumpTo(to)
       window.setTimeout(() => setPending((p) => (p?.index === to ? null : p)), PENDING_TIMEOUT_MS)
     },
@@ -122,7 +143,9 @@ const ShelfStage = memo(function ShelfStage({
 
   // 곡이 바뀌거나 그릴 커버가 바뀌면 제자리로 (끄는 중이 아니면 CSS 전환으로 부드럽게 움직여요)
   useLayoutEffect(() => {
-    if (!gesture.current?.dragging) layout(settled)
+    const g = gesture.current
+    // Covers mounted while dragging have no position yet, so place them at the dragged position
+    layout(g?.dragging ? settled - g.offset : settled)
   }, [layout, settled, items])
 
   const setCover = useCallback((at: number, el: HTMLButtonElement | null) => {

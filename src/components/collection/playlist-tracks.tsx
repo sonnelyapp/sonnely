@@ -122,12 +122,17 @@ export function PlaylistTracks({
   const onPointerDown = (event: PointerEvent<HTMLButtonElement>, index: number) => {
     if (saving || event.button !== 0) return
     event.preventDefault()
+    // A pending keyboard save must not run while dragging; releasing the handle saves the latest order
+    if (keyTimer.current) {
+      clearTimeout(keyTimer.current)
+      keyTimer.current = null
+    }
     event.currentTarget.setPointerCapture(event.pointerId)
     setDragIndex(index)
   }
 
   const onPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
-    if (dragIndex === null) return
+    if (dragIndex === null || saving) return
     const rows = listRef.current?.children
     if (!rows) return
     let index = dragIndex
@@ -142,6 +147,7 @@ export function PlaylistTracks({
   const onPointerUp = () => {
     if (dragIndex === null) return
     setDragIndex(null)
+    if (saving) return
     void save(itemsRef.current, false)
   }
 

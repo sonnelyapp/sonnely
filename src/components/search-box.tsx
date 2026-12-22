@@ -112,7 +112,8 @@ export function SearchBox({
   }
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.nativeEvent.isComposing) return
+    // WebKit reports the Enter that ends IME composition with isComposing false and keyCode 229.
+    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       if (!open) {
         setOpen(true)

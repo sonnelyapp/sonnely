@@ -45,6 +45,9 @@ const DISK_MAX_CHARS = 1_500_000
 /** 지금 연결된 Apple 계정의 디스크 구역. 비어 있으면 디스크에 안 읽어요 */
 let diskScope = ""
 
+/** Bumped whenever the cache is cleared or the account changes, so older loads cannot write back */
+let cacheGeneration = 0
+
 /** Music User Token → localStorage 키용 짧은 지문 (토큰 원문은 안 남겨요) */
 export function meCacheUserFingerprint(token: string): string {
   let hash = 0x811c9dc5
@@ -76,6 +79,7 @@ function purgeLegacyUnscopedDisk() {
 export function setMeCacheUser(token: string | null | undefined) {
   const next = token?.trim() ? meCacheUserFingerprint(token.trim()) : ""
   if (next === diskScope) return
+  cacheGeneration++
   store.clear()
   inflight.clear()
   diskScope = next
@@ -156,6 +160,7 @@ export function writeMeCache(key: string, version: number, data: unknown, comple
  * 연결 해제·토큰 만료처럼 다른 사람 보관함일 수 있을 때는 forgetDevice로 기기 것까지 지워요.
  */
 export function clearMeCache({ forgetDevice = false }: { forgetDevice?: boolean } = {}) {
+  cacheGeneration++
   store.clear()
   inflight.clear()
   if (forgetDevice) {
@@ -178,6 +183,7 @@ export function shareMeProgressiveLoad<T>(
 ): Promise<void> {
   const id = inflightId(key, version)
   const completeOnFinish = options?.completeOnFinish !== false
+  const generation = cacheGeneration
   const existing = inflight.get(id)
   if (existing) {
     if (existing.latest !== undefined) onPush(existing.latest as T)
@@ -189,7 +195,10 @@ export function shareMeProgressiveLoad<T>(
     if (existing.partial && completeOnFinish) {
       return joined
         .catch(() => undefined)
-        .then(() => shareMeProgressiveLoad(key, version, run, onPush, options))
+        .then(() => {
+          if (generation !== cacheGeneration) return
+          return shareMeProgressiveLoad(key, version, run, onPush, options)
+        })
     }
     return joined
   }
@@ -199,18 +208,27 @@ export function shareMeProgressiveLoad<T>(
   inflight.set(id, entry)
 
   entry.promise = run((data) => {
+    // A load started before a library change or account switch must not restore old data
+    if (generation !== cacheGeneration) return
     entry.latest = data
     // 다 받아 둔 목록이 있으면 받는 도중의 짧은 목록으로 덮지 않아요 (다 받으면 한 번에 바꿔요)
     if (!store.get(key)?.complete) writeMeCache(key, version, data, false)
     for (const listener of listeners) listener(data)
   })
-    .then(() => {
-      if (completeOnFinish && entry.latest !== undefined) {
-        writeMeCache(key, version, entry.latest, true)
+    .then(
+      () => {
+        if (generation !== cacheGeneration) return
+        if (completeOnFinish && entry.latest !== undefined) {
+          writeMeCache(key, version, entry.latest, true)
+        }
+      },
+      (error: unknown) => {
+        if (generation !== cacheGeneration) return
+        throw error
       }
-    })
+    )
     .finally(() => {
-      inflight.delete(id)
+      if (inflight.get(id) === entry) inflight.delete(id)
     })
 
   return entry.promise

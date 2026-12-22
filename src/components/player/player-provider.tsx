@@ -718,6 +718,8 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       .then(async (tracks) => {
         // 찾는 동안 다른 목록을 틀었거나 직접 곡을 넣었으면 붙이지 않아요
         if (tracks.length === 0 || knownRef.current !== known || music.queue.length !== length) return
+        // Autoplay may have been turned off, or repeat turned on, while the search was running
+        if (!autoplaySetting.read() || music.repeatMode !== 0 || stationRef.current) return
         for (const t of tracks) rememberTrack(known, t)
         setAutoplayed((prev) => new Set([...prev, ...tracks.map((t) => t.id)]))
         await music.playLater({ items: tracks.map(toQueueItem) })

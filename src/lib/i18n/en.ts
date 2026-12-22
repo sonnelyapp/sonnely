@@ -282,6 +282,13 @@ export const en = {
     single: "Single",
     songs: (n: number) => (n === 1 ? "1 Song" : `${n} Songs`),
     emptyPlaylist: "No songs yet.",
+    pickSongs: "Select Songs",
+    selectedCount: (n: number) => `${n} Selected`,
+    selectAll: "Select All",
+    deselectAll: "Deselect All",
+    cancel: "Cancel",
+    repeatSelected: (n: number) => (n === 1 ? "Repeat 1 Song" : `Repeat ${n} Songs`),
+    repeatStarted: (n: number) => (n === 1 ? "Repeating the selected song." : `Repeating the ${n} selected songs.`),
     disc: (n: number) => `Disc ${n}`,
   },
   track: {

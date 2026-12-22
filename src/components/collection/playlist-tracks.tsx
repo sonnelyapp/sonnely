@@ -4,9 +4,11 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { GripVertical } from "lucide-react"
 
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
+import { SelectBar } from "@/components/collection/select-bar"
 import { usePlayer } from "@/components/player/player-provider"
 import { TrackRow } from "@/components/track/track-row"
 import { editPlaylistTracks, PlaylistChangedError } from "@/lib/apple/library"
+import { allRowsSelected, selectAllRows, selectedTracks, toggleRow } from "@/lib/apple/track-selection"
 import { useT } from "@/lib/i18n/locale"
 import type { Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -27,19 +29,24 @@ const KEY_SAVE_DELAY_MS = 700
  * 플레이리스트 곡 목록. 내 플레이리스트(editable)면
  * - 줄 앞 손잡이를 끌거나(위·아래 방향키도 돼요) 순서를 바꾸고
  * - ⋯ 메뉴 "이 플레이리스트에서 빼기"로 곡을 뺄 수 있어요.
+ * 곡 고르기 모드(selecting)에서는 줄을 골라 그 곡만 반복 재생해요.
  * 바꾸면 바로 화면에 보이고, Apple 쪽 저장이 실패하면 원래대로 돌아가요.
  */
 export function PlaylistTracks({
   tracks,
   playlistId,
   editable,
+  selecting,
+  onSelectingEnd,
 }: {
   tracks: Track[]
   playlistId: string
   editable: boolean
+  selecting: boolean
+  onSelectingEnd: (restoreFocus: boolean) => void
 }) {
   const { music, libraryChanged } = useAppleMusic()
-  const { notify } = usePlayer()
+  const { notify, playOnRepeat } = usePlayer()
   const t = useT()
   /** Apple 쪽에 저장돼 있는 목록 (마지막으로 받거나 저장한 것) */
   const [saved, setSaved] = useState(tracks)
@@ -71,6 +78,24 @@ export function PlaylistTracks({
   // 보관함 곡(i.xxx)이 아닌 줄이 있으면 Apple 쪽 목록과 맞춰 볼 수 없어서 고치지 않아요
   const canEdit = editable && music !== null && saved.every((t) => t.libraryId)
   const queue = items.map((it) => it.track)
+
+  // Picked rows (not song ids: a song can be in the list twice). Cleared when the list changes or the mode ends
+  const rowsSignature = items.map((it) => `${it.key}:${it.track.libraryId ?? it.track.id}`).join("|")
+  const [picked, setPicked] = useState<ReadonlySet<number>>(() => new Set())
+  const [pickedFrom, setPickedFrom] = useState(rowsSignature)
+  if (pickedFrom !== rowsSignature || (!selecting && picked.size > 0)) {
+    setPickedFrom(rowsSignature)
+    setPicked(new Set())
+  }
+  const allPicked = allRowsSelected(items, picked)
+
+  const playPicked = () => {
+    const songs = selectedTracks(items, picked)
+    // When playback can't start the player shows why, and the picks stay
+    if (songs.length === 0 || !playOnRepeat(songs)) return
+    notify(t.collection.repeatStarted(songs.length))
+    onSelectingEnd(false)
+  }
 
   const save = async (next: Item[], removed: boolean) => {
     if (!music) return
@@ -168,41 +193,57 @@ export function PlaylistTracks({
   }
 
   return (
-    <ol ref={listRef} className={cn("flex flex-col", saving && "cursor-progress")}>
-      {items.map((it, i) => (
-        <TrackRow
-          key={it.key}
-          track={it.track}
-          queue={queue}
-          position={i}
-          dragging={dragIndex === i}
-          onRemoveFromPlaylist={canEdit ? () => remove(i) : undefined}
-          handle={
-            canEdit ? (
-              <button
-                type="button"
-                data-handle
-                aria-label={t.library.reorder(it.track.title)}
-                // disabled 로 막으면 저장하는 동안 초점이 풀려요. 저장 중에는 손잡이가 입력을 무시해요
-                aria-disabled={saving || undefined}
-                onPointerDown={(e) => onPointerDown(e, i)}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
-                onPointerCancel={onPointerUp}
-                onKeyDown={(e) => onKeyDown(e, i)}
-                className={cn(
-                  "-mr-2 -ml-1 grid h-8 w-5 shrink-0 cursor-grab touch-none place-items-center rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-disabled:cursor-progress [&_svg]:size-4",
-                  "md:opacity-0 md:group-hover/track:opacity-100 md:focus-visible:opacity-100",
-                  dragIndex === i && "cursor-grabbing opacity-100!"
-                )}
-              >
-                <GripVertical />
-              </button>
-            ) : undefined
-          }
+    <>
+      <ol ref={listRef} className={cn("flex flex-col", saving && "cursor-progress")}>
+        {items.map((it, i) => (
+          <TrackRow
+            key={it.key}
+            track={it.track}
+            queue={queue}
+            position={i}
+            dragging={dragIndex === i}
+            selection={
+              selecting
+                ? { checked: picked.has(it.key), onToggle: () => setPicked((rows) => toggleRow(rows, it.key)) }
+                : undefined
+            }
+            onRemoveFromPlaylist={canEdit ? () => remove(i) : undefined}
+            handle={
+              canEdit ? (
+                <button
+                  type="button"
+                  data-handle
+                  aria-label={t.library.reorder(it.track.title)}
+                  // disabled 로 막으면 저장하는 동안 초점이 풀려요. 저장 중에는 손잡이가 입력을 무시해요
+                  aria-disabled={saving || undefined}
+                  onPointerDown={(e) => onPointerDown(e, i)}
+                  onPointerMove={onPointerMove}
+                  onPointerUp={onPointerUp}
+                  onPointerCancel={onPointerUp}
+                  onKeyDown={(e) => onKeyDown(e, i)}
+                  className={cn(
+                    "-mr-2 -ml-1 grid h-8 w-5 shrink-0 cursor-grab touch-none place-items-center rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-disabled:cursor-progress [&_svg]:size-4",
+                    "md:opacity-0 md:group-hover/track:opacity-100 md:focus-visible:opacity-100",
+                    dragIndex === i && "cursor-grabbing opacity-100!"
+                  )}
+                >
+                  <GripVertical />
+                </button>
+              ) : undefined
+            }
+          />
+        ))}
+      </ol>
+      {selecting && (
+        <SelectBar
+          count={selectedTracks(items, picked).length}
+          allSelected={allPicked}
+          onToggleAll={() => setPicked(allPicked ? new Set() : selectAllRows(items))}
+          onCancel={onSelectingEnd}
+          onPlay={playPicked}
         />
-      ))}
-    </ol>
+      )}
+    </>
   )
 }
 

@@ -275,6 +275,13 @@ export const ko: Dictionary = {
     single: "싱글",
     songs: (n) => `${n}곡`,
     emptyPlaylist: "아직 곡이 없어요.",
+    pickSongs: "곡 고르기",
+    selectedCount: (n) => `${n}곡 선택`,
+    selectAll: "전체 선택",
+    deselectAll: "선택 해제",
+    cancel: "취소",
+    repeatSelected: (n) => `${n}곡 반복 재생`,
+    repeatStarted: (n) => `고른 ${n}곡을 반복해서 틀어요.`,
     disc: (n) => `디스크 ${n}`,
   },
   track: {

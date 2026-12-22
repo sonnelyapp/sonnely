@@ -1,5 +1,6 @@
 "use client"
 
+import type { ReactNode } from "react"
 import Link from "next/link"
 
 import { CoverArt } from "@/components/cover-art"
@@ -20,6 +21,7 @@ export function CollectionHeader({
   coverHue,
   explicit,
   tracks,
+  playActions,
   library,
 }: {
   label: string
@@ -33,6 +35,8 @@ export function CollectionHeader({
   coverHue: number
   explicit?: boolean
   tracks: Track[]
+  /** "전체 재생" 바로 옆에 붙는 버튼 (플레이리스트의 "곡 고르기") */
+  playActions?: ReactNode
   /** 보관함에 담기·지우기 버튼 (카탈로그 화면은 담기, 보관함에 있으면 ⋯ 메뉴로 지우기) */
   library?: LibraryTarget
 }) {
@@ -65,6 +69,7 @@ export function CollectionHeader({
         )}
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <PlayAllButton tracks={tracks} />
+          {playActions}
           {library && <LibraryActions target={library} name={title} detail={subtitle} description={description} />}
         </div>
       </div>

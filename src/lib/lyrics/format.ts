@@ -108,6 +108,14 @@ export function parseLyrics(raw: string | null | undefined): Lyrics | null {
   while (lines[0]?.spacer) lines.shift()
   while (lines[lines.length - 1]?.spacer) lines.pop()
   if (lines.length === 0) return null
+  // A blank line without a timestamp must not turn timed lyrics into plain text.
+  // It takes the next line's time so the previous lyric stays active until then.
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!
+    if (!line.spacer || line.time !== null) continue
+    const next = lines[i + 1]
+    if (next && !next.spacer && next.time !== null) line.time = next.time
+  }
   const synced = lines.every((l) => l.time !== null)
   // 시간이 일부만 있으면 줄글로 다뤄요 (여백은 유지)
   return {

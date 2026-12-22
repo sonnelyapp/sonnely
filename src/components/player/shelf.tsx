@@ -71,7 +71,7 @@ export function Shelf({ track, renderInfo }: { track: Track; renderInfo: (focuse
       jumpTo(to)
       window.setTimeout(() => setPending((p) => (p?.index === to ? null : p)), PENDING_TIMEOUT_MS)
     },
-    [items.length, locked, settled, queueIndex, jumpTo]
+    [items, locked, settled, queueIndex, jumpTo]
   )
 
   const focused = items[browsing ?? settled] ?? track

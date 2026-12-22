@@ -1,6 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
+import type { Locale } from "@/lib/i18n/locale-script"
 import { createPresenceSender, discordActivity, type Playback, presenceSync, shouldSendPresence } from "./discord-presence"
 
 const now = 1_798_000_000_000
@@ -81,8 +82,29 @@ test("resends when the end appears, disappears or changes by more than two secon
 function recorder() {
   const calls: ReturnType<typeof discordActivity>[] = []
   const sender = createPresenceSender((activity) => calls.push(activity))
-  return { calls, update: (sample: Playback) => sender.update(sample, "ko"), cancel: sender.cancel }
+  return {
+    calls,
+    update: (sample: Playback, locale: Locale = "ko") => sender.update(sample, locale),
+    cancel: sender.cancel,
+  }
 }
+
+test("resends the same song when the language changes so the button label follows it", (t) => {
+  const clock = t.mock.timers
+  clock.enable({ apis: ["setTimeout", "Date"], now })
+  const { calls, update } = recorder()
+  update(song, "ko")
+  clock.tick(300)
+  update({ ...song, position: song.position + 1 }, "en")
+  clock.tick(300)
+  assert.equal(calls.length, 2)
+  assert.equal(calls[0]?.locale, "ko")
+  assert.equal(calls[1]?.locale, "en")
+
+  update({ ...song, position: song.position + 2 }, "en")
+  clock.tick(1000)
+  assert.equal(calls.length, 2)
+})
 
 test("keeps activity through loading, settles the new duration and clears once after a real pause", (t) => {
   const clock = t.mock.timers

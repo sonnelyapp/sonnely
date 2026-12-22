@@ -136,6 +136,12 @@ export const en = {
         "Sonnely isn't in the Applications folder, or doesn't have permission to update itself. Download it again, drag it to Applications, and open it from there.",
       installFailedUnknown: "Couldn't install the update. Download and install the app again to get the latest version.",
       downloadAgain: "Download Again",
+      bubbleTitle: "A new version is ready",
+      bubbleNote: (version: string) => `Sonnely will close and reopen while it updates to ${version}.`,
+      bubbleOldNote: "This version is too old to update itself. Download the app and install it again.",
+      updateNow: "Update Now",
+      later: "Later",
+      tryAgain: "Try Again",
     },
   },
   notices: {

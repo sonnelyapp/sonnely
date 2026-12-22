@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { classifyUpdateFailure } from "../../components/settings/app-version"
+import { classifyUpdateFailure } from "../desktop-update"
 
 test("download failures are classified as network errors", () => {
   for (const message of [

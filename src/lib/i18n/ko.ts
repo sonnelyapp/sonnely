@@ -129,6 +129,12 @@ export const ko: Dictionary = {
         "Sonnely가 응용 프로그램 폴더에 없거나 바꿀 권한이 없어요. 앱을 새로 받아 응용 프로그램 폴더로 옮긴 뒤 거기서 열어 주세요.",
       installFailedUnknown: "업데이트를 설치하지 못했어요. 앱을 새로 받아 설치하면 최신 버전이 돼요.",
       downloadAgain: "새로 받기",
+      bubbleTitle: "새 버전이 나왔어요",
+      bubbleNote: (version) => `${version} 버전으로 바꾸는 동안 Sonnely가 잠깐 꺼졌다가 다시 켜져요.`,
+      bubbleOldNote: "지금 앱은 오래돼서 스스로 업데이트하지 못해요. 새로 받아 설치해 주세요.",
+      updateNow: "지금 업데이트",
+      later: "나중에",
+      tryAgain: "다시 하기",
     },
   },
   notices: {

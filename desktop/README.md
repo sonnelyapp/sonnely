@@ -78,7 +78,8 @@ npm run build:win  # Windows 설치 파일: src-tauri/target/release/bundle/nsis
   - 설정 맨 아래 "업데이트 확인" → "업데이트"를 누르면 바로 받아 설치하고 다시 켜요 (0.4.1부터).
   - Windows: 앱을 완전히 끌 때(트레이 메뉴 "Sonnely 끄기", 또는 설정에서 트레이 숨기기가 꺼진 채로 창 닫기) 조용히 설치돼요. 다음에 켜면 새 버전이에요.
   - macOS: 앱 파일을 바로 바꿔 둬요. 다음에 켤 때 새 버전이에요.
-  - 받으면 화면 위쪽에 한 줄 알림이 떠요 (`bridge.js`의 `__sonnelyNotice`).
+  - 새 버전이 있으면 왼쪽 메뉴 아래에 말풍선이 떠요. "지금 업데이트"를 누르면 바로 설치하고 다시 켜요. 말풍선은 웹에 있어서 0.4.1 이상 앱에 모두 떠요 (`src/components/sidebar/update-bubble.tsx`).
+  - 앱이 띄우는 한 줄 알림(`bridge.js`의 `__sonnelyNotice`)은 말풍선이 대신해요. 새 버전 확인에 실패했을 때만 그대로 떠요.
   - 새 버전으로 처음 켜면 "Sonnely가 업데이트됐어요 (0.3.x)." 알림이 한 번 떠요. 마지막으로 켠 버전은 앱 설정 폴더의 `last-version`에 적어 둬요 (Windows `%APPDATA%\app.sonnely.desktop`). 처음 설치했을 때는 안 떠요.
 - 업데이트 파일은 Tauri 서명 키로 서명해요.
   - 공개 키는 `tauri.conf.json`에 있어요.

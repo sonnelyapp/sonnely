@@ -47,6 +47,8 @@ export function MotionBackground({
     if (!coverUrl) return
     let cancelled = false
     let timer = 0
+    // Do not keep the previous song's blurred cover while the new one is loading
+    for (const canvas of canvasRefs.current) canvas?.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height)
     const img = new Image()
     img.decoding = "async"
     img.src = coverUrl

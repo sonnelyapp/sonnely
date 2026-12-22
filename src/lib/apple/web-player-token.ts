@@ -4,6 +4,7 @@ import {
   isWithinCooldown,
   WEB_PLAYER_REFRESH_COOLDOWN_MS,
   WEB_PLAYER_SCRAPE_FAILURE_BACKOFF_MS,
+  usableCachedWebPlayerToken,
 } from "./amp-retry-policy"
 
 /**
@@ -79,6 +80,8 @@ export async function getWebPlayerDeveloperToken(forceRefresh = false): Promise<
     return pending
   }
   if (isWithinCooldown(now, lastScrapeFailureAt, WEB_PLAYER_SCRAPE_FAILURE_BACKOFF_MS)) {
+    const fallback = usableCachedWebPlayerToken(memory, now)
+    if (fallback) return fallback
     throw new Error("웹 플레이어 토큰 스크랩이 잠시 제한돼요")
   }
   if (forceRefresh && isWithinCooldown(now, lastForcedRefreshAt, WEB_PLAYER_REFRESH_COOLDOWN_MS) && memory) {
@@ -100,6 +103,11 @@ export async function getWebPlayerDeveloperToken(forceRefresh = false): Promise<
 
   try {
     return await pending
+  } catch (error) {
+    // Keep serving a token that has not expired when the web player page cannot be read.
+    const fallback = usableCachedWebPlayerToken(memory, Date.now())
+    if (fallback) return fallback
+    throw error
   } finally {
     pending = null
   }

@@ -9,6 +9,7 @@ import {
   Clock,
   Disc3,
   GalleryHorizontalEnd,
+  Languages,
   LayoutPanelLeft,
   Maximize,
   Minimize2,
@@ -20,7 +21,9 @@ import {
 } from "lucide-react"
 
 import { useT } from "@/lib/i18n/locale"
+import type { Lyrics } from "@/lib/lyrics/format"
 import { cn } from "@/lib/utils"
+import { setLyricReadingsEnabled, useLyricReadings } from "./lyric-readings"
 import { LYRICS_DELAY_STEP, nudgeLyricsDelay, setLyricsDelay, useLyricsDelay } from "./lyrics-delay"
 import { setMotionArtworkEnabled, useMotionArtworkEnabled } from "./motion-artwork"
 import { NOW_PLAYING_MODES, type NowPlayingMode, setNowPlayingMode } from "./now-playing-mode"
@@ -51,12 +54,14 @@ const rowClass = cn(
 export function NowPlayingMenu({
   mode,
   syncedLyrics,
+  lyrics,
   onClose,
   className,
 }: {
   mode: NowPlayingMode
   /** 지금 곡에 시간이 맞춰진 가사가 있을 때만 싱크를 보여 줘요 */
   syncedLyrics: boolean
+  lyrics: Lyrics | null | undefined
   onClose: () => void
   className?: string
 }) {
@@ -121,6 +126,8 @@ export function NowPlayingMenu({
               </>
             )}
 
+            <ReadingsToggle lyrics={lyrics} />
+
             <Divider />
             <MotionArtworkToggle />
             <SnowfallToggle />
@@ -158,22 +165,41 @@ function MenuSwitch({
   icon: Icon,
   label,
   title,
+  note,
 }: {
   on: boolean
   onToggle: () => void
   icon: typeof Clapperboard
   label: string
-  title: string
+  title?: string
+  note?: string | null
 }) {
   return (
-    <button type="button" role="switch" aria-checked={on} onClick={onToggle} title={title} className={rowClass}>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={onToggle}
+      title={title}
+      className={cn(rowClass, note && "h-auto min-h-10 py-1.5")}
+    >
       <Icon className="text-muted-foreground" />
-      {label}
+      {note ? (
+        <span className="flex min-w-0 flex-col">
+          <span>{label}</span>
+          <span className="text-xs font-normal text-muted-foreground" aria-live="polite">
+            {note}
+          </span>
+        </span>
+      ) : (
+        label
+      )}
       <span
         aria-hidden
         className={cn(
           "ml-auto flex h-5 w-9 items-center rounded-full p-0.5 transition-colors",
-          on ? "bg-foreground" : "bg-foreground/20"
+          on ? "bg-foreground" : "bg-foreground/20",
+          "shrink-0"
         )}
       >
         <span
@@ -185,6 +211,29 @@ function MenuSwitch({
       </span>
     </button>
   )
+}
+
+function ReadingsToggle({ lyrics }: { lyrics: Lyrics | null | undefined }) {
+  const { available, enabled, status } = useLyricReadings(lyrics)
+  const t = useT().nowPlaying
+  if (!available) return null
+  const note = enabled && status === "loading" ? t.readingsLoading : enabled && status === "error" ? t.readingsFailed : null
+  return (
+    <>
+      {!syncedDividerNeeded(lyrics) && <Divider />}
+      <MenuSwitch
+        on={enabled}
+        onToggle={() => setLyricReadingsEnabled(!enabled)}
+        icon={Languages}
+        label={t.showReadings}
+        note={note}
+      />
+    </>
+  )
+}
+
+function syncedDividerNeeded(lyrics: Lyrics | null | undefined) {
+  return lyrics?.synced === true
 }
 
 /** 앨범에 움직이는 커버가 있으면 그림 대신 영상으로 보여 줘요 (Cider의 애니메이션 아트워크) */

@@ -95,6 +95,7 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
           <NowPlayingMenu
             mode={mode}
             syncedLyrics={lyrics.lyrics?.synced === true}
+            lyrics={lyrics.lyrics}
             onClose={onClose}
             className={mode === "immersive" ? "bg-black/30 backdrop-blur-md" : undefined}
           />

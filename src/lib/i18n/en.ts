@@ -143,6 +143,8 @@ export const en = {
     unavailable: "Getting Apple Music ready. Playback will be available soon.",
     error: "Couldn't load Apple Music. Try refreshing the page.",
     failed: "Couldn't play this song.",
+    interrupted: "The connection dropped. Press play to continue.",
+    deviceLimit: "Playback stopped because your Apple account is playing on another device.",
     unplayable: "This song isn't available on Apple Music in Korea.",
     radioSignIn: "Connect Apple Music to listen to radio.",
     radioQueue: "You can't queue songs while radio is playing.",

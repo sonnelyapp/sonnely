@@ -48,6 +48,10 @@ let diskScope = ""
 /** Bumped whenever the cache is cleared or the account changes, so older loads cannot write back */
 let cacheGeneration = 0
 
+export function getMeCacheGeneration() {
+  return cacheGeneration
+}
+
 /** Music User Token → localStorage 키용 짧은 지문 (토큰 원문은 안 남겨요) */
 export function meCacheUserFingerprint(token: string): string {
   let hash = 0x811c9dc5

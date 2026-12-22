@@ -22,7 +22,10 @@ const conventional: Record<string, string> = {
   yours: "유어즈", yourself: "유어셀프", anyone: "애니원", anybody: "애니바디", shall: "셸",
   minute: "미닛", from: "프롬", of: "오브", before: "비포", forget: "포겟", stop: "스톱",
   live: "리브", tears: "티어즈", soul: "소울", wind: "윈드", real: "리얼", good: "굿", hello: "헬로",
-  clock: "클록",
+  clock: "클록", promise: "프로미스", promises: "프로미시즈", promised: "프로미스드",
+  falling: "폴링", angel: "엔젤", angels: "엔젤스", devil: "데블", paradise: "파라다이스",
+  memory: "메모리", memories: "메모리즈", melody: "멜로디", "what's": "왓츠", neon: "네온",
+  secret: "시크릿", secrets: "시크릿츠", mountain: "마운틴", fantasy: "판타지", destiny: "데스티니",
 }
 
 function epenthetic(phone: string): string {
@@ -36,6 +39,10 @@ export function arpabetToHangul(pronunciation: string, spelling = ""): string | 
   const stressed = pronunciation.trim().split(/\s+/)
   const phones = stressed.map((phone) => phone.replace(/[012]$/, ""))
   if (phones.some((phone) => !Object.hasOwn(vowels, phone) && !Object.hasOwn(consonants, phone))) return null
+  // The plural after S, Z, SH, CH and J sounds like 이즈: chances is 챈시즈.
+  const plural = phones.length - 2
+  if (plural > 0 && phones[plural + 1] === "Z" && phones[plural] === "AH" && spelling.endsWith("es")
+    && ["S", "Z", "SH", "ZH", "CH", "JH"].includes(phones[plural - 1])) phones[plural] = "IH"
   for (let i = phones.length - 2; i >= 0; i--) {
     if (phones[i] === "AW" && phones[i + 1] === "ER") {
       phones[i] = "AA"
@@ -96,7 +103,8 @@ export function arpabetToHangul(pronunciation: string, spelling = ""): string | 
     const end = phones.findIndex((phone, i) => i >= index && phone in vowels)
     const consonantEnd = end === -1 ? phones.length : end
     let codaEnd = consonantEnd
-    if (end !== -1 && codaEnd > index) {
+    // NG never starts a syllable: singing is 싱잉, not 시잉.
+    if (end !== -1 && codaEnd > index && phones[codaEnd - 1] !== "NG") {
       codaEnd--
       if (codaEnd > index && (phones[codaEnd] === "Y"
         || (phones[codaEnd] === "W" && !["M", "N", "L", "R"].includes(phones[codaEnd - 1])))) codaEnd--
@@ -122,7 +130,7 @@ export function arpabetToHangul(pronunciation: string, spelling = ""): string | 
         result = addFinal(result, "ㅂ")
         continue
       }
-      if (phone === "D" && phones[index - 2] === "N" && phones[index] === "Z" && index + 1 === phones.length) continue
+      if (phone === "D" && phones[index] === "Z" && index + 1 === phones.length) continue
       if (phone === "R" && ["IH", "IY", "EH"].includes(vowelPhone)) {
         result += "어"
         continue

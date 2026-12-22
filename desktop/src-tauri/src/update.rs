@@ -33,6 +33,16 @@ impl InstallGuard {
             .ok()
             .map(|_| Self)
     }
+
+    /// Waits until another installation, such as the background one on macOS, has finished.
+    async fn acquire_when_free() -> Self {
+        loop {
+            if let Some(guard) = Self::acquire() {
+                return guard;
+            }
+            let _ = tauri::async_runtime::spawn_blocking(|| std::thread::sleep(Duration::from_millis(200))).await;
+        }
+    }
 }
 
 impl Drop for InstallGuard {
@@ -111,6 +121,7 @@ async fn check(app: &AppHandle) -> tauri_plugin_updater::Result<()> {
 
     #[cfg(target_os = "macos")]
     {
+        let _guard = InstallGuard::acquire_when_free().await;
         update.download_and_install(|_, _| {}, || {}).await?;
         notice(app, &format!("새 버전({version})을 받았어요. 다음에 켤 때 바뀌어요."));
     }
@@ -157,9 +168,7 @@ pub async fn check_update(app: AppHandle) -> Result<Option<String>, String> {
 /// Windows 는 설치 프로그램이 이 앱을 끄고 설치한 뒤 다시 켜요. macOS 는 앱 파일을 바꾸고 바로 다시 켜요
 #[tauri::command]
 pub async fn install_update(app: AppHandle) -> Result<(), String> {
-    let Some(_guard) = InstallGuard::acquire() else {
-        return Err("an update is already being installed".to_string());
-    };
+    let _guard = InstallGuard::acquire_when_free().await;
     // Windows: 켤 때 이미 받아 둔 게 있으면 그걸 바로 설치해요
     let pending = app.try_state::<Pending>().and_then(|pending| pending.0.lock().unwrap().take());
     if let Some((update, bytes)) = pending {

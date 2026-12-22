@@ -252,6 +252,8 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
     }
     setAuthorized(false)
     await connect()
+    // Closing the login window leaves the account disconnected, so offer reconnect again.
+    if (!music.isAuthorized && readWasConnected()) setConnectionLost(true)
   }, [music, connect])
 
   const disconnect = useCallback(async () => {

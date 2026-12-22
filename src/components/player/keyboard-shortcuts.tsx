@@ -57,8 +57,6 @@ export function KeyboardShortcuts() {
   useEffect(() => {
     latest.current = { player, router }
   })
-  /** 음소거를 풀 때 돌아갈 음량 */
-  const unmuteTo = useRef(1)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -73,12 +71,7 @@ export function KeyboardShortcuts() {
       }
       if (e.key === "m" || e.key === "M" || e.key === "ㅡ") {
         if (e.shiftKey) return
-        if (p.volume > 0) {
-          unmuteTo.current = p.volume
-          p.setVolume(0)
-        } else {
-          p.setVolume(unmuteTo.current || 1)
-        }
+        p.toggleMute()
         return
       }
 

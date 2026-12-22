@@ -58,6 +58,11 @@ export function SleepTimer() {
       const now = Date.now()
       if (now >= target) {
         const { player: p, locale: l, t: tt } = latest.current
+        // The play button ignores presses while a song is loading, so wait until loading ends
+        if (now - target < LATE_LIMIT_MS && p.loading && p.current) {
+          timer = window.setTimeout(tick, 1000)
+          return
+        }
         if (now - target < LATE_LIMIT_MS && p.isPlaying) {
           p.toggle()
           p.notify(tt.stopped(formatClockTime(at, l)))

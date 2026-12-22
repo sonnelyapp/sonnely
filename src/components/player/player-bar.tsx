@@ -27,7 +27,7 @@ export function PlayerBar() {
     toggle,
     next,
     prev,
-    setVolume,
+    toggleMute,
   } = usePlayer()
   const t = useT().player
   const live = station?.isLive === true
@@ -133,7 +133,7 @@ export function PlayerBar() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => setVolume(volume > 0 ? 0 : 0.8)}
+              onClick={toggleMute}
               aria-label={volume > 0 ? t.mute : t.unmute}
             >
               {volume > 0 ? <Volume2 /> : <VolumeX />}

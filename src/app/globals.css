@@ -12,6 +12,8 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-lyrics: "SUIT Variable", var(--font-sans);
+  --font-lyrics-ja: "SUIT Variable", "Pretendard JP Variable", var(--font-sans);
   --color-sidebar: var(--sidebar);
   --color-ring: var(--ring);
   --color-input: var(--input);

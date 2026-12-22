@@ -14,6 +14,35 @@ export function usableCachedWebPlayerToken(
   return null
 }
 
+/**
+ * Shares one refresh between concurrent callers.
+ * If the refresh fails, every caller receives the unexpired fallback, or the same error when there is none.
+ */
+export function createSharedRefresh() {
+  let pending: Promise<string> | null = null
+
+  return {
+    get active() {
+      return pending !== null
+    },
+    run(refresh: () => Promise<string>, fallback: () => string | null): Promise<string> {
+      if (pending) return pending
+      pending = (async () => {
+        try {
+          return await refresh()
+        } catch (error) {
+          const cached = fallback()
+          if (cached) return cached
+          throw error
+        }
+      })().finally(() => {
+        pending = null
+      })
+      return pending
+    },
+  }
+}
+
 export function shouldRetryWithWebPlayerToken(
   status: number,
   previousToken: string,

@@ -51,6 +51,7 @@ export function discordActivity(playback: Playback, now: number, locale: Locale)
 
 export function createPresenceSender(send: (activity: ReturnType<typeof discordActivity>) => void) {
   let sent: PresenceSync | undefined
+  let sentLocale: Locale | undefined
   let pending: { sync: PresenceSync; playback: Playback; now: number; locale: Locale } | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -64,6 +65,7 @@ export function createPresenceSender(send: (activity: ReturnType<typeof discordA
     const { sync, playback, now, locale } = pending
     pending = undefined
     sent = sync
+    sentLocale = locale
     send(discordActivity(playback, now, locale))
   }
 
@@ -71,10 +73,12 @@ export function createPresenceSender(send: (activity: ReturnType<typeof discordA
     if (playback.current && playback.loading) return cancel()
     const now = Date.now()
     const sync = presenceSync(playback, now)
-    if (!shouldSendPresence(sent, sync, playback.live)) return cancel()
+    // The button label follows the language, so a language change needs a new activity even for the same song.
+    const localeChanged = sync !== null && sentLocale !== undefined && sentLocale !== locale
+    if (!shouldSendPresence(sent, sync, playback.live) && !localeChanged) return cancel()
 
     // Keep the latest sample without letting ordinary progress ticks postpone the send.
-    if (shouldSendPresence(pending?.sync, sync, playback.live)) {
+    if (shouldSendPresence(pending?.sync, sync, playback.live) || (pending !== undefined && pending.locale !== locale)) {
       clearTimeout(timer)
       timer = setTimeout(flush, sync ? 300 : 1000)
     }

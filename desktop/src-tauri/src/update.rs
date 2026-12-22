@@ -11,11 +11,49 @@
 // 업데이트 파일은 Tauri 서명 키로 서명돼요. 공개 키는 tauri.conf.json, 비밀 키는 GitHub Secrets 에만 있어요.
 // 화면에 보이는 웹(app.sonnely.app)은 배포하면 바로 바뀌어서, 이 업데이트는 desktop/ 을 고쳤을 때만 필요해요.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
 use tauri::{AppHandle, Manager, Runtime, WebviewWindow};
 use tauri_plugin_updater::{Update, UpdaterExt};
+
+/// Update checks and downloads stop after this long, so a stalled connection cannot leave the settings button busy.
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// True while an update is being installed, so a second request cannot start another installer.
+static INSTALLING: AtomicBool = AtomicBool::new(false);
+
+struct InstallGuard;
+
+impl InstallGuard {
+    fn acquire() -> Option<Self> {
+        INSTALLING
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .ok()
+            .map(|_| Self)
+    }
+
+    /// Waits until another installation, such as the background one on macOS, has finished.
+    async fn acquire_when_free() -> Self {
+        loop {
+            if let Some(guard) = Self::acquire() {
+                return guard;
+            }
+            let _ = tauri::async_runtime::spawn_blocking(|| std::thread::sleep(Duration::from_millis(200))).await;
+        }
+    }
+}
+
+impl Drop for InstallGuard {
+    fn drop(&mut self) {
+        INSTALLING.store(false, Ordering::SeqCst);
+    }
+}
+
+fn updater(app: &AppHandle) -> tauri_plugin_updater::Result<tauri_plugin_updater::Updater> {
+    app.updater_builder().timeout(REQUEST_TIMEOUT).build()
+}
 
 /// 마지막으로 켠 버전을 적어 두는 파일 (앱 설정 폴더 안)
 const LAST_VERSION_FILE: &str = "last-version";
@@ -76,13 +114,14 @@ pub fn start(app: &AppHandle) {
 }
 
 async fn check(app: &AppHandle) -> tauri_plugin_updater::Result<()> {
-    let Some(update) = app.updater()?.check().await? else {
+    let Some(update) = updater(app)?.check().await? else {
         return Ok(());
     };
     let version = update.version.clone();
 
     #[cfg(target_os = "macos")]
     {
+        let _guard = InstallGuard::acquire_when_free().await;
         update.download_and_install(|_, _| {}, || {}).await?;
         notice(app, &format!("새 버전({version})을 받았어요. 다음에 켤 때 바뀌어요."));
     }
@@ -101,6 +140,7 @@ async fn check(app: &AppHandle) -> tauri_plugin_updater::Result<()> {
 
 /// Windows: 앱을 끌 때 받아 둔 업데이트가 있으면 설치하고 끝내요 (설치 후 앱을 다시 켜지 않아요)
 pub fn install_pending(app: &AppHandle) {
+    let Some(_guard) = InstallGuard::acquire() else { return };
     let Some(pending) = app.try_state::<Pending>() else { return };
     let Some((update, bytes)) = pending.0.lock().unwrap().take() else { return };
     // 성공하면 설치 프로그램을 띄우고 이 프로세스를 끝내요. 실패하면 그냥 닫혀요
@@ -116,7 +156,7 @@ pub struct Checked(Mutex<Option<Update>>);
 /// 설정의 "업데이트 확인": 새 버전 번호, 없으면 null
 #[tauri::command]
 pub async fn check_update(app: AppHandle) -> Result<Option<String>, String> {
-    let update = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
+    let update = updater(&app).map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
     let version = update.as_ref().map(|update| update.version.clone());
     if let Some(checked) = app.try_state::<Checked>() {
         *checked.0.lock().unwrap() = update;
@@ -128,6 +168,7 @@ pub async fn check_update(app: AppHandle) -> Result<Option<String>, String> {
 /// Windows 는 설치 프로그램이 이 앱을 끄고 설치한 뒤 다시 켜요. macOS 는 앱 파일을 바꾸고 바로 다시 켜요
 #[tauri::command]
 pub async fn install_update(app: AppHandle) -> Result<(), String> {
+    let _guard = InstallGuard::acquire_when_free().await;
     // Windows: 켤 때 이미 받아 둔 게 있으면 그걸 바로 설치해요
     let pending = app.try_state::<Pending>().and_then(|pending| pending.0.lock().unwrap().take());
     if let Some((update, bytes)) = pending {
@@ -137,8 +178,7 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
     let checked = app.try_state::<Checked>().and_then(|checked| checked.0.lock().unwrap().take());
     let update = match checked {
         Some(update) => update,
-        None => app
-            .updater()
+        None => updater(&app)
             .map_err(|e| e.to_string())?
             .check()
             .await

@@ -13,6 +13,8 @@ export function storedSetting<T>(
 ) {
   const listeners = new Set<() => void>()
   let memory: { value: T } | null = null
+  // True when the latest choice could not be written, so reading must use the in-memory value.
+  let unsaved = false
   // useSyncExternalStore는 같은 값이면 같은 참조를 받아야 해서, 마지막으로 읽은 결과를 기억해요
   let cached: { raw: string; value: T } | null = null
 
@@ -23,7 +25,8 @@ export function storedSetting<T>(
     } catch {
       return memory ? memory.value : fallback
     }
-    if (raw === null) return memory ? memory.value : fallback
+    if (unsaved && memory) return memory.value
+    if (raw === null) return fallback
     if (cached?.raw !== raw) cached = { raw, value: parse(raw) ?? fallback }
     return cached.value
   }
@@ -32,8 +35,10 @@ export function storedSetting<T>(
     memory = { value }
     try {
       window.localStorage.setItem(key, serialize(value))
+      unsaved = false
     } catch {
       // 메모리에만 남아요
+      unsaved = true
     }
     listeners.forEach((l) => l())
   }
@@ -41,7 +46,11 @@ export function storedSetting<T>(
   function subscribe(listener: () => void) {
     listeners.add(listener)
     const onStorage = (e: StorageEvent) => {
-      if (e.key === key) listener()
+      // A null key means storage was cleared.
+      if (e.key === key || e.key === null) {
+        unsaved = false
+        listener()
+      }
     }
     window.addEventListener("storage", onStorage)
     return () => {

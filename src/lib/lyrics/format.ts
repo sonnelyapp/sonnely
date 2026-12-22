@@ -35,6 +35,8 @@ export type TimedWord = { text: string; start: number; end: number }
 
 const STAMP = /^\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]\s?(.*)$/
 const WORD_STAMP = /<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>/g
+/** LRC ID tags such as [ar:Artist] or [offset:+500] describe the file and are not lyric text */
+const ID_TAG = /^\[(?:ti|ar|al|au|lr|by|length|offset|re|tool|ve|#):[^\]]*\]$/i
 
 function seconds(min: string, sec: string, frac: string | undefined): number {
   return Number(min) * 60 + Number(sec) + (frac ? Number(frac) / 10 ** frac.length : 0)
@@ -90,6 +92,7 @@ export function parseLyrics(raw: string | null | undefined): Lyrics | null {
       pushSpacer(lines, null)
       continue
     }
+    if (ID_TAG.test(line)) continue
     const m = STAMP.exec(line)
     if (m) {
       const time = seconds(m[1], m[2], m[3])

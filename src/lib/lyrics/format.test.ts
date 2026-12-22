@@ -19,6 +19,16 @@ test("a blank line between timed lines keeps the lyrics synced", () => {
   assert.equal(activeLineIndex(lyrics.lines, 23), 4)
 })
 
+test("LRC metadata tags are hidden and do not disable synced timing", () => {
+  const lyrics = parseLyrics("[ti:Song]\n[ar:Artist]\n[al:Album]\n[offset:+500]\n[by:Editor]\n[00:01.00]Hello\n[00:05.00]World")
+  assert.ok(lyrics)
+  assert.equal(lyrics.synced, true)
+  assert.deepEqual(lyrics.lines, [
+    { time: 1, text: "Hello" },
+    { time: 5, text: "World" },
+  ])
+})
+
 test("blank lines in untimed lyrics stay as plain verse breaks", () => {
   const lyrics = parseLyrics("Hello\n\nWorld")
   assert.ok(lyrics)

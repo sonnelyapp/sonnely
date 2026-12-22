@@ -15,7 +15,7 @@ import {
 } from "react"
 
 import { useT } from "@/lib/i18n/locale"
-import { type Lyrics, type TimedWord, activeLineIndex, timeWords } from "@/lib/lyrics/format"
+import { type Lyrics, type TimedWord, activeLineIndex, splitUnspaced, timeWords } from "@/lib/lyrics/format"
 import { cn } from "@/lib/utils"
 import { useLyricReadings } from "./lyric-readings"
 import { useLyricsDelay } from "./lyrics-delay"
@@ -29,6 +29,8 @@ const LINE_SCROLL_MS = 780
 
 /** 첫 가사 전 반주가 이보다 길면 맨 위에 점 세 개를 보여 줘요 */
 const INTRO_DOTS_SEC = 2.2
+
+const ZERO_WIDTH_SPACE = "\u200b"
 
 /** 0~1 사이로 */
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
@@ -400,6 +402,9 @@ export function LyricsView({
     [lines, active, songLength]
   )
 
+  // break-keep never wraps text without spaces, so mark where Japanese and Chinese lines may break
+  const wrappable = useMemo(() => lines.map((line) => splitUnspaced(line.text).join(ZERO_WIDTH_SPACE)), [lines])
+
   const readings = useLyricReadings(lyrics).readings
   useActiveLineScroll(boxRef, active, manualUntil, readings)
 
@@ -539,7 +544,7 @@ export function LyricsView({
               const original = on
                 ? words.map((w, j) => (
                     <Fragment key={j}>
-                      {j > 0 && " "}
+                      {j > 0 && (w.joined ? ZERO_WIDTH_SPACE : " ")}
                       <span className="np-glow" data-glow={w.text}>
                         <span data-w className="np-word">
                           {w.text}
@@ -547,14 +552,14 @@ export function LyricsView({
                       </span>
                     </Fragment>
                   ))
-                : line.text
+                : wrappable[i]
               const reading = readings?.[i]
               const content = reading ? (
                 <>
                   <span className="block">{original}</span>
                   <span
                     aria-hidden="true"
-                    className="mt-[0.2em] block text-[0.5em] leading-[1.3] font-normal tracking-normal break-words text-foreground/55"
+                    className="mt-[0.2em] block text-[max(0.5em,0.75rem)] leading-[1.3] font-normal tracking-normal break-words text-foreground/55"
                   >
                     {reading}
                   </span>

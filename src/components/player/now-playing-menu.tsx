@@ -185,7 +185,7 @@ function MenuSwitch({
     >
       <Icon className="text-muted-foreground" />
       {note ? (
-        <span className="flex min-w-0 flex-col">
+        <span className="flex min-w-0 flex-col text-left">
           <span>{label}</span>
           <span className="text-xs font-normal text-muted-foreground" aria-live="polite">
             {note}
@@ -197,9 +197,8 @@ function MenuSwitch({
       <span
         aria-hidden
         className={cn(
-          "ml-auto flex h-5 w-9 items-center rounded-full p-0.5 transition-colors",
-          on ? "bg-foreground" : "bg-foreground/20",
-          "shrink-0"
+          "ml-auto flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors",
+          on ? "bg-foreground" : "bg-foreground/20"
         )}
       >
         <span
@@ -220,7 +219,7 @@ function ReadingsToggle({ lyrics }: { lyrics: Lyrics | null | undefined }) {
   const note = enabled && status === "loading" ? t.readingsLoading : enabled && status === "error" ? t.readingsFailed : null
   return (
     <>
-      {!syncedDividerNeeded(lyrics) && <Divider />}
+      {!lyrics?.synced && <Divider />}
       <MenuSwitch
         on={enabled}
         onToggle={() => setLyricReadingsEnabled(!enabled)}
@@ -230,10 +229,6 @@ function ReadingsToggle({ lyrics }: { lyrics: Lyrics | null | undefined }) {
       />
     </>
   )
-}
-
-function syncedDividerNeeded(lyrics: Lyrics | null | undefined) {
-  return lyrics?.synced === true
 }
 
 /** 앨범에 움직이는 커버가 있으면 그림 대신 영상으로 보여 줘요 (Cider의 애니메이션 아트워크) */

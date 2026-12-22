@@ -29,6 +29,24 @@ test("LRC metadata tags are hidden and do not disable synced timing", () => {
   ])
 })
 
+test("a line with several timestamps appears at each of those times", () => {
+  const lyrics = parseLyrics(
+    "[00:10.00][01:10.00]Chorus line\n[00:20.00]Verse\n[01:20.00][01:30.00]\n[01:40.00]End"
+  )
+  assert.ok(lyrics)
+  assert.equal(lyrics.synced, true)
+  assert.deepEqual(
+    lyrics.lines.map((l) => [l.time, l.text, !!l.spacer]),
+    [
+      [10, "Chorus line", false],
+      [70, "Chorus line", false],
+      [20, "Verse", false],
+      [90, "", true],
+      [100, "End", false],
+    ]
+  )
+})
+
 test("blank lines in untimed lyrics stay as plain verse breaks", () => {
   const lyrics = parseLyrics("Hello\n\nWorld")
   assert.ok(lyrics)

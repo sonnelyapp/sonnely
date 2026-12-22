@@ -63,6 +63,8 @@ export function PlaylistTracks({
     if (signature !== signatureOf(saved)) {
       setSaved(tracks)
       setItems(itemsOf(tracks))
+      // The dragged index may point outside the new list
+      setDragIndex(null)
     }
   }
 

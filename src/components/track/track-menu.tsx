@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { useRef, useState } from "react"
+
 import { Menu } from "@base-ui/react/menu"
 import {
   Check,
@@ -82,14 +83,27 @@ export function TrackMenu({
   const ready = authorized && music !== null
   const canSave = ready && isPlayable(track)
 
+  /** Counts menu loads so a late response from an earlier open cannot replace the latest one */
+  const loadId = useRef(0)
+
   const load = () => {
     if (!music || !canSave) return
+    const id = ++loadId.current
     setInLibrary(null)
     setLovedState(null)
     setPlaylists(null)
-    isTrackInLibrary(music, track).then(setInLibrary, () => setInLibrary(false))
-    isLoved(music, track).then(setLovedState, () => setLovedState(false))
-    getEditablePlaylists(music).then(setPlaylists, () => setPlaylists([]))
+    isTrackInLibrary(music, track).then(
+      (value) => id === loadId.current && setInLibrary(value),
+      () => id === loadId.current && setInLibrary(false)
+    )
+    isLoved(music, track).then(
+      (value) => id === loadId.current && setLovedState(value),
+      () => id === loadId.current && setLovedState(false)
+    )
+    getEditablePlaylists(music).then(
+      (value) => id === loadId.current && setPlaylists(value),
+      () => id === loadId.current && setPlaylists([])
+    )
   }
 
   const run = async (action: () => Promise<unknown>, done: string, changesLibrary = true) => {

@@ -131,6 +131,8 @@ export function parseLyrics(raw: string | null | undefined): Lyrics | null {
     if (next && !next.spacer && next.time !== null) line.time = next.time
   }
   const synced = lines.every((l) => l.time !== null)
+  // The active line lookup stops at the first later timestamp, so times must increase
+  if (synced) lines.sort((a, b) => (a.time ?? 0) - (b.time ?? 0))
   // 시간이 일부만 있으면 줄글로 다뤄요 (여백은 유지)
   return {
     lines: synced

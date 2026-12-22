@@ -39,12 +39,30 @@ test("a line with several timestamps appears at each of those times", () => {
     lyrics.lines.map((l) => [l.time, l.text, !!l.spacer]),
     [
       [10, "Chorus line", false],
-      [70, "Chorus line", false],
       [20, "Verse", false],
+      [70, "Chorus line", false],
       [90, "", true],
       [100, "End", false],
     ]
   )
+})
+
+test("out-of-order LRC timestamps are put in time order", () => {
+  const lyrics = parseLyrics("[00:20.00]Later\n[00:10.00]Earlier\n[00:30.00]Last\n[00:10.00][01:10.00]Chorus")
+  assert.ok(lyrics)
+  assert.deepEqual(
+    lyrics.lines.map((l) => [l.time, l.text]),
+    [
+      [10, "Earlier"],
+      [10, "Chorus"],
+      [20, "Later"],
+      [30, "Last"],
+      [70, "Chorus"],
+    ]
+  )
+  assert.equal(activeLineIndex(lyrics.lines, 12), 1)
+  assert.equal(activeLineIndex(lyrics.lines, 21), 2)
+  assert.equal(activeLineIndex(lyrics.lines, 71), 4)
 })
 
 test("blank lines in untimed lyrics stay as plain verse breaks", () => {

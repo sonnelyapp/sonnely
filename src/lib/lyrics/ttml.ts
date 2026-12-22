@@ -177,6 +177,8 @@ export function parseTtml(ttml: string | null | undefined): Lyrics | null {
   while (lines[lines.length - 1]?.spacer) lines.pop()
   if (lines.length === 0) return null
   const synced = lines.every((l) => l.time !== null)
+  // The active line lookup stops at the first later timestamp, so times must increase
+  if (synced) lines.sort((a, b) => (a.time ?? 0) - (b.time ?? 0))
   return {
     lines: synced
       ? lines

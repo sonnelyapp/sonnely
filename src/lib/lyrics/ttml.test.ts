@@ -124,6 +124,22 @@ test("single-quoted attributes are read too", () => {
   assert.deepEqual(lyrics?.lines, [{ time: 2.5, text: "Hi" }])
 })
 
+test("out-of-order TTML lines are put in time order", () => {
+  const lyrics = parseTtml(
+    wrap("Line", `<div><p begin="20" end="22">Later</p><p begin="10" end="12">Earlier</p><p begin="30" end="32">Last</p></div>`)
+  )
+  assert.ok(lyrics)
+  assert.deepEqual(
+    lyrics.lines.map((l) => [l.time, l.text]),
+    [
+      [10, "Earlier"],
+      [12, ""],
+      [20, "Later"],
+      [30, "Last"],
+    ]
+  )
+})
+
 test("a chorus line never starts after the next line (times stay in order)", () => {
   const lyrics = parseTtml(
     wrap(

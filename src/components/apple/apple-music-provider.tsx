@@ -32,7 +32,7 @@ type AppleMusicValue = {
   music: MusicKitInstance | null
   /** Apple ID로 연결했는지. 연결해야 전곡 재생과 내 보관함을 쓸 수 있어요 */
   authorized: boolean
-  connect: () => Promise<void>
+  connect: () => Promise<boolean>
   /** 깨진 토큰을 지우고 로그인 창을 다시 열어요 */
   reconnect: () => Promise<void>
   disconnect: () => Promise<void>
@@ -199,8 +199,9 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
     prefetchLibraryWarm(music, libraryVersion)
   }, [status, music, authorized, libraryVersion])
 
-  const connect = useCallback(async () => {
-    if (!music) return
+  /** Returns whether the login finished with a usable user token. */
+  const connect = useCallback(async (): Promise<boolean> => {
+    if (!music) return false
     try {
       rememberMusicUserToken(await music.authorize())
     } catch {
@@ -210,7 +211,7 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
       clearRememberedMusicUserToken()
       setMeCacheUser(null)
       setAuthorized(false)
-      return
+      return false
     }
     let token: string
     try {
@@ -220,7 +221,7 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
       clearRememberedMusicUserToken()
       setMeCacheUser(null)
       setAuthorized(false)
-      return
+      return false
     }
     // probe는 뒤에서. 화면·보관함 예열을 막지 않아요
     clearLibrarySessionHints()
@@ -232,6 +233,7 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
     void revokeIfAuthBroken(music).then((revoked) => {
       if (revoked) lose()
     })
+    return true
   }, [music, libraryChanged, lose])
 
   const reconnect = useCallback(async () => {
@@ -251,9 +253,9 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
       leavingRef.current = false
     }
     setAuthorized(false)
-    await connect()
-    // Closing the login window leaves the account disconnected, so offer reconnect again.
-    if (!music.isAuthorized && readWasConnected()) setConnectionLost(true)
+    const connected = await connect()
+    // A cancelled login, or a login without a usable user token, leaves the account disconnected.
+    if (!connected && readWasConnected()) setConnectionLost(true)
   }, [music, connect])
 
   const disconnect = useCallback(async () => {

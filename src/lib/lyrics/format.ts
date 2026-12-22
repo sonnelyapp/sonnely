@@ -33,8 +33,11 @@ export type Lyrics = {
 /** 부를 시간을 정한 단어. 노래방처럼 단어마다 색을 채워요 */
 export type TimedWord = { text: string; start: number; end: number }
 
-const STAMP = /^\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]\s?(.*)$/
+const STAMP = /^\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]\s?/
+const LEADING_STAMP = /^\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]\s*/
 const WORD_STAMP = /<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>/g
+/** LRC ID tags such as [ar:Artist] or [offset:+500] describe the file and are not lyric text */
+const ID_TAG = /^\[(?:ti|ar|al|au|lr|by|length|offset|re|tool|ve|#):[^\]]*\]$/i
 
 function seconds(min: string, sec: string, frac: string | undefined): number {
   return Number(min) * 60 + Number(sec) + (frac ? Number(frac) / 10 ** frac.length : 0)
@@ -90,16 +93,27 @@ export function parseLyrics(raw: string | null | undefined): Lyrics | null {
       pushSpacer(lines, null)
       continue
     }
+    if (ID_TAG.test(line)) continue
     const m = STAMP.exec(line)
     if (m) {
-      const time = seconds(m[1], m[2], m[3])
-      const { text, stamps } = parseWordStamps(m[4] ?? "")
-      if (!text) {
-        // [01:23.00] 만 있는 줄 = 간주·절 사이 쉼
-        pushSpacer(lines, time)
-        continue
+      // "[00:21.10][00:45.10]Chorus" repeats the same text at every listed time
+      const times = [seconds(m[1], m[2], m[3])]
+      let rest = line.slice(m[0].length)
+      for (let next = LEADING_STAMP.exec(rest); next; next = LEADING_STAMP.exec(rest)) {
+        times.push(seconds(next[1], next[2], next[3]))
+        rest = rest.slice(next[0].length)
       }
-      lines.push({ time, ...splitBackground(text), ...(stamps && { stamps }) })
+      const { text, stamps } = parseWordStamps(rest)
+      for (const [k, time] of times.entries()) {
+        if (!text) {
+          // [01:23.00] 만 있는 줄 = 간주·절 사이 쉼
+          pushSpacer(lines, time)
+          continue
+        }
+        // Word times belong to the first occurrence only
+        const wordStamps = k === 0 ? stamps : undefined
+        lines.push({ time, ...splitBackground(text), ...(wordStamps && { stamps: wordStamps.map((s) => ({ ...s })) }) })
+      }
     } else {
       lines.push({ time: null, ...splitBackground(line) })
     }
@@ -108,7 +122,17 @@ export function parseLyrics(raw: string | null | undefined): Lyrics | null {
   while (lines[0]?.spacer) lines.shift()
   while (lines[lines.length - 1]?.spacer) lines.pop()
   if (lines.length === 0) return null
+  // A blank line without a timestamp must not turn timed lyrics into plain text.
+  // It takes the next line's time so the previous lyric stays active until then.
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!
+    if (!line.spacer || line.time !== null) continue
+    const next = lines[i + 1]
+    if (next && !next.spacer && next.time !== null) line.time = next.time
+  }
   const synced = lines.every((l) => l.time !== null)
+  // The active line lookup stops at the first later timestamp, so times must increase
+  if (synced) lines.sort((a, b) => (a.time ?? 0) - (b.time ?? 0))
   // 시간이 일부만 있으면 줄글로 다뤄요 (여백은 유지)
   return {
     lines: synced

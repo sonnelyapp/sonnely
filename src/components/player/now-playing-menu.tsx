@@ -274,7 +274,7 @@ function useFullscreen() {
   const supported = useSyncExternalStore(subscribeNothing, () => document.fullscreenEnabled, () => false)
 
   const toggle = () => {
-    if (document.fullscreenElement) void document.exitFullscreen()
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
     else void document.documentElement.requestFullscreen().catch(() => undefined)
   }
 

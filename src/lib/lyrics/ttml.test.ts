@@ -119,9 +119,32 @@ test("a realistic Apple file: translations in head, agents, song parts, leading 
   )
 })
 
+test("invalid numeric character references stay as text instead of throwing", () => {
+  const lyrics = parseTtml(
+    wrap("Line", `<div><p begin="1" end="2">&#9999999999; &#x110000; &#xD800; &#65;</p></div>`)
+  )
+  assert.deepEqual(lyrics?.lines, [{ time: 1, text: "&#9999999999; &#x110000; &#xD800; A" }])
+})
+
 test("single-quoted attributes are read too", () => {
   const lyrics = parseTtml(wrap("Line", `<div><p begin='2.5' end='4'>Hi</p></div>`))
   assert.deepEqual(lyrics?.lines, [{ time: 2.5, text: "Hi" }])
+})
+
+test("out-of-order TTML lines are put in time order", () => {
+  const lyrics = parseTtml(
+    wrap("Line", `<div><p begin="20" end="22">Later</p><p begin="10" end="12">Earlier</p><p begin="30" end="32">Last</p></div>`)
+  )
+  assert.ok(lyrics)
+  assert.deepEqual(
+    lyrics.lines.map((l) => [l.time, l.text]),
+    [
+      [10, "Earlier"],
+      [12, ""],
+      [20, "Later"],
+      [30, "Last"],
+    ]
+  )
 })
 
 test("a chorus line never starts after the next line (times stay in order)", () => {

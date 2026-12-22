@@ -701,8 +701,6 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
         shouldStartNewQueueOnAdd({
           hasNowPlayingItem: Boolean(mk.nowPlayingItem),
           queueLength: mk.queue.length,
-          // MusicKit playback state 10 is "completed": the queue played through to its end
-          queueFinished: (mk as MusicKitInstance & { playbackState?: number }).playbackState === 10,
           broken: brokenRef.current,
           retrying: retryingRef.current,
         })

@@ -16,7 +16,7 @@ tauri-plugin-single-instance = "2"
 tauri-plugin-updater = "2"
 # tauri.conf.json 의 plugins 설정을 읽는 데 필요해요
 serde_json = "1"
-discord-rich-presence = "=1.1.0"
+discord-rich-presence = "=1.2.0"
 
 # 설치 파일을 작게 만들어요
 [profile.release]

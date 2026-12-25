@@ -294,6 +294,65 @@ test("unrelated requests pass through unchanged", async () => {
   ])
 })
 
+test("a cancelled request does not poison the next identical request", async () => {
+  let calls = 0
+  installMock((_input, init) => {
+    calls += 1
+    if (calls === 1) {
+      return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => {
+          reject(new DOMException("The operation was aborted.", "AbortError"))
+        })
+      })
+    }
+    return Promise.resolve(partial())
+  })
+
+  const controller = new AbortController()
+  const first = fetch(AUDIO_URL, audioInit({ signal: controller.signal }))
+  await flush()
+  assert.equal(calls, 1)
+  controller.abort()
+  const second = fetch(AUDIO_URL, audioInit())
+  await assert.rejects(() => first)
+  const response = await second
+  assert.equal(calls, 2)
+  assert.deepEqual(new Uint8Array(await response.arrayBuffer()), BYTES)
+})
+
+test("shared Range 200 responses can each be read", async () => {
+  let calls = 0
+  let release: ((value: Response) => void) | undefined
+  installMock(() => {
+    calls += 1
+    return new Promise((resolve) => {
+      release = resolve
+    })
+  })
+
+  const first = fetch(AUDIO_URL, audioInit())
+  const second = fetch(AUDIO_URL, audioInit())
+  await flush()
+  assert.equal(calls, 1)
+  release?.(partial(BYTES, 200))
+  const [a, b] = await Promise.all([first, second])
+  assert.equal(a.status, 200)
+  assert.equal(b.status, 200)
+  assert.deepEqual(new Uint8Array(await a.arrayBuffer()), BYTES)
+  assert.deepEqual(new Uint8Array(await b.arrayBuffer()), BYTES)
+})
+
+test("audio and manifest reject other failure statuses", async () => {
+  for (const status of [400, 401, 416]) {
+    resetPlaybackFetchForTests()
+    installMock(async () => new Response("nope", { status }))
+    await assert.rejects(() => fetch(AUDIO_URL, audioInit()))
+    assert.equal(takeExpiredAsset(), false, String(status))
+    await assert.rejects(() => fetch(MANIFEST_URL))
+    assert.equal(takeExpiredAsset(), false, String(status))
+  }
+})
+
 test("installPlaybackFetch wraps fetch only once", async () => {
   let calls = 0
   globalThis.fetch = (async () => {

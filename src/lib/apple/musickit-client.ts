@@ -247,11 +247,6 @@ function afterFreshToken(music: MusicKitInstance, target: object, original: AnyF
   }
 }
 
-/**
- * 잠자기에서 깨어나 바로 재생을 누르면, 토큰 확인보다 MusicKit 의 곡 준비가 먼저 갈 수 있어요.
- * 만료된 개발자 토큰으로 곡 준비가 AUTHORIZATION_ERROR 가 나면 MusicKit 이 스스로 사용자 로그인을 지워요.
- * 그래서 재생·곡 준비(마우스 올림 미리 준비 포함, lib/apple/prepare.ts) 앞에서 먼저 토큰을 확인해요.
- */
 const GENERATION_METHODS = new Set([
   "setQueue",
   "changeToMediaAtIndex",
@@ -259,6 +254,11 @@ const GENERATION_METHODS = new Set([
   "skipToPreviousItem",
 ])
 
+/**
+ * 잠자기에서 깨어나 바로 재생을 누르면, 토큰 확인보다 MusicKit 의 곡 준비가 먼저 갈 수 있어요.
+ * 만료된 개발자 토큰으로 곡 준비가 AUTHORIZATION_ERROR 가 나면 MusicKit 이 스스로 사용자 로그인을 지워요.
+ * 그래서 재생·곡 준비(마우스 올림 미리 준비 포함, lib/apple/prepare.ts) 앞에서 먼저 토큰을 확인해요.
+ */
 function refreshBeforePlayback(music: MusicKitInstance) {
   const instance = music as unknown as Record<string, unknown>
   for (const name of PLAYBACK_METHODS) {

@@ -1,6 +1,6 @@
 /** Hardens MusicKit media fetches so a dropped segment does not stop playback. */
 
-export type PlaybackRequestKind = "audio" | "manifest" | "info"
+export type PlaybackRequestKind = "audio" | "manifest" | "info" | "certificate"
 
 const AUDIO_HOST_PREFIX = "aod"
 const AUDIO_HOST_SUFFIX = ".itunes.apple.com"
@@ -17,6 +17,7 @@ const BACKOFF_MS = [200, 500, 1_000, 2_000, 4_000]
 const INFO_TIMEOUT_MS = 8_000
 const INFO_RETRY_DELAYS_MS = [200, 600]
 const INFO_MAX_ATTEMPTS = 3
+const CERT_TTL_MS = 60 * 60_000
 
 type CacheEntry = {
   bytes: Uint8Array
@@ -36,6 +37,8 @@ type Inflight = {
 
 const cache = new Map<string, CacheEntry>()
 const inflight = new Map<string, Inflight>()
+const infoInflight = new Map<string, Promise<CacheEntry>>()
+let certificate: CacheEntry | null = null
 let cacheBytes = 0
 let expiredAsset = false
 let generation = 0
@@ -77,7 +80,7 @@ function rangeHeader(headers: Headers): string | null {
   return headers.get("Range")
 }
 
-/** Classify a fetch as audio, manifest, webPlayback info, or unrelated. */
+/** Classify a fetch as audio, manifest, webPlayback info, Widevine certificate, or unrelated. */
 export function classifyPlaybackRequest(
   input: RequestInfo | URL,
   init?: RequestInit
@@ -99,6 +102,14 @@ export function classifyPlaybackRequest(
     url.pathname.endsWith("/webPlayback")
   ) {
     return "info"
+  }
+
+  if (
+    method === "GET" &&
+    url.hostname.toLowerCase() === INFO_HOST &&
+    url.pathname.endsWith("/widevineCert")
+  ) {
+    return "certificate"
   }
 
   return null
@@ -446,6 +457,87 @@ async function loadMedia(
   }
 }
 
+function requestBody(input: RequestInfo | URL, init?: RequestInit): BodyInit | null | undefined {
+  if (init && "body" in init) return init.body
+  return undefined
+}
+
+function infoShareKey(input: RequestInfo | URL, init?: RequestInit): string | null {
+  if (init?.signal) return null
+  const body = requestBody(input, init)
+  if (typeof body !== "string") return null
+  const headers = requestHeaders(input, init)
+  const authorization = headers.get("Authorization") ?? ""
+  const userToken = headers.get("X-Apple-Music-User-Token") ?? ""
+  return `${requestUrl(input)}\n${body}\n${authorization}\n${userToken}`
+}
+
+function isNoStore(input: RequestInfo | URL, init?: RequestInit): boolean {
+  if (init?.cache) return init.cache === "no-store"
+  if (typeof Request !== "undefined" && input instanceof Request) return input.cache === "no-store"
+  return false
+}
+
+function looksLikeXml(bytes: Uint8Array): boolean {
+  return new TextDecoder().decode(bytes.subarray(0, 5)) === "<?xml"
+}
+
+function readCertificate(): CacheEntry | null {
+  if (!certificate) return null
+  if (Date.now() - certificate.savedAt > CERT_TTL_MS) {
+    certificate = null
+    return null
+  }
+  return certificate
+}
+
+function writeCertificate(entry: CacheEntry) {
+  if (looksLikeXml(entry.bytes)) return
+  certificate = entry
+}
+
+async function rememberCertificate(response: Response): Promise<void> {
+  if (!response.ok) return
+  const bytes = new Uint8Array(await response.clone().arrayBuffer())
+  writeCertificate(entryFromBytes(response, bytes))
+}
+
+async function fetchCertificate(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  if (isNoStore(input, init)) {
+    const response = await fetchOriginal(input, init)
+    await rememberCertificate(response)
+    return response
+  }
+
+  const cached = readCertificate()
+  if (cached) return responseFromEntry(cached)
+
+  const response = await fetchInfo(input, init)
+  if (!response.ok) return response
+  const bytes = new Uint8Array(await response.arrayBuffer())
+  const entry = entryFromBytes(response, bytes)
+  writeCertificate(entry)
+  return responseFromEntry(entry)
+}
+
+async function fetchSharedInfo(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const key = infoShareKey(input, init)
+  if (!key) return fetchInfo(input, init)
+
+  const existing = infoInflight.get(key)
+  if (existing) return responseFromEntry(await existing)
+
+  const pending = (async () => {
+    const response = await fetchInfo(input, init)
+    const bytes = new Uint8Array(await response.arrayBuffer())
+    return entryFromBytes(response, bytes)
+  })().finally(() => {
+    if (infoInflight.get(key) === pending) infoInflight.delete(key)
+  })
+  infoInflight.set(key, pending)
+  return responseFromEntry(await pending)
+}
+
 async function fetchInfo(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const callerSignal = init?.signal
   let lastError: unknown
@@ -580,7 +672,8 @@ function releaseWaiter(key: string | null) {
 async function wrappedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const kind = classifyPlaybackRequest(input, init)
   if (!kind) return fetchOriginal(input, init)
-  if (kind === "info") return fetchInfo(input, init)
+  if (kind === "info") return fetchSharedInfo(input, init)
+  if (kind === "certificate") return fetchCertificate(input, init)
   return fetchMedia(kind, input, init)
 }
 
@@ -616,6 +709,8 @@ export function resetPlaybackFetchForTests() {
   originalFetch = null
   cache.clear()
   inflight.clear()
+  infoInflight.clear()
+  certificate = null
   cacheBytes = 0
   expiredAsset = false
   generation = 0

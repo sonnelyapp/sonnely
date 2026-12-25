@@ -3,7 +3,7 @@ import { describe, it, type TestContext } from "node:test"
 
 import { audioHeadAssetURL, audioHeadURL, createAudioHeadPrefetcher, parseAudioHead } from "./audio-head"
 import type { MusicKitInstance } from "./musickit-client"
-import { prepareQueueItem, prepareTrack, takePrepared, watchQueuePreparation } from "./prepare"
+import { createTrackPreparation } from "./prepare"
 import type { PlayableTrack } from "../types"
 
 const manifest = [
@@ -127,35 +127,58 @@ describe("audio head prefetching", () => {
     assert.equal(maximum, 2)
   })
 
-  it("deduplicates pending songs and suppresses repeats for ten minutes", async () => {
+  it("deduplicates pending URLs and suppresses successful repeats for ten minutes", async () => {
     let now = 0
     let calls = 0
     const gate = deferred<Response>()
-    const prefetch = createAudioHeadPrefetcher({ isAvailable: () => true, now: () => now, request: async () => {
+    const prefetch = createAudioHeadPrefetcher({ isAvailable: () => true, now: () => now, request: async (url) => {
       calls++
-      return calls === 1 ? gate.promise : new Response("invalid")
+      return calls === 1 ? gate.promise : new Response(String(url).includes("m3u8") ? manifest : "segment")
     } })
     const first = prefetch(item("a"), 256)
     assert.equal(prefetch(item("a"), 256), first)
-    gate.resolve(new Response("invalid"))
+    assert.equal(prefetch({ ...item("a"), id: "another-id" }, 256), first)
+    gate.resolve(new Response(manifest))
     await first
     now = 599_999
     await prefetch(item("a"), 256)
-    assert.equal(calls, 1)
+    assert.equal(calls, 3)
     now = 600_000
     await prefetch(item("a"), 256)
-    assert.equal(calls, 2)
+    assert.equal(calls, 6)
+  })
+
+  it("fetches a newly signed URL for the same song ID", async () => {
+    const calls: string[] = []
+    const prefetch = createAudioHeadPrefetcher({ isAvailable: () => true, request: async (url) => {
+      calls.push(String(url))
+      return new Response(String(url).includes("m3u8") ? manifest : "segment")
+    } })
+    const original = item("same-song")
+    await prefetch(original, 256)
+    await prefetch({ ...original, assets: [{ ...original.assets[0], URL: `${original.assets[0].URL}&renewed=1` }] }, 256)
+    assert.equal(calls.length, 6)
+    assert.ok(calls[3].endsWith("&renewed=1"))
   })
 
   it("silently handles fetch, HTTP and body failures", async () => {
-    for (const request of [
+    const requests: (typeof fetch)[] = [
       async () => { throw new Error("network") },
       async () => new Response("failure", { status: 503 }),
       async () => ({ ok: true, text: async () => { throw new Error("body") } }) as Response,
       async (url: RequestInfo | URL) => String(url).includes("m3u8") ? new Response(manifest) :
         ({ ok: true, arrayBuffer: async () => { throw new Error("segment body") } }) as Response,
-    ]) {
-      await assert.doesNotReject(createAudioHeadPrefetcher({ request, isAvailable: () => true })(item("a"), 256))
+    ]
+    for (const request of requests) {
+      let attempts = 0
+      const prefetch = createAudioHeadPrefetcher({ isAvailable: () => true, request: async (...args) => {
+        attempts++
+        return request(...args)
+      } })
+      await assert.doesNotReject(prefetch(item("a"), 256))
+      const failed = attempts
+      await assert.doesNotReject(prefetch(item("a"), 256))
+      assert.ok(attempts > failed)
     }
   })
 
@@ -182,6 +205,9 @@ describe("audio head prefetching", () => {
     } })
     await prefetch(item("a"), 256, () => valid)
     assert.equal(calls, 1)
+    valid = true
+    await prefetch(item("a"), 256, () => valid)
+    assert.equal(calls, 2)
   })
 })
 
@@ -189,11 +215,24 @@ function queueFixture(t: TestContext) {
   browser(t)
   const listeners = new Map<string, Set<(event: unknown) => void>>()
   const calls: object[] = []
+  const metadataCalls: object[] = []
+  const preloadCalls: object[] = []
   const items = ["previous", "current", "next", "second"].map((id) => ({ id, type: "song", isPreparedToPlay: false }))
-  const service = { prepareToPlay: async (item: { isPreparedToPlay: boolean }) => {
-    calls.push(item)
-    item.isPreparedToPlay = true
-  } }
+  const service = {
+    prepareToPlay: async (item: { isPreparedToPlay: boolean }) => {
+      calls.push(item)
+      preloadCalls.push(item)
+      item.isPreparedToPlay = true
+    },
+    prepareForEncryptedPlayback: async (item: { isPreparedToPlay: boolean }, options: { bitrate: number }) => {
+      assert.equal(options.bitrate, 256)
+      calls.push(item)
+      metadataCalls.push(item)
+      item.isPreparedToPlay = true
+    },
+  }
+  const refresh = t.mock.fn(async () => true)
+  const preparation = createTrackPreparation(refresh)
   const music = {
     isAuthorized: true, previewOnly: false, bitrate: 256, isPlaying: true, repeatMode: 0,
     currentPlaybackTime: 0, nowPlayingItem: items[1], queue: { items, position: 1 },
@@ -212,19 +251,24 @@ function queueFixture(t: TestContext) {
     music.currentPlaybackTime += seconds
     emit("playbackTimeDidChange")
   }
-  return { music, mk: music as unknown as MusicKitInstance, items, calls, service, listeners, emit, tick }
+  return {
+    music, mk: music as unknown as MusicKitInstance, items, calls, metadataCalls, preloadCalls,
+    service, listeners, emit, tick, refresh, preparation,
+  }
 }
 
 describe("queue preparation", () => {
   it("prepares the actual next, second-next and previous objects after five healthy seconds", async (t) => {
     const f = queueFixture(t)
-    const stop = watchQueuePreparation(f.mk, () => false)
+    const stop = f.preparation.watchQueuePreparation(f.mk, () => false)
     t.after(stop)
     for (let i = 0; i < 5; i++) f.tick()
     assert.equal(f.calls.length, 0)
     f.tick()
     await flush()
     assert.deepEqual(f.calls, [f.items[2], f.items[3], f.items[0]])
+    assert.deepEqual(f.preloadCalls, [f.items[2]])
+    assert.deepEqual(f.metadataCalls, [f.items[3], f.items[0]])
     f.tick()
     await flush()
     assert.equal(f.calls.length, 3)
@@ -236,15 +280,92 @@ describe("queue preparation", () => {
     const f = queueFixture(t)
     const prepared = { ...item("prepared-neighbor"), isPreparedToPlay: true }
     const request = t.mock.method(globalThis, "fetch", async () => new Response("invalid"))
-    await prepareQueueItem(f.mk, prepared)
+    await f.preparation.prepareQueueItem(f.mk, prepared)
     assert.equal(f.calls.length, 0)
     assert.equal(request.mock.callCount(), 1)
+  })
+
+  it("preloads an already prepared next item at one second instead of waiting five seconds", async (t) => {
+    const f = queueFixture(t)
+    f.items[2].isPreparedToPlay = true
+    const stop = f.preparation.watchQueuePreparation(f.mk, () => false)
+    t.after(stop)
+    f.tick(0.5)
+    await flush()
+    assert.equal(f.calls.length, 0)
+    f.tick(0.5)
+    await flush()
+    assert.deepEqual(f.preloadCalls, [f.items[2]])
+    assert.equal(f.metadataCalls.length, 0)
+    for (let i = 0; i < 6; i++) f.tick()
+    await flush()
+    assert.deepEqual(f.preloadCalls, [f.items[2]])
+    assert.deepEqual(f.metadataCalls, [f.items[3], f.items[0]])
+  })
+
+  it("preloads a previously speculative second-next item when it becomes the actual next item", async (t) => {
+    const f = queueFixture(t)
+    const stop = f.preparation.watchQueuePreparation(f.mk, () => false)
+    t.after(stop)
+    for (let i = 0; i < 6; i++) f.tick()
+    await flush()
+    assert.ok(f.items[3].isPreparedToPlay)
+    assert.deepEqual(f.preloadCalls, [f.items[2]])
+    f.music.queue.position = 2
+    f.music.nowPlayingItem = f.items[2]
+    f.music.currentPlaybackTime = 0
+    f.emit("nowPlayingItemDidChange")
+    f.emit("queuePositionDidChange")
+    f.tick()
+    await flush()
+    assert.deepEqual(f.preloadCalls, [f.items[2], f.items[3]])
+  })
+
+  it("uses nextPlayableItem when MusicKit skips an adjacent unplayable song", async (t) => {
+    const f = queueFixture(t)
+    f.items[3].isPreparedToPlay = true
+    Object.defineProperty(f.music.queue, "nextPlayableItem", { get: () => f.items[3] })
+    const stop = f.preparation.watchQueuePreparation(f.mk, () => false)
+    t.after(stop)
+    f.tick()
+    await flush()
+    assert.deepEqual(f.preloadCalls, [f.items[3]])
+    for (let i = 0; i < 5; i++) f.tick()
+    await flush()
+    assert.deepEqual(f.preloadCalls, [f.items[3]])
+    assert.ok(!f.calls.includes(f.items[2]))
+  })
+
+  it("trusts a supported nextPlayableItem getter reporting no next song", async (t) => {
+    const f = queueFixture(t)
+    Object.defineProperty(f.music.queue, "nextPlayableItem", { get: () => undefined })
+    const stop = f.preparation.watchQueuePreparation(f.mk, () => false)
+    t.after(stop)
+    for (let i = 0; i < 6; i++) f.tick()
+    await flush()
+    assert.equal(f.preloadCalls.length, 0)
+  })
+
+  it("does not preload an obsolete next item after waiting for a token refresh", async (t) => {
+    const f = queueFixture(t)
+    const gate = deferred<boolean>()
+    f.refresh.mock.mockImplementation(() => gate.promise)
+    f.items[2].isPreparedToPlay = true
+    const stop = f.preparation.watchQueuePreparation(f.mk, () => false)
+    t.after(stop)
+    f.tick()
+    assert.equal(f.refresh.mock.callCount(), 1)
+    f.music.queue.items = [f.items[0], f.items[1], f.items[3]]
+    f.emit("queueItemsDidChange")
+    gate.resolve(true)
+    await flush()
+    assert.equal(f.preloadCalls.length, 0)
   })
 
   it("skips stations, previews, unauthorized, offline and repeat-one playback", async (t) => {
     const f = queueFixture(t)
     let station = true
-    const stop = watchQueuePreparation(f.mk, () => station)
+    const stop = f.preparation.watchQueuePreparation(f.mk, () => station)
     t.after(stop)
     const scenarios = [
       () => { station = true },
@@ -263,7 +384,7 @@ describe("queue preparation", () => {
 
   it("restarts the healthy interval after fast skips, seeks, pauses and queue edits", async (t) => {
     const f = queueFixture(t)
-    const stop = watchQueuePreparation(f.mk, () => false)
+    const stop = f.preparation.watchQueuePreparation(f.mk, () => false)
     t.after(stop)
     for (const event of ["nowPlayingItemDidChange", "queuePositionDidChange", "playbackStateDidChange",
       "queueItemsDidChange", "shuffleModeDidChange"]) {
@@ -283,7 +404,7 @@ describe("queue preparation", () => {
     f.music.queue.position = 3
     f.music.nowPlayingItem = f.items[2]
     f.music.repeatMode = 2
-    const stop = watchQueuePreparation(f.mk, () => false)
+    const stop = f.preparation.watchQueuePreparation(f.mk, () => false)
     t.after(stop)
     for (let i = 0; i < 6; i++) f.tick()
     await flush()
@@ -298,8 +419,9 @@ describe("queue preparation", () => {
       await gate.promise
       item.isPreparedToPlay = true
     })
-    const stop = watchQueuePreparation(f.mk, () => false)
+    const stop = f.preparation.watchQueuePreparation(f.mk, () => false)
     for (let i = 0; i < 6; i++) f.tick()
+    await flush()
     assert.equal(f.calls.length, 1)
     f.emit("queueItemsDidChange")
     stop()
@@ -310,7 +432,57 @@ describe("queue preparation", () => {
 })
 
 describe("pending click preparation", () => {
-  it("reuses ready metadata during preload without awaiting or returning incomplete objects", async (t) => {
+  it("prepares hovered or pressed tracks only through token-guarded metadata preparation", async (t) => {
+    const f = queueFixture(t)
+    const gate = deferred<boolean>()
+    f.refresh.mock.mockImplementation(() => gate.promise)
+    class MediaItem { isPreparedToPlay = false }
+    Object.assign(window, { MusicKit: { MediaItem } })
+    const track = { id: "hover", playParams: { id: "hover" } } as PlayableTrack
+    f.preparation.prepareTrack(f.mk, track)
+    f.preparation.prepareTrack(f.mk, track)
+    await flush()
+    assert.equal(f.refresh.mock.callCount(), 1)
+    assert.equal(f.calls.length, 0)
+    gate.resolve(true)
+    await flush()
+    assert.equal(f.metadataCalls.length, 1)
+    assert.equal(f.preloadCalls.length, 0)
+    assert.ok(f.preparation.takePrepared(track))
+  })
+
+  it("skips all preparation methods when the developer token refresh returns false", async (t) => {
+    const f = queueFixture(t)
+    f.refresh.mock.mockImplementation(async () => false)
+    class MediaItem { isPreparedToPlay = false }
+    Object.assign(window, { MusicKit: { MediaItem } })
+    const track = { id: "token-failed", playParams: { id: "token-failed" } } as PlayableTrack
+    f.preparation.prepareTrack(f.mk, track)
+    await f.preparation.prepareQueueItem(f.mk, f.items[0])
+    f.items[2].isPreparedToPlay = true
+    const stop = f.preparation.watchQueuePreparation(f.mk, () => false)
+    t.after(stop)
+    for (let i = 0; i < 6; i++) f.tick()
+    await flush()
+    assert.equal(f.calls.length, 0)
+    assert.ok(f.refresh.mock.callCount() >= 3)
+    assert.equal(f.preparation.takePrepared(track), null)
+  })
+
+  it("never falls back to prepareToPlay when metadata-only preparation is unavailable", async (t) => {
+    const f = queueFixture(t)
+    Reflect.deleteProperty(f.service, "prepareForEncryptedPlayback")
+    class MediaItem { isPreparedToPlay = false }
+    Object.assign(window, { MusicKit: { MediaItem } })
+    const track = { id: "unsupported", playParams: { id: "unsupported" } } as PlayableTrack
+    f.preparation.prepareTrack(f.mk, track)
+    await f.preparation.prepareQueueItem(f.mk, f.items[0])
+    assert.equal(f.preloadCalls.length, 0)
+    assert.equal(f.refresh.mock.callCount(), 0)
+    assert.equal(f.preparation.takePrepared(track), null)
+  })
+
+  it("reuses ready metadata before its promise settles without returning incomplete objects", async (t) => {
     browser(t)
     const gate = deferred<void>()
     const created: { isPreparedToPlay: boolean }[] = []
@@ -320,12 +492,18 @@ describe("pending click preparation", () => {
     }
     Object.assign(window, { MusicKit: { MediaItem } })
     const prepare = t.mock.fn(() => gate.promise)
-    const music = { isAuthorized: true, previewOnly: false, _services: { mediaItemPlayback: { prepareToPlay: prepare } } }
+    const preload = t.mock.fn(async () => {})
+    const music = {
+      isAuthorized: true, previewOnly: false,
+      _services: { mediaItemPlayback: { prepareForEncryptedPlayback: prepare, prepareToPlay: preload } },
+    }
+    const { prepareTrack, takePrepared } = createTrackPreparation(async () => true)
     const track = { id: "pending-test", playParams: { id: "pending-test" } } as PlayableTrack
     prepareTrack(music as unknown as MusicKitInstance, track)
     prepareTrack(music as unknown as MusicKitInstance, track)
     await flush()
     assert.equal(prepare.mock.callCount(), 1)
+    assert.equal(preload.mock.callCount(), 0)
     assert.equal(takePrepared(track), null)
     created[0].isPreparedToPlay = true
     assert.equal(takePrepared(track), created[0])

@@ -74,6 +74,7 @@ export function createAudioHeadPrefetcher({
         if (!response.ok) return
         await response.arrayBuffer()
       }
+      if (isAvailable() && job.valid()) recent.set(job.key, now())
     } catch {
       // Speculation must never interrupt playback or reject into an event handler.
     }
@@ -88,7 +89,6 @@ export function createAudioHeadPrefetcher({
         continue
       }
       active++
-      recent.set(job.key, now())
       void receive(job).finally(() => {
         active--
         pending.delete(job.key)
@@ -102,7 +102,7 @@ export function createAudioHeadPrefetcher({
     if (!isAvailable() || !valid()) return Promise.resolve()
     const url = audioHeadAssetURL(item, bitrate)
     if (!url) return Promise.resolve()
-    const key = item.id ?? url
+    const key = url
     for (const [id, at] of recent) if (now() - at >= FRESH_MS) recent.delete(id)
     const underway = pending.get(key)
     if (underway) return underway

@@ -15,6 +15,7 @@ import { songToTrack, stationAsTrack } from "@/lib/apple/convert"
 import { keepPlaybackConnectionsWarm } from "@/lib/apple/keep-warm"
 import { createPlaybackClock } from "@/lib/apple/playback-clock"
 import { createPlaybackRecovery, isRetryablePlaybackError, playbackErrorName } from "@/lib/apple/playback-recovery"
+import { takeExpiredAsset } from "@/lib/apple/playback-fetch"
 import { prepareTrack, takePrepared, watchQueuePreparation } from "@/lib/apple/prepare"
 import { isAppleAuthError } from "@/lib/apple/music-request"
 import { findSimilarTracks } from "@/lib/apple/similar-tracks"
@@ -374,7 +375,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     }
     restartRef.current = restart
     const recovery = createPlaybackRecovery({
-      restart: (count) => restart("current", count > 1),
+      restart: (count) => {
+        // An expired audio URL fails again unless the song data is fetched anew
+        const expired = takeExpiredAsset()
+        restart("current", expired || count > 1)
+      },
       onRetrying: () => {
         retryingRef.current = true
         startLoading()

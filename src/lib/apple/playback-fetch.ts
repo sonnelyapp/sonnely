@@ -15,7 +15,7 @@ const CACHE_MAX_BYTES = 16 * 1024 * 1024
 const AUDIO_CACHE_BEFORE = 700_000
 const BACKOFF_MS = [200, 500, 1_000, 2_000, 4_000]
 const INFO_TIMEOUT_MS = 8_000
-const INFO_RETRY_DELAYS_MS = [200, 600, 1_500]
+const INFO_RETRY_DELAYS_MS = [200, 600]
 const INFO_MAX_ATTEMPTS = 3
 
 type CacheEntry = {
@@ -404,8 +404,6 @@ async function loadMedia(
     try {
       const { response, idle } = await fetchWithIdle(input, init, sharedSignal)
 
-      if (kind === "audio" && response.status === 200) return response
-
       if (isExpiredStatus(response.status)) {
         cancelBody(response)
         if (startedGeneration === generation) expiredAsset = true
@@ -417,7 +415,10 @@ async function loadMedia(
         throw new Error(`retryable status ${response.status}`)
       }
 
-      if (!response.ok && response.status !== 206) return response
+      if (!response.ok && response.status !== 206) {
+        cancelBody(response)
+        throw Object.assign(new Error(`playback fetch failed (${response.status})`), { fatal: true })
+      }
 
       const bytes = await readBodyWithIdle(response, idle, sharedSignal)
       if (response.status === 206 && range) {
@@ -428,7 +429,8 @@ async function loadMedia(
       return entryFromBytes(response, bytes)
     } catch (error) {
       if (sharedSignal?.aborted) throw abortError(sharedSignal)
-      if ((error as { expired?: boolean } | undefined)?.expired) throw error
+      if ((error as { expired?: boolean; fatal?: boolean } | undefined)?.expired) throw error
+      if ((error as { fatal?: boolean } | undefined)?.fatal) throw error
       if (budgetLeft() <= 0) throw error
       if (isOffline()) {
         const offlineAt = Date.now()
@@ -511,10 +513,13 @@ async function fetchMedia(
       promise: (async () => {
         const result = await loadMedia(kind, input, sharedInit, startedGeneration, abort.signal)
         if (result instanceof Response) return result
-        if (cacheable && (result.status === 206 || result.status === 200)) writeCache(key, result)
+        const audioFullBody = kind === "audio" && result.status === 200
+        if (cacheable && !audioFullBody && (result.status === 206 || result.status === 200)) {
+          writeCache(key, result)
+        }
         return result
       })().finally(() => {
-        inflight.delete(key)
+        if (inflight.get(key) === slot) inflight.delete(key)
       }),
     }
     inflight.set(key, slot)
@@ -566,7 +571,10 @@ function releaseWaiter(key: string | null) {
   const slot = inflight.get(key)
   if (!slot) return
   slot.waiters -= 1
-  if (slot.waiters <= 0) slot.abort.abort()
+  if (slot.waiters <= 0) {
+    inflight.delete(key)
+    slot.abort.abort()
+  }
 }
 
 async function wrappedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {

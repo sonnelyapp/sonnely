@@ -15,7 +15,7 @@ import { songToTrack, stationAsTrack } from "@/lib/apple/convert"
 import { keepPlaybackConnectionsWarm } from "@/lib/apple/keep-warm"
 import { createPlaybackClock } from "@/lib/apple/playback-clock"
 import { createPlaybackRecovery, isRetryablePlaybackError, playbackErrorName } from "@/lib/apple/playback-recovery"
-import { prepareTrack, takePrepared } from "@/lib/apple/prepare"
+import { prepareTrack, takePrepared, watchQueuePreparation } from "@/lib/apple/prepare"
 import { isAppleAuthError } from "@/lib/apple/music-request"
 import { findSimilarTracks } from "@/lib/apple/similar-tracks"
 import { shouldStartNewQueueOnAdd } from "@/lib/apple/queue-add"
@@ -208,6 +208,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [station, setStation] = useState<Station | null>(null)
   /** MusicKit 이벤트에서 지금 스테이션을 읽으려고 같이 들고 있어요 */
   const stationRef = useRef<Station | null>(null)
+  useEffect(() => {
+    if (!music) return
+    return watchQueuePreparation(music, () => stationRef.current !== null)
+  }, [music])
   /** 지금 재생 목록의 곡들 (MusicKit 아이디 → 화면용 곡). 커버·앨범 정보를 그대로 쓰려고 들고 있어요 */
   const knownRef = useRef(new Map<string, Track>())
   const autoplay = autoplaySetting.useValue()

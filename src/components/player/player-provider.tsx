@@ -12,6 +12,7 @@ import {
 
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { songToTrack, stationAsTrack } from "@/lib/apple/convert"
+import { warmUpDrm } from "@/lib/apple/drm-warmup"
 import { keepPlaybackConnectionsWarm } from "@/lib/apple/keep-warm"
 import { createPlaybackClock } from "@/lib/apple/playback-clock"
 import { createPlaybackRecovery, isRetryablePlaybackError, playbackErrorName } from "@/lib/apple/playback-recovery"
@@ -183,6 +184,10 @@ async function setQueueWithRepeats(mk: MusicKitInstance, runs: PlayableTrack[][]
 
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const { status, music, reportAuthError } = useAppleMusic()
+  useEffect(() => {
+    if (!music) return
+    return warmUpDrm(music)
+  }, [music])
   const notices = useT().notices
   // 재생 오류 리스너 안에서 최신 함수·문구를 부르려고 들고 있어요
   const reportAuthErrorRef = useRef(reportAuthError)

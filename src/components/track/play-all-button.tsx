@@ -15,15 +15,23 @@ export function PlayAllButton({
   tracks: Track[]
   className?: string
 }) {
-  const { current, isPlaying, loading, play, toggle } = usePlayer()
+  const { current, isPlaying, loading, play, prepare, toggle } = usePlayer()
   const t = useT()
   const playingThis = current !== null && tracks.some((track) => track.id === current.id)
   const first = tracks.find(isPlayable)
+  const prepareFirst = () => {
+    if (!playingThis && first) prepare(first)
+  }
 
   return (
     <button
       type="button"
       onClick={() => (playingThis ? toggle() : first && play(first, tracks))}
+      onPointerEnter={prepareFirst}
+      onFocus={prepareFirst}
+      onPointerDown={(event) => {
+        if (event.button === 0) prepareFirst()
+      }}
       disabled={!first}
       className={cn(
         "inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground transition-transform hover:scale-[1.03] active:scale-95 disabled:opacity-50",

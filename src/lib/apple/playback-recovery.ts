@@ -32,13 +32,13 @@ export function isRetryablePlaybackError(error: unknown): boolean {
   return !PERMANENT.has(playbackErrorName(error)) && !isAppleAuthError(error)
 }
 
-const RETRY_DELAYS_MS = [1_000, 3_000, 8_000]
+const RETRY_DELAYS_MS = [300, 2_000, 5_000, 10_000]
 /** Past this, music starting on its own would be a surprise */
 const GIVE_UP_AFTER_MS = 2 * 60_000
 
 type Options = {
   /** attempt starts at 1 */
-  restart: (attempt: number) => void
+  restart: (attempt: number, error: unknown) => void
   onRetrying: () => void
   onGiveUp: (error: unknown) => void
   isOnline: () => boolean
@@ -50,6 +50,7 @@ export function createPlaybackRecovery({ restart, onRetrying, onGiveUp, isOnline
   let firstFailedAt = 0
   let gaveUp = false
   let timer: ReturnType<typeof setTimeout> | undefined
+  let lastError: unknown
 
   const clear = () => {
     clearTimeout(timer)
@@ -69,13 +70,14 @@ export function createPlaybackRecovery({ restart, onRetrying, onGiveUp, isOnline
   const run = () => {
     clear()
     attempts += 1
-    restart(attempts)
+    restart(attempts, lastError)
   }
 
   return {
     failed(error: unknown) {
       // MusicKit reports one failure twice: as an event and as a rejected promise
       if (timer !== undefined || gaveUp) return
+      lastError = error
       firstFailedAt ||= Date.now()
       const timeLeft = firstFailedAt + GIVE_UP_AFTER_MS - Date.now()
       if (!isRetryablePlaybackError(error) || attempts >= RETRY_DELAYS_MS.length || timeLeft <= 0) {

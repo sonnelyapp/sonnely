@@ -7,6 +7,7 @@
 import type { PlayableTrack } from "@/lib/types"
 import { type DeveloperTokenResponse, isRefreshDue, refreshTimeFor } from "./developer-token"
 import { applyDeveloperToken } from "./musickit-token"
+import { beginPlayback, installPlaybackFetch } from "./playback-fetch"
 import { STOREFRONT } from "./storefront"
 import type { AmSong, AmStation } from "./types"
 
@@ -246,6 +247,13 @@ function afterFreshToken(music: MusicKitInstance, target: object, original: AnyF
   }
 }
 
+const GENERATION_METHODS = new Set([
+  "setQueue",
+  "changeToMediaAtIndex",
+  "skipToNextItem",
+  "skipToPreviousItem",
+])
+
 /**
  * 잠자기에서 깨어나 바로 재생을 누르면, 토큰 확인보다 MusicKit 의 곡 준비가 먼저 갈 수 있어요.
  * 만료된 개발자 토큰으로 곡 준비가 AUTHORIZATION_ERROR 가 나면 MusicKit 이 스스로 사용자 로그인을 지워요.
@@ -255,7 +263,14 @@ function refreshBeforePlayback(music: MusicKitInstance) {
   const instance = music as unknown as Record<string, unknown>
   for (const name of PLAYBACK_METHODS) {
     const original = instance[name]
-    if (typeof original === "function") instance[name] = afterFreshToken(music, music, original as AnyFunction)
+    if (typeof original !== "function") continue
+    const wrapped = afterFreshToken(music, music, original as AnyFunction)
+    instance[name] = GENERATION_METHODS.has(name)
+      ? (...args: unknown[]) => {
+          beginPlayback()
+          return wrapped(...args)
+        }
+      : wrapped
   }
   const services = instance._services as { mediaItemPlayback?: Record<string, unknown> } | undefined
   const playback = services?.mediaItemPlayback
@@ -288,6 +303,7 @@ let pending: Promise<MusicKitInstance> | null = null
 export function loadMusicKit(): Promise<MusicKitInstance> {
   pending ??= (async () => {
     // 키가 없으면 Apple 스크립트를 받지 않아요
+    installPlaybackFetch()
     const { token, refreshAt } = await fetchToken()
     const MusicKit = await loadScript()
     // 로그인 전에는 MusicKit이 미국 스토어를 써서 한국 차트 곡을 못 찾아요.

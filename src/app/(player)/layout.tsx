@@ -8,13 +8,22 @@ import { SleepTimer } from "@/components/player/sleep-timer"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { SiteSidebar } from "@/components/sidebar/site-sidebar"
+import { preload } from "react-dom"
+import { isAppleMusicConfigured } from "@/lib/apple/token"
 import { LocaleWatcher } from "@/lib/i18n/locale"
 import { LOCALE_SCRIPT } from "@/lib/i18n/locale-script"
 
+const MUSICKIT_SCRIPT_URL = "https://js-cdn.music.apple.com/musickit/v3/musickit.js"
+
 /** 플레이어 화면 틀 (app.sonnely.app): Apple Music 연결 + 왼쪽 메뉴 + 재생 막대 */
 export default function PlayerLayout({ children }: LayoutProps<"/">) {
+  if (isAppleMusicConfigured) preload(MUSICKIT_SCRIPT_URL, { as: "script" })
+
   return (
     <AppleMusicProvider>
+      <link rel="preconnect" href="https://js-cdn.music.apple.com" />
+      <link rel="preconnect" href="https://play.itunes.apple.com" crossOrigin="anonymous" />
+      <link rel="preconnect" href="https://aod-ssl.itunes.apple.com" crossOrigin="anonymous" />
       {/* <html lang> 을 고른 말로 (첫 화면 전에). 소개 페이지는 따로라 플레이어 화면에서만 붙여요 */}
       <script dangerouslySetInnerHTML={{ __html: LOCALE_SCRIPT }} />
       <LocaleWatcher />

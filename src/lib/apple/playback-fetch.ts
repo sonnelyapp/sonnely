@@ -1,6 +1,6 @@
 /** Hardens MusicKit media fetches so a dropped segment does not stop playback. */
 
-export type PlaybackRequestKind = "audio" | "manifest" | "info"
+export type PlaybackRequestKind = "audio" | "manifest" | "info" | "certificate"
 
 const AUDIO_HOST_PREFIX = "aod"
 const AUDIO_HOST_SUFFIX = ".itunes.apple.com"
@@ -17,6 +17,7 @@ const BACKOFF_MS = [200, 500, 1_000, 2_000, 4_000]
 const INFO_TIMEOUT_MS = 8_000
 const INFO_RETRY_DELAYS_MS = [200, 600]
 const INFO_MAX_ATTEMPTS = 3
+const CERT_TTL_MS = 60 * 60_000
 
 type CacheEntry = {
   bytes: Uint8Array
@@ -36,6 +37,8 @@ type Inflight = {
 
 const cache = new Map<string, CacheEntry>()
 const inflight = new Map<string, Inflight>()
+const infoInflight = new Map<string, Promise<CacheEntry>>()
+let certificate: CacheEntry | null = null
 let cacheBytes = 0
 let expiredAsset = false
 let generation = 0
@@ -77,7 +80,7 @@ function rangeHeader(headers: Headers): string | null {
   return headers.get("Range")
 }
 
-/** Classify a fetch as audio, manifest, webPlayback info, or unrelated. */
+/** Classify a fetch as audio, manifest, webPlayback info, Widevine certificate, or unrelated. */
 export function classifyPlaybackRequest(
   input: RequestInfo | URL,
   init?: RequestInit
@@ -99,6 +102,14 @@ export function classifyPlaybackRequest(
     url.pathname.endsWith("/webPlayback")
   ) {
     return "info"
+  }
+
+  if (
+    method === "GET" &&
+    url.hostname.toLowerCase() === INFO_HOST &&
+    url.pathname.endsWith("/widevineCert")
+  ) {
+    return "certificate"
   }
 
   return null
@@ -446,6 +457,140 @@ async function loadMedia(
   }
 }
 
+function requestBody(input: RequestInfo | URL, init?: RequestInit): BodyInit | null | undefined {
+  if (init && "body" in init) return init.body
+  return undefined
+}
+
+function infoShareKey(input: RequestInfo | URL, init?: RequestInit): string | null {
+  if (init?.signal) return null
+  const body = requestBody(input, init)
+  if (typeof body !== "string") return null
+  const headers = requestHeaders(input, init)
+  const authorization = headers.get("Authorization") ?? ""
+  const userToken = headers.get("X-Apple-Music-User-Token") ?? ""
+  return `${requestUrl(input)}\n${body}\n${authorization}\n${userToken}`
+}
+
+function isNoStore(input: RequestInfo | URL, init?: RequestInit): boolean {
+  if (init?.cache) return init.cache === "no-store"
+  if (typeof Request !== "undefined" && input instanceof Request) return input.cache === "no-store"
+  return false
+}
+
+function looksLikeXml(bytes: Uint8Array): boolean {
+  return new TextDecoder().decode(bytes.subarray(0, 5)) === "<?xml"
+}
+
+function readCertificate(): CacheEntry | null {
+  if (!certificate) return null
+  if (Date.now() - certificate.savedAt > CERT_TTL_MS) {
+    certificate = null
+    return null
+  }
+  return certificate
+}
+
+function writeCertificate(entry: CacheEntry) {
+  if (looksLikeXml(entry.bytes)) return
+  certificate = entry
+}
+
+async function readResponseBytes(response: Response, signal?: AbortSignal | null): Promise<Uint8Array> {
+  throwIfAborted(signal)
+  if (!response.body) {
+    const bytes = new Uint8Array(await response.arrayBuffer())
+    throwIfAborted(signal)
+    return bytes
+  }
+
+  const reader = response.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  const onAbort = () => {
+    void reader.cancel().catch(() => {})
+  }
+  signal?.addEventListener("abort", onAbort, { once: true })
+  try {
+    while (true) {
+      throwIfAborted(signal)
+      const chunk = await reader.read()
+      throwIfAborted(signal)
+      if (chunk.done) break
+      if (chunk.value && chunk.value.byteLength > 0) {
+        chunks.push(chunk.value)
+        total += chunk.value.byteLength
+      }
+    }
+  } finally {
+    signal?.removeEventListener("abort", onAbort)
+    reader.releaseLock()
+  }
+
+  const out = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    out.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return out
+}
+
+function bufferedResponse(response: Response, bytes: Uint8Array): Response {
+  return responseFromEntry(entryFromBytes(response, bytes))
+}
+
+async function rememberCertificate(response: Response, signal?: AbortSignal | null): Promise<void> {
+  if (!response.ok) return
+  const bytes = await readResponseBytes(response.clone(), signal)
+  writeCertificate(entryFromBytes(response, bytes))
+}
+
+async function fetchCertificate(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  if (isNoStore(input, init)) {
+    const timeout = new AbortController()
+    const timer = setTimeout(() => timeout.abort(), INFO_TIMEOUT_MS)
+    try {
+      const response = await fetchOriginal(input, {
+        ...init,
+        signal: mergeSignals(timeout.signal, init?.signal),
+      })
+      await rememberCertificate(response, mergeSignals(timeout.signal, init?.signal))
+      return response
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  const cached = readCertificate()
+  if (cached) return responseFromEntry(cached)
+
+  const response = await fetchInfo(input, init)
+  if (!response.ok) return response
+  const bytes = new Uint8Array(await response.arrayBuffer())
+  const entry = entryFromBytes(response, bytes)
+  writeCertificate(entry)
+  return responseFromEntry(entry)
+}
+
+async function fetchSharedInfo(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const key = infoShareKey(input, init)
+  if (!key) return fetchInfo(input, init)
+
+  const existing = infoInflight.get(key)
+  if (existing) return responseFromEntry(await existing)
+
+  const pending = (async () => {
+    const response = await fetchInfo(input, init)
+    const bytes = new Uint8Array(await response.arrayBuffer())
+    return entryFromBytes(response, bytes)
+  })().finally(() => {
+    if (infoInflight.get(key) === pending) infoInflight.delete(key)
+  })
+  infoInflight.set(key, pending)
+  return responseFromEntry(await pending)
+}
+
 async function fetchInfo(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const callerSignal = init?.signal
   let lastError: unknown
@@ -454,24 +599,29 @@ async function fetchInfo(input: RequestInfo | URL, init?: RequestInit): Promise<
     throwIfAborted(callerSignal)
     const timeout = new AbortController()
     const timer = setTimeout(() => timeout.abort(), INFO_TIMEOUT_MS)
+    const signal = mergeSignals(timeout.signal, callerSignal)
     try {
       const response = await fetchOriginal(input, {
         ...init,
-        signal: mergeSignals(timeout.signal, callerSignal),
+        signal,
       })
-      clearTimeout(timer)
       if (response.status === 429 || response.status >= 500) {
         lastError = new Error(`info status ${response.status}`)
-        if (attempt === INFO_MAX_ATTEMPTS - 1) return response
+        if (attempt === INFO_MAX_ATTEMPTS - 1) {
+          const bytes = await readResponseBytes(response, signal)
+          return bufferedResponse(response, bytes)
+        }
         cancelBody(response)
       } else {
-        return response
+        const bytes = await readResponseBytes(response, signal)
+        return bufferedResponse(response, bytes)
       }
     } catch (error) {
-      clearTimeout(timer)
       if (callerSignal?.aborted) throw abortError(callerSignal)
       lastError = error
       if (attempt === INFO_MAX_ATTEMPTS - 1) throw error
+    } finally {
+      clearTimeout(timer)
     }
     await delay(INFO_RETRY_DELAYS_MS[attempt], callerSignal)
   }
@@ -580,7 +730,8 @@ function releaseWaiter(key: string | null) {
 async function wrappedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const kind = classifyPlaybackRequest(input, init)
   if (!kind) return fetchOriginal(input, init)
-  if (kind === "info") return fetchInfo(input, init)
+  if (kind === "info") return fetchSharedInfo(input, init)
+  if (kind === "certificate") return fetchCertificate(input, init)
   return fetchMedia(kind, input, init)
 }
 
@@ -616,6 +767,8 @@ export function resetPlaybackFetchForTests() {
   originalFetch = null
   cache.clear()
   inflight.clear()
+  infoInflight.clear()
+  certificate = null
   cacheBytes = 0
   expiredAsset = false
   generation = 0

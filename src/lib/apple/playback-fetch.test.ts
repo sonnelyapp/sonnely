@@ -66,20 +66,28 @@ afterEach(() => {
   mock.timers.reset()
 })
 
-test("classifies only audio, manifest, and webPlayback info", () => {
+const INFO_URL = "https://play.itunes.apple.com/WebObjects/MZPlay.woa/wa/webPlayback"
+const CERT_URL = "https://play.itunes.apple.com/WebObjects/MZPlay.woa/wa/widevineCert"
+const CERT_BYTES = new Uint8Array([9, 8, 7, 6])
+
+function infoInit(extra?: RequestInit): RequestInit {
+  return {
+    method: "POST",
+    body: "{\"id\":\"song-1\"}",
+    headers: {
+      Authorization: "Bearer dev-token",
+      "X-Apple-Music-User-Token": "user-token",
+    },
+    ...extra,
+  }
+}
+
+test("classifies audio, manifest, webPlayback info, and the Widevine certificate", () => {
   assert.equal(classifyPlaybackRequest(AUDIO_URL, audioInit()), "audio")
   assert.equal(classifyPlaybackRequest(MANIFEST_URL), "manifest")
-  assert.equal(
-    classifyPlaybackRequest("https://play.itunes.apple.com/WebObjects/MZPlay.woa/wa/webPlayback", {
-      method: "POST",
-    }),
-    "info"
-  )
+  assert.equal(classifyPlaybackRequest(INFO_URL, { method: "POST" }), "info")
+  assert.equal(classifyPlaybackRequest(`${CERT_URL}?t=1`), "certificate")
   assert.equal(classifyPlaybackRequest("https://lrclib.net/api/get"), null)
-  assert.equal(
-    classifyPlaybackRequest("https://play.itunes.apple.com/WebObjects/MZPlay.woa/wa/widevineCert"),
-    null
-  )
   assert.equal(
     classifyPlaybackRequest("https://play.itunes.apple.com/WebObjects/MZPlay.woa/wa/acquireWebPlaybackLicense", {
       method: "POST",
@@ -351,6 +359,201 @@ test("audio and manifest reject other failure statuses", async () => {
     await assert.rejects(() => fetch(MANIFEST_URL))
     assert.equal(takeExpiredAsset(), false, String(status))
   }
+})
+
+test("four identical webPlayback requests share one fetch and each can read", async () => {
+  let calls = 0
+  let release: ((value: Response) => void) | undefined
+  installMock(() => {
+    calls += 1
+    return new Promise((resolve) => {
+      release = resolve
+    })
+  })
+
+  const pending = [1, 2, 3, 4].map(() => fetch(INFO_URL, infoInit()))
+  await flush()
+  assert.equal(calls, 1)
+  release?.(new Response("playback-info", { status: 200, headers: { "Content-Type": "application/json" } }))
+  const responses = await Promise.all(pending)
+  for (const response of responses) {
+    assert.equal(await response.text(), "playback-info")
+  }
+})
+
+test("webPlayback requests with a different body or token are sent separately", async () => {
+  let calls = 0
+  installMock(async () => {
+    calls += 1
+    return new Response(`body-${calls}`, { status: 200 })
+  })
+
+  const [a, b, c] = await Promise.all([
+    fetch(INFO_URL, infoInit()),
+    fetch(INFO_URL, infoInit({ body: "{\"id\":\"song-2\"}" })),
+    fetch(
+      INFO_URL,
+      infoInit({
+        headers: {
+          Authorization: "Bearer dev-token",
+          "X-Apple-Music-User-Token": "other-user",
+        },
+      })
+    ),
+  ])
+  assert.equal(calls, 3)
+  assert.equal(await a.text(), "body-1")
+  assert.equal(await b.text(), "body-2")
+  assert.equal(await c.text(), "body-3")
+})
+
+test("a failed webPlayback request is not reused by the next identical request", async () => {
+  let calls = 0
+  installMock(async () => {
+    calls += 1
+    if (calls <= 3) throw new TypeError("Failed to fetch")
+    return new Response("playback-info", { status: 200 })
+  })
+
+  const first = fetch(INFO_URL, infoInit())
+  await flush()
+  await tick(200)
+  await tick(600)
+  await assert.rejects(() => first)
+  assert.equal(calls, 3)
+  const second = await fetch(INFO_URL, infoInit())
+  assert.equal(calls, 4)
+  assert.equal(await second.text(), "playback-info")
+})
+
+test("no-store certificate requests always go out and fill the cache", async () => {
+  let calls = 0
+  installMock(async () => {
+    calls += 1
+    return new Response(CERT_BYTES, {
+      status: 200,
+      headers: { "Content-Type": "application/octet-stream" },
+    })
+  })
+
+  await fetch(`${CERT_URL}?t=1`, { cache: "no-store" })
+  await fetch(`${CERT_URL}?t=2`, { cache: "no-store" })
+  assert.equal(calls, 2)
+  const cached = await fetch(`${CERT_URL}?t=3`)
+  assert.equal(calls, 2)
+  assert.deepEqual(new Uint8Array(await cached.arrayBuffer()), CERT_BYTES)
+})
+
+test("a remembered certificate is returned even when t changes", async () => {
+  let calls = 0
+  installMock(async () => {
+    calls += 1
+    return new Response(CERT_BYTES, { status: 200 })
+  })
+
+  const first = await fetch(`${CERT_URL}?t=10`)
+  const second = await fetch(`${CERT_URL}?t=20`)
+  assert.equal(calls, 1)
+  assert.deepEqual(new Uint8Array(await first.arrayBuffer()), CERT_BYTES)
+  assert.deepEqual(new Uint8Array(await second.arrayBuffer()), CERT_BYTES)
+})
+
+test("an xml certificate response is not remembered", async () => {
+  let calls = 0
+  installMock(async () => {
+    calls += 1
+    return new Response("<?xml version=\"1.0\"?><error/>", {
+      status: 200,
+      headers: { "Content-Type": "application/xml" },
+    })
+  })
+
+  const first = await fetch(`${CERT_URL}?t=1`)
+  const second = await fetch(`${CERT_URL}?t=2`)
+  assert.equal(calls, 2)
+  assert.equal(await first.text(), "<?xml version=\"1.0\"?><error/>")
+  assert.equal(await second.text(), "<?xml version=\"1.0\"?><error/>")
+})
+
+test("mutating returned certificate bytes does not change the next result", async () => {
+  installMock(async () => new Response(CERT_BYTES, { status: 200 }))
+
+  const first = new Uint8Array(await (await fetch(`${CERT_URL}?t=1`)).arrayBuffer())
+  first[0] = 99
+  const second = new Uint8Array(await (await fetch(`${CERT_URL}?t=2`)).arrayBuffer())
+  assert.deepEqual(second, CERT_BYTES)
+})
+
+function stalledBody(status = 200): Response {
+  return new Response(new ReadableStream({ start() {} }), { status })
+}
+
+test("retries webPlayback when the body stalls after headers", async () => {
+  let calls = 0
+  installMock(async () => {
+    calls += 1
+    if (calls === 1) return stalledBody()
+    return new Response("playback-info", { status: 200 })
+  })
+
+  const pending = fetch(INFO_URL, infoInit())
+  await flush()
+  assert.equal(calls, 1)
+  await tick(8_000)
+  await tick(200)
+  const response = await pending
+  assert.equal(calls, 2)
+  assert.equal(await response.text(), "playback-info")
+})
+
+test("stalled webPlayback bodies fail every waiter and the next request is new", async () => {
+  let calls = 0
+  installMock(async () => {
+    calls += 1
+    if (calls <= 3) return stalledBody()
+    return new Response("playback-info", { status: 200 })
+  })
+
+  const waiters = [1, 2, 3, 4].map(() => fetch(INFO_URL, infoInit()))
+  await flush()
+  assert.equal(calls, 1)
+  await tick(8_000)
+  await tick(200)
+  await tick(8_000)
+  await tick(600)
+  await tick(8_000)
+  for (const waiter of waiters) await assert.rejects(() => waiter)
+  assert.equal(calls, 3)
+
+  const next = await fetch(INFO_URL, infoInit())
+  assert.equal(calls, 4)
+  assert.equal(await next.text(), "playback-info")
+})
+
+test("retries webPlayback when the body drops while reading", async () => {
+  let calls = 0
+  installMock(async () => {
+    calls += 1
+    if (calls === 1) {
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode("partial"))
+            controller.error(new TypeError("network dropped"))
+          },
+        }),
+        { status: 200 }
+      )
+    }
+    return new Response("playback-info", { status: 200 })
+  })
+
+  const pending = fetch(INFO_URL, infoInit())
+  await flush()
+  await tick(200)
+  const response = await pending
+  assert.equal(calls, 2)
+  assert.equal(await response.text(), "playback-info")
 })
 
 test("installPlaybackFetch wraps fetch only once", async () => {

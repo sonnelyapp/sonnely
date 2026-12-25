@@ -484,6 +484,78 @@ test("mutating returned certificate bytes does not change the next result", asyn
   assert.deepEqual(second, CERT_BYTES)
 })
 
+function stalledBody(status = 200): Response {
+  return new Response(new ReadableStream({ start() {} }), { status })
+}
+
+test("retries webPlayback when the body stalls after headers", async () => {
+  let calls = 0
+  installMock(async () => {
+    calls += 1
+    if (calls === 1) return stalledBody()
+    return new Response("playback-info", { status: 200 })
+  })
+
+  const pending = fetch(INFO_URL, infoInit())
+  await flush()
+  assert.equal(calls, 1)
+  await tick(8_000)
+  await tick(200)
+  const response = await pending
+  assert.equal(calls, 2)
+  assert.equal(await response.text(), "playback-info")
+})
+
+test("stalled webPlayback bodies fail every waiter and the next request is new", async () => {
+  let calls = 0
+  installMock(async () => {
+    calls += 1
+    if (calls <= 3) return stalledBody()
+    return new Response("playback-info", { status: 200 })
+  })
+
+  const waiters = [1, 2, 3, 4].map(() => fetch(INFO_URL, infoInit()))
+  await flush()
+  assert.equal(calls, 1)
+  await tick(8_000)
+  await tick(200)
+  await tick(8_000)
+  await tick(600)
+  await tick(8_000)
+  for (const waiter of waiters) await assert.rejects(() => waiter)
+  assert.equal(calls, 3)
+
+  const next = await fetch(INFO_URL, infoInit())
+  assert.equal(calls, 4)
+  assert.equal(await next.text(), "playback-info")
+})
+
+test("retries webPlayback when the body drops while reading", async () => {
+  let calls = 0
+  installMock(async () => {
+    calls += 1
+    if (calls === 1) {
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode("partial"))
+            controller.error(new TypeError("network dropped"))
+          },
+        }),
+        { status: 200 }
+      )
+    }
+    return new Response("playback-info", { status: 200 })
+  })
+
+  const pending = fetch(INFO_URL, infoInit())
+  await flush()
+  await tick(200)
+  const response = await pending
+  assert.equal(calls, 2)
+  assert.equal(await response.text(), "playback-info")
+})
+
 test("installPlaybackFetch wraps fetch only once", async () => {
   let calls = 0
   globalThis.fetch = (async () => {

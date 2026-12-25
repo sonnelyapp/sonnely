@@ -496,17 +496,70 @@ function writeCertificate(entry: CacheEntry) {
   certificate = entry
 }
 
-async function rememberCertificate(response: Response): Promise<void> {
+async function readResponseBytes(response: Response, signal?: AbortSignal | null): Promise<Uint8Array> {
+  throwIfAborted(signal)
+  if (!response.body) {
+    const bytes = new Uint8Array(await response.arrayBuffer())
+    throwIfAborted(signal)
+    return bytes
+  }
+
+  const reader = response.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  const onAbort = () => {
+    void reader.cancel().catch(() => {})
+  }
+  signal?.addEventListener("abort", onAbort, { once: true })
+  try {
+    while (true) {
+      throwIfAborted(signal)
+      const chunk = await reader.read()
+      throwIfAborted(signal)
+      if (chunk.done) break
+      if (chunk.value && chunk.value.byteLength > 0) {
+        chunks.push(chunk.value)
+        total += chunk.value.byteLength
+      }
+    }
+  } finally {
+    signal?.removeEventListener("abort", onAbort)
+    reader.releaseLock()
+  }
+
+  const out = new Uint8Array(total)
+  let offset = 0
+  for (const chunk of chunks) {
+    out.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  return out
+}
+
+function bufferedResponse(response: Response, bytes: Uint8Array): Response {
+  return responseFromEntry(entryFromBytes(response, bytes))
+}
+
+async function rememberCertificate(response: Response, signal?: AbortSignal | null): Promise<void> {
   if (!response.ok) return
-  const bytes = new Uint8Array(await response.clone().arrayBuffer())
+  const bytes = await readResponseBytes(response.clone(), signal)
   writeCertificate(entryFromBytes(response, bytes))
 }
 
 async function fetchCertificate(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   if (isNoStore(input, init)) {
-    const response = await fetchOriginal(input, init)
-    await rememberCertificate(response)
-    return response
+    const timeout = new AbortController()
+    const timer = setTimeout(() => timeout.abort(), INFO_TIMEOUT_MS)
+    try {
+      const response = await fetchOriginal(input, {
+        ...init,
+        signal: mergeSignals(timeout.signal, init?.signal),
+      })
+      await rememberCertificate(response, mergeSignals(timeout.signal, init?.signal))
+      return response
+    } finally {
+      clearTimeout(timer)
+    }
   }
 
   const cached = readCertificate()
@@ -546,24 +599,29 @@ async function fetchInfo(input: RequestInfo | URL, init?: RequestInit): Promise<
     throwIfAborted(callerSignal)
     const timeout = new AbortController()
     const timer = setTimeout(() => timeout.abort(), INFO_TIMEOUT_MS)
+    const signal = mergeSignals(timeout.signal, callerSignal)
     try {
       const response = await fetchOriginal(input, {
         ...init,
-        signal: mergeSignals(timeout.signal, callerSignal),
+        signal,
       })
-      clearTimeout(timer)
       if (response.status === 429 || response.status >= 500) {
         lastError = new Error(`info status ${response.status}`)
-        if (attempt === INFO_MAX_ATTEMPTS - 1) return response
+        if (attempt === INFO_MAX_ATTEMPTS - 1) {
+          const bytes = await readResponseBytes(response, signal)
+          return bufferedResponse(response, bytes)
+        }
         cancelBody(response)
       } else {
-        return response
+        const bytes = await readResponseBytes(response, signal)
+        return bufferedResponse(response, bytes)
       }
     } catch (error) {
-      clearTimeout(timer)
       if (callerSignal?.aborted) throw abortError(callerSignal)
       lastError = error
       if (attempt === INFO_MAX_ATTEMPTS - 1) throw error
+    } finally {
+      clearTimeout(timer)
     }
     await delay(INFO_RETRY_DELAYS_MS[attempt], callerSignal)
   }

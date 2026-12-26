@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, useRef, type PointerEvent, type ReactNode } from "react"
 
 import { CoverArt } from "@/components/cover-art"
 import { IntentLink } from "@/components/intent-link"
@@ -79,6 +79,11 @@ export function TrackRow({
   const cancelPrepare = () => {
     if (hoverTimer.current) clearTimeout(hoverTimer.current)
     hoverTimer.current = null
+  }
+  const prepareOnPress = (event: PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0) return
+    cancelPrepare()
+    prepare(track)
   }
   useEffect(() => cancelPrepare, [])
   // 같은 곡이 목록에 두 번 있으면 지금 틀고 있는 자리만 강조해요.
@@ -171,6 +176,7 @@ export function TrackRow({
         <button
           type="button"
           onClick={() => play(track, queue, position)}
+          onPointerDown={prepareOnPress}
           aria-label={label}
           className="relative grid size-8 shrink-0 place-items-center rounded-md text-sm text-muted-foreground tabular-nums"
         >
@@ -183,6 +189,7 @@ export function TrackRow({
         <button
           type="button"
           onClick={() => play(track, queue, position)}
+          onPointerDown={prepareOnPress}
           aria-label={label}
           className="shrink-0 rounded-md"
         >
@@ -197,6 +204,7 @@ export function TrackRow({
           <button
             type="button"
             onClick={() => play(track, queue, position)}
+            onPointerDown={prepareOnPress}
             className={cn("truncate text-left text-sm font-semibold", active && "text-primary")}
           >
             {track.title}

@@ -11,9 +11,12 @@ beforeEach(() => {
 })
 
 function setup(online = true) {
-  const state = { online, restarts: [] as number[], gaveUp: [] as unknown[] }
+  const state = { online, restarts: [] as number[], errors: [] as unknown[], gaveUp: [] as unknown[] }
   const recovery = createPlaybackRecovery({
-    restart: (attempt) => state.restarts.push(attempt),
+    restart: (attempt, error) => {
+      state.restarts.push(attempt)
+      state.errors.push(error)
+    },
     onRetrying: () => {},
     onGiveUp: (error) => state.gaveUp.push(error),
     isOnline: () => state.online,
@@ -35,15 +38,16 @@ test("one failure reported twice causes one restart", () => {
   recovery.failed(new Error("rejected"))
   mock.timers.tick(20_000)
   assert.deepEqual(state.restarts, [1])
+  assert.equal(state.errors[0], dropped)
 })
 
-test("gives up once after three restarts", () => {
+test("gives up once after four restarts", () => {
   const { state, recovery } = setup()
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 6; i++) {
     recovery.failed(dropped)
-    mock.timers.tick(8_000)
+    mock.timers.tick(10_000)
   }
-  assert.deepEqual(state.restarts, [1, 2, 3])
+  assert.deepEqual(state.restarts, [1, 2, 3, 4])
   assert.equal(state.gaveUp.length, 1)
 })
 
@@ -81,6 +85,6 @@ test("reset cancels a waiting restart and allows new ones", () => {
   mock.timers.tick(20_000)
   assert.deepEqual(state.restarts, [])
   recovery.failed(dropped)
-  mock.timers.tick(1_000)
+  mock.timers.tick(300)
   assert.deepEqual(state.restarts, [1])
 })

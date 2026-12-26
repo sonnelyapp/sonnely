@@ -12,10 +12,12 @@ import {
 
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { songToTrack, stationAsTrack } from "@/lib/apple/convert"
+import { warmUpDrm } from "@/lib/apple/drm-warmup"
 import { keepPlaybackConnectionsWarm } from "@/lib/apple/keep-warm"
 import { createPlaybackClock } from "@/lib/apple/playback-clock"
 import { createPlaybackRecovery, isRetryablePlaybackError, playbackErrorName } from "@/lib/apple/playback-recovery"
-import { prepareTrack, takePrepared } from "@/lib/apple/prepare"
+import { takeExpiredAsset } from "@/lib/apple/playback-fetch"
+import { prepareTrack, takePrepared, watchQueuePreparation } from "@/lib/apple/prepare"
 import { isAppleAuthError } from "@/lib/apple/music-request"
 import { findSimilarTracks } from "@/lib/apple/similar-tracks"
 import { shouldStartNewQueueOnAdd } from "@/lib/apple/queue-add"
@@ -182,6 +184,10 @@ async function setQueueWithRepeats(mk: MusicKitInstance, runs: PlayableTrack[][]
 
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const { status, music, reportAuthError } = useAppleMusic()
+  useEffect(() => {
+    if (!music) return
+    return warmUpDrm(music)
+  }, [music])
   const notices = useT().notices
   // 재생 오류 리스너 안에서 최신 함수·문구를 부르려고 들고 있어요
   const reportAuthErrorRef = useRef(reportAuthError)
@@ -208,6 +214,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const [station, setStation] = useState<Station | null>(null)
   /** MusicKit 이벤트에서 지금 스테이션을 읽으려고 같이 들고 있어요 */
   const stationRef = useRef<Station | null>(null)
+  useEffect(() => {
+    if (!music) return
+    return watchQueuePreparation(music, () => stationRef.current !== null)
+  }, [music])
   /** 지금 재생 목록의 곡들 (MusicKit 아이디 → 화면용 곡). 커버·앨범 정보를 그대로 쓰려고 들고 있어요 */
   const knownRef = useRef(new Map<string, Track>())
   const autoplay = autoplaySetting.useValue()
@@ -370,7 +380,11 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     }
     restartRef.current = restart
     const recovery = createPlaybackRecovery({
-      restart: (count) => restart("current", count > 1),
+      restart: (count) => {
+        // An expired audio URL fails again unless the song data is fetched anew
+        const expired = takeExpiredAsset()
+        restart("current", expired || count > 1)
+      },
       onRetrying: () => {
         retryingRef.current = true
         startLoading()

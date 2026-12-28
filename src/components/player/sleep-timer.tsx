@@ -6,7 +6,7 @@ import { SettingsList, SettingsSwitchRow } from "@/components/settings/settings-
 import { formatClockTime } from "@/lib/format"
 import { useLocale, useT } from "@/lib/i18n/locale"
 import { storedSetting } from "@/lib/stored-setting"
-import { usePlayer } from "./player-provider"
+import { usePlayer } from "./player-context"
 
 /** 잠자기 타이머 켜기/끄기 (기기에 저장, 기본은 꺼짐) */
 const enabledSetting = storedSetting<boolean>("sonnely:sleep-timer", false, (raw) =>

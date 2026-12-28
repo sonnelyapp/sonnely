@@ -8,7 +8,7 @@ import { Check, Ellipsis, Link2, Pencil, Plus, Trash2 } from "lucide-react"
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { EditPlaylistDialog } from "@/components/library/edit-playlist-dialog"
 import { RemoveFromLibraryDialog } from "@/components/library/remove-from-library-dialog"
-import { usePlayer } from "@/components/player/player-provider"
+import { usePlayer } from "@/components/player/player-context"
 import { menuItemClass, menuPopupClass } from "@/components/track/track-menu"
 import {
   addToLibrary,

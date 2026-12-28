@@ -5,7 +5,7 @@ import { useMemo, useState } from "react"
 
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { CoverArt } from "@/components/cover-art"
-import { usePlayer } from "@/components/player/player-provider"
+import { usePlayer } from "@/components/player/player-context"
 import { RecapBanner } from "@/components/recap/recap-banner"
 import { albumHref } from "@/lib/format"
 import { type Dictionary, useLocale, useT } from "@/lib/i18n/locale"

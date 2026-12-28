@@ -2,7 +2,7 @@
 
 import { FeaturedCardBody, featuredCardClass } from "@/components/collection/collection-card"
 import { CoverArt } from "@/components/cover-art"
-import { usePlayer } from "@/components/player/player-provider"
+import { usePlayer } from "@/components/player/player-context"
 import { PlayOverlay } from "@/components/track/play-overlay"
 import { useT } from "@/lib/i18n/locale"
 import type { Station } from "@/lib/types"

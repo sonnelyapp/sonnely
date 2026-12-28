@@ -5,7 +5,7 @@ import { ListChecks } from "lucide-react"
 
 import { CollectionHeader } from "@/components/collection/collection-header"
 import { PlaylistTracks } from "@/components/collection/playlist-tracks"
-import { usePlayer } from "@/components/player/player-provider"
+import { usePlayer } from "@/components/player/player-context"
 import { artworkUrl, hueFromId, plainText, songsToTracks } from "@/lib/apple/convert"
 import type { AmPlaylist } from "@/lib/apple/types"
 import { formatTotalDuration } from "@/lib/format"

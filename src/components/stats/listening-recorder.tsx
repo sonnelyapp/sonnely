@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent } from "react"
 
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
-import { usePlayer } from "@/components/player/player-provider"
+import { usePlayer } from "@/components/player/player-context"
 import { recordListening } from "@/lib/listening/recorder"
 
 export function ListeningRecorder() {

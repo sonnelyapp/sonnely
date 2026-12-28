@@ -24,7 +24,7 @@ import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { AppleMusicMark } from "@/components/apple/apple-music-mark"
 import { NewPlaylistDialog } from "@/components/library/new-playlist-dialog"
 import { RemoveFromLibraryDialog } from "@/components/library/remove-from-library-dialog"
-import { usePlayer } from "@/components/player/player-provider"
+import { usePlayer } from "@/components/player/player-context"
 import {
   addToPlaylist,
   addTrackToLibrary,

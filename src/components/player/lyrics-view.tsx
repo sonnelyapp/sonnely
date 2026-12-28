@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils"
 import "./lyric-font.css"
 import { useLyricReadings } from "./lyric-readings"
 import { useLyricsDelay } from "./lyrics-delay"
-import { usePlayer } from "./player-provider"
+import { usePlaybackPosition, usePlayer } from "./player-context"
 
 /** 손으로 스크롤하면 잠깐 동안은 자동 스크롤을 멈춰요 */
 const MANUAL_SCROLL_PAUSE_MS = 3000
@@ -377,7 +377,8 @@ export function LyricsView({
   variant: "panel" | "side" | "focus"
   className?: string
 }) {
-  const { current, isPlaying, position: roughPosition, readPlaybackTime, duration, seek } = usePlayer()
+  const { current, isPlaying, readPlaybackTime, duration, seek } = usePlayer()
+  const roughPosition = usePlaybackPosition()
   const t = useT().nowPlaying
   const delay = useLyricsDelay()
   const boxRef = useRef<HTMLDivElement>(null)

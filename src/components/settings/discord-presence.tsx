@@ -4,7 +4,7 @@ import { useContext, useEffect, useState } from "react"
 import { Music } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
-import { usePlayer } from "@/components/player/player-provider"
+import { usePlaybackPosition, usePlayer } from "@/components/player/player-context"
 import { DiscordPresenceContext, readDiscordPresence } from "@/components/player/use-discord-presence"
 import { SettingsList, SettingsSwitchRow } from "@/components/settings/settings-ui"
 import { formatDuration } from "@/lib/format"
@@ -26,7 +26,8 @@ function Progress({ position, duration }: { position: number; duration: number }
 
 export function DiscordPresenceSetting() {
   const t = useT().settings.discordPresence
-  const { current, isPlaying, loading, position, duration, station } = usePlayer()
+  const { current, isPlaying, loading, duration, station } = usePlayer()
+  const position = usePlaybackPosition()
   const { status, setStatus } = useContext(DiscordPresenceContext) ?? {}
   const polling = status?.enabled && !status.saving
   const playing = Boolean(current && (isPlaying || loading))

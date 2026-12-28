@@ -4,7 +4,7 @@ import { useEffect, useRef, type PointerEvent, type ReactNode } from "react"
 
 import { CoverArt } from "@/components/cover-art"
 import { IntentLink } from "@/components/intent-link"
-import { usePlayer } from "@/components/player/player-provider"
+import { usePlayer } from "@/components/player/player-context"
 import { albumHref, artistHref, formatDuration } from "@/lib/format"
 import { useT } from "@/lib/i18n/locale"
 import { isPlayable, type Track } from "@/lib/types"

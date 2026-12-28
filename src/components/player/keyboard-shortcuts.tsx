@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 
 import { type Dictionary, useT } from "@/lib/i18n/locale"
 
-import { usePlayer } from "./player-provider"
+import { usePlaybackPosition, usePlayer } from "./player-context"
 
 const SEEK_STEP_SEC = 10
 const VOLUME_STEP = 0.1
@@ -52,17 +52,18 @@ function focusSearch(): boolean {
  */
 export function KeyboardShortcuts() {
   const player = usePlayer()
+  const position = usePlaybackPosition()
   const router = useRouter()
-  const latest = useRef({ player, router })
+  const latest = useRef({ player, position, router })
   useEffect(() => {
-    latest.current = { player, router }
+    latest.current = { player, position, router }
   })
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return
       if (isTyping(e.target)) return
-      const { player: p, router: r } = latest.current
+      const { player: p, position: at, router: r } = latest.current
 
       if (e.key === "/") {
         e.preventDefault()
@@ -89,7 +90,7 @@ export function KeyboardShortcuts() {
         if (e.shiftKey) {
           if (!e.repeat) (forward ? p.next : p.prev)()
         } else {
-          p.seek(p.position + (forward ? SEEK_STEP_SEC : -SEEK_STEP_SEC))
+          p.seek(at + (forward ? SEEK_STEP_SEC : -SEEK_STEP_SEC))
         }
         return
       }

@@ -7,7 +7,7 @@ import { useT } from "@/lib/i18n/locale"
 import type { Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { MotionArtwork } from "./motion-artwork"
-import { usePlayer } from "./player-provider"
+import { usePlayer } from "./player-context"
 
 /** 가운데에서 이 칸 수까지 보여요. 더 먼 커버는 숨겨요 */
 const VISIBLE = 4

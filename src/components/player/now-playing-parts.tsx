@@ -14,7 +14,7 @@ import { autoplaySetting } from "./autoplay"
 import { LiveBadge } from "./live-badge"
 import { LyricsView } from "./lyrics-view"
 import { RepeatButton, ShuffleButton } from "./play-mode-buttons"
-import { usePlayer } from "./player-provider"
+import { usePlaybackPosition, usePlayer } from "./player-context"
 import { SeekSlider, VolumeSlider } from "./sliders"
 
 /** 재생 화면 여러 모드가 같이 쓰는 조각: 곡 제목, 재생 컨트롤, 옆 칸(가사·다음 곡·곡 정보) */
@@ -63,7 +63,6 @@ export function Controls({ compact = false }: { compact?: boolean }) {
     station,
     isPlaying,
     loading,
-    position,
     duration,
     volume,
     toggle,
@@ -71,6 +70,7 @@ export function Controls({ compact = false }: { compact?: boolean }) {
     prev,
     toggleMute,
   } = usePlayer()
+  const position = usePlaybackPosition()
   const t = useT()
   if (!current) return null
   const remaining = Math.max(0, duration - position)

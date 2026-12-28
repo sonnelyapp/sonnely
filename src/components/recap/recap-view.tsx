@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
-import { usePlayer } from "@/components/player/player-provider"
+import { usePlayer } from "@/components/player/player-context"
 import { createPlaylist } from "@/lib/apple/library"
 import { useT } from "@/lib/i18n/locale"
 import { useYearListening } from "@/lib/listening/use-listening"

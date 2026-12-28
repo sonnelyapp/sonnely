@@ -5,7 +5,7 @@ import { GripVertical } from "lucide-react"
 
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { SelectBar } from "@/components/collection/select-bar"
-import { usePlayer } from "@/components/player/player-provider"
+import { usePlayer } from "@/components/player/player-context"
 import { TrackRow } from "@/components/track/track-row"
 import { editPlaylistTracks, PlaylistChangedError } from "@/lib/apple/library"
 import { allRowsSelected, selectAllRows, selectedTracks, toggleRow } from "@/lib/apple/track-selection"

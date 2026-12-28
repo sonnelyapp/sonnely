@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 import { LiveBadge } from "./live-badge"
 import { NowPlaying } from "./now-playing"
 import { RepeatButton, ShuffleButton } from "./play-mode-buttons"
-import { usePlayer } from "./player-provider"
+import { usePlaybackPosition, usePlayer } from "./player-context"
 import { SeekSlider, VolumeSlider } from "./sliders"
 
 /** 화면 하단에 고정된 플레이어. 곡을 처음 재생하면 아래에서 올라와요 */
@@ -21,7 +21,6 @@ export function PlayerBar() {
     station,
     isPlaying,
     loading,
-    position,
     duration,
     volume,
     toggle,
@@ -29,6 +28,7 @@ export function PlayerBar() {
     prev,
     toggleMute,
   } = usePlayer()
+  const position = usePlaybackPosition()
   const t = useT().player
   const live = station?.isLive === true
   const [expanded, setExpanded] = useState(false)

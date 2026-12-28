@@ -7,7 +7,7 @@ import { useLocale } from "@/lib/i18n/locale"
 import { INTL_LOCALE } from "@/lib/i18n/locale-script"
 import { cn } from "@/lib/utils"
 import { Controls, TrackInfo } from "../now-playing-parts"
-import { usePlayer } from "../player-provider"
+import { usePlaybackPosition, usePlayer } from "../player-context"
 import { useCoverColors } from "../use-cover-colors"
 import { useReducedMotion } from "../use-reduced-motion"
 import type { ModeProps } from "./types"
@@ -89,7 +89,8 @@ function ClockFace({ now, format }: { now: Date; format: Intl.DateTimeFormat }) 
 
 /** 재생 진행 막대. 매 프레임 ref로 그리고 React 상태는 건드리지 않아요 */
 function ProgressLine({ playing }: { playing: boolean }) {
-  const { readPlaybackTime, duration, position } = usePlayer()
+  const { readPlaybackTime, duration } = usePlayer()
+  const position = usePlaybackPosition()
   const fillRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {

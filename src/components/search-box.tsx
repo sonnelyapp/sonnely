@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation"
 import { Clock, Search } from "lucide-react"
 
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
-import { usePlayer } from "@/components/player/player-provider"
+import { usePlayer } from "@/components/player/player-context"
 import { fetchSuggestions, type Suggestions, type TopResult } from "@/lib/apple/search-suggestions"
 import { useT } from "@/lib/i18n/locale"
 import { addRecentSearch, clearRecentSearches, useRecentSearches } from "@/lib/recent-searches"

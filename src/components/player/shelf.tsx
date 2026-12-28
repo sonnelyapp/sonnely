@@ -65,9 +65,10 @@ export function Shelf({ track, renderInfo }: { track: Track; renderInfo: (focuse
     (index: number) => {
       const to = clamp(index, 0, items.length - 1)
       if (locked || to === settled) return
-      setPending({ index: to, from: queueIndex, id: items[to]?.id ?? "", occurrence: occurrenceOf(items, to) })
+      const chosen = { index: to, from: queueIndex, id: items[to]?.id ?? "", occurrence: occurrenceOf(items, to) }
+      setPending(chosen)
       jumpTo(to)
-      window.setTimeout(() => setPending((p) => (p?.index === to ? null : p)), PENDING_TIMEOUT_MS)
+      window.setTimeout(() => setPending((p) => (p === chosen ? null : p)), PENDING_TIMEOUT_MS)
     },
     [items, locked, settled, queueIndex, jumpTo]
   )

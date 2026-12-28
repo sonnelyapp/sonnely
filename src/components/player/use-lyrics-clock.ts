@@ -1,12 +1,13 @@
 "use client"
 
-import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react"
+import { type RefObject, useCallback, useLayoutEffect, useMemo, useState } from "react"
 
 import { activeLineIndex, type Lyrics, type TimedWord, timeWords } from "@/lib/lyrics/format"
-import { usePlaybackPosition } from "./player-context"
 
 /** An intro longer than this shows three dots above the lyrics */
 export const INTRO_DOTS_SEC = 2.2
+/** How often to look at the time while paused */
+const PAUSED_TICK_MS = 200
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
 
@@ -43,7 +44,6 @@ function paintInterludeDots(box: HTMLElement, t: number) {
 /**
  * Follows the song: which line is sung now, and how far its words and the interlude dots are filled.
  * Every frame only touches the DOM. React redraws when the line changes, because redrawing more often makes it stutter.
- * While paused, render PausedLyricsClock with tick.
  */
 export function useLyricsClock({
   boxRef,
@@ -94,26 +94,18 @@ export function useLyricsClock({
 
   // A layout effect, so no frame runs a tick from before the last render
   useLayoutEffect(() => {
-    if (!synced || !playing) return
+    if (!synced) return
     let frame = requestAnimationFrame(function loop() {
       tick()
-      frame = requestAnimationFrame(loop)
+      if (playing) frame = requestAnimationFrame(loop)
     })
-    return () => cancelAnimationFrame(frame)
+    // A paused song only moves when the user seeks, and the audio gets there a moment after the slider
+    const timer = playing ? undefined : setInterval(tick, PAUSED_TICK_MS)
+    return () => {
+      cancelAnimationFrame(frame)
+      clearInterval(timer)
+    }
   }, [synced, playing, tick])
 
-  return { active: synced ? active : -1, introNear: synced && introNear, words, tick }
-}
-
-/**
- * Moves the lyrics when the position changes while paused.
- * Draws nothing. It is a component so that a new position redraws only this and not every line.
- */
-export function PausedLyricsClock({ tick }: { tick: () => void }) {
-  const position = usePlaybackPosition()
-  useEffect(() => {
-    const frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [tick, position])
-  return null
+  return { active: synced ? active : -1, introNear: synced && introNear, words }
 }

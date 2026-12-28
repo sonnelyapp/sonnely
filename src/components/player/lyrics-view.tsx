@@ -12,7 +12,7 @@ import { useLyricReadings } from "./lyric-readings"
 import { useLyricsDelay } from "./lyrics-delay"
 import { usePlayer } from "./player-context"
 import { useActiveLineScroll } from "./use-active-line-scroll"
-import { INTRO_DOTS_SEC, PausedLyricsClock, useLyricsClock } from "./use-lyrics-clock"
+import { INTRO_DOTS_SEC, useLyricsClock } from "./use-lyrics-clock"
 
 /** SUIT has no accented letters. Songs that use them keep the app font, so no word mixes two fonts */
 const ACCENTED_LATIN = /[\u00c0-\u024f\u0300-\u036f\u1e00-\u1eff]/
@@ -67,7 +67,7 @@ export function LyricsView({
   const lines = lyrics.lines
   const synced = lyrics.synced && !preview
   const startAt = useMemo(() => firstLyricTime(lines), [lines])
-  const { active, introNear, words, tick } = useLyricsClock({
+  const { active, introNear, words } = useLyricsClock({
     boxRef,
     lines,
     synced,
@@ -169,7 +169,6 @@ export function LyricsView({
           </p>
         </div>
       </div>
-      {synced && !isPlaying && <PausedLyricsClock tick={tick} />}
     </div>
   )
 }

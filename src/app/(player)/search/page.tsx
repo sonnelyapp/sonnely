@@ -2,7 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 
 import { CatalogUnavailable } from "@/components/apple/catalog-unavailable"
-import { SearchIdle, SearchResultsBody, SearchSkeleton } from "@/components/player-page-ui"
+import { SearchIdle, SearchResultsBody, SearchSkeleton } from "@/components/pages/search"
 import { SearchBox } from "@/components/search-box"
 import { searchCatalog } from "@/lib/apple/catalog"
 import { artistToSummary, songsToTracks, toCollections } from "@/lib/apple/convert"

@@ -3,7 +3,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
 import { CatalogUnavailable } from "@/components/apple/catalog-unavailable"
-import { ArtistBody, ArtistSkeleton } from "@/components/player-page-ui"
+import { ArtistBody, ArtistSkeleton } from "@/components/pages/artist"
 import { getArtist } from "@/lib/apple/catalog"
 import { artworkUrl, plainText, songsToTracks, toCollections } from "@/lib/apple/convert"
 import { NOT_FOUND_TAB_TITLE } from "@/lib/site"

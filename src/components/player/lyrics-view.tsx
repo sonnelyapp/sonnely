@@ -111,7 +111,10 @@ export function LyricsView({
           "np-lyrics-box min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-width:none]",
           // Wider than its place, so the glow and the bigger current line are not cut off at the sides
           "-mx-6 px-6",
-          "[mask-image:linear-gradient(180deg,transparent_0%,#000_12%,#000_88%,transparent_100%)]"
+          // Without times the first line starts at the top, so only its padding fades
+          synced
+            ? "[mask-image:linear-gradient(180deg,transparent_0%,#000_12%,#000_88%,transparent_100%)]"
+            : "[mask-image:linear-gradient(180deg,transparent_0%,#000_1.5rem,#000_calc(100%-1.5rem),transparent_100%)]"
         )}
       >
         <div

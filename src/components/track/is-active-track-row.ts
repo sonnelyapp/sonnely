@@ -12,7 +12,8 @@ export function isActiveTrackRow(
   if (current?.id !== track.id) return false
   if (position === undefined || queueIndex === position) return true
 
-  // Only disambiguate duplicates when the playing queue still lines up with these rows.
-  if (shuffle || playing[queueIndex]?.id !== track.id || playing.length !== queue.length) return true
-  return !queue.some((item, index) => index !== position && item.id === track.id)
+  // In the same list only the row at the playing position is active, even when the song is there twice
+  const sameList =
+    playing.length === queue.length && playing[queueIndex]?.id === track.id && queue[queueIndex]?.id === track.id
+  return shuffle || !sameList
 }

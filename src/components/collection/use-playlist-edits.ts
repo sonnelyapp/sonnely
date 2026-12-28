@@ -26,6 +26,11 @@ function middle(el: Element) {
   return rect.top + rect.height / 2
 }
 
+/**
+ * Reorders and removes songs in the user's own playlist. Changes show right away and go back if Apple refuses them.
+ * "from" numbers only make sense together with the saved list they came from. Mixing the two could drop a song from
+ * the real playlist, so delayed work always reads both from `latest`.
+ */
 export function usePlaylistEdits(tracks: Track[], playlistId: string, editable: boolean) {
   const { music, libraryChanged } = useAppleMusic()
   const { notify } = usePlayer()
@@ -36,10 +41,6 @@ export function usePlaylistEdits(tracks: Track[], playlistId: string, editable: 
   const [saving, setSaving] = useState(false)
   const [dragIndex, setDragIndex] = useState<number | null>(null)
   const listRef = useRef<HTMLOListElement>(null)
-  const itemsRef = useRef(items)
-  useEffect(() => {
-    itemsRef.current = items
-  })
   const keyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Keep row keys and pending moves when a refresh echoes the last save.
@@ -54,6 +55,7 @@ export function usePlaylistEdits(tracks: Track[], playlistId: string, editable: 
     }
   }
 
+  // Rows without a library id cannot be matched with Apple's list
   const canEdit = editable && music !== null && saved.every((t) => t.libraryId)
 
   const cancelKeySave = () => {
@@ -80,7 +82,7 @@ export function usePlaylistEdits(tracks: Track[], playlistId: string, editable: 
       libraryChanged()
     } catch (error) {
       console.error(error)
-      setItems(itemsOf(saved))
+      setItems(itemsOf(latest.current.saved))
       if (error instanceof PlaylistChangedError) {
         notify(t.playlistChanged)
         libraryChanged()
@@ -91,6 +93,12 @@ export function usePlaylistEdits(tracks: Track[], playlistId: string, editable: 
       setSaving(false)
     }
   }
+
+  const latest = useRef({ items, saved, save })
+  useEffect(() => {
+    latest.current = { items, saved, save }
+  })
+  const saveLatest = () => void latest.current.save(latest.current.items, false)
 
   const remove = (index: number) => {
     if (saving) return
@@ -127,7 +135,7 @@ export function usePlaylistEdits(tracks: Track[], playlistId: string, editable: 
     if (dragIndex === null) return
     setDragIndex(null)
     if (saving) return
-    void save(itemsRef.current, false)
+    saveLatest()
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -140,7 +148,7 @@ export function usePlaylistEdits(tracks: Track[], playlistId: string, editable: 
       listRef.current?.children[to]?.querySelector<HTMLButtonElement>("[data-handle]")?.focus()
     })
     cancelKeySave()
-    keyTimer.current = setTimeout(() => void save(itemsRef.current, false), KEY_SAVE_DELAY_MS)
+    keyTimer.current = setTimeout(saveLatest, KEY_SAVE_DELAY_MS)
   }
 
   const handleEvents = (index: number) => ({

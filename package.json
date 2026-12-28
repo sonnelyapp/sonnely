@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "tsx --test src/lib/apple/*.test.ts src/lib/i18n/*.test.ts src/lib/lyrics/*.test.ts src/lib/lyrics/reading/*.test.ts src/lib/recap/*.test.ts src/lib/listening/*.test.ts",
+    "test": "tsx --test src/lib/apple/*.test.ts src/lib/i18n/*.test.ts src/lib/lyrics/*.test.ts src/lib/lyrics/reading/*.test.ts src/lib/recap/*.test.ts src/lib/listening/*.test.ts \"src/components/**/*.test.ts\"",
     "audit:deps": "pnpm audit --audit-level=high"
   },
   "dependencies": {

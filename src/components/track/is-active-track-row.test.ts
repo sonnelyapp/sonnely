@@ -32,3 +32,9 @@ test("a different queue length or a stale playing index falls back to song ident
 test("a unique song stays active at a different position in another list", () => {
   assert.equal(isActiveTrackRow(a, [a, b, b], 0, playing), true)
 })
+
+test("a song listed twice stays active while another list of the same length plays it", () => {
+  const other = { ...playing, queue: [b, a, b], queueIndex: 1 }
+  assert.equal(isActiveTrackRow(a, queue, 0, other), true)
+  assert.equal(isActiveTrackRow(a, queue, 2, other), true)
+})

@@ -472,7 +472,6 @@ export const en = {
     emptyNote: "Play a song, and the time you listen adds up here.",
     emptyRange: "No listening in this period.",
     startsOn: (date: string) => `Your listening time will be recorded from ${date}.`,
-    notStarted: "Listening time isn't recorded yet.",
     onDevice: "This is only saved on this computer. You can turn it off or clear it in Settings.",
     off: "Recording is off. Turn it on in Settings.",
     unavailable: "This computer can't save your listening time.",

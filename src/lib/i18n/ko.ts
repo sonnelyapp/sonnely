@@ -463,7 +463,6 @@ export const ko: Dictionary = {
     emptyNote: "노래를 틀면 들은 시간이 여기에 쌓여요.",
     emptyRange: "이 기간에는 들은 노래가 없어요.",
     startsOn: (date) => `${date}부터 들은 시간을 기록해요.`,
-    notStarted: "아직 들은 시간을 기록하지 않아요.",
     onDevice: "기록은 이 컴퓨터에만 저장돼요. 설정에서 끄거나 지울 수 있어요.",
     off: "기록이 꺼져 있어요. 설정에서 켤 수 있어요.",
     unavailable: "이 컴퓨터에는 들은 시간을 저장할 수 없어요.",

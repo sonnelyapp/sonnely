@@ -120,9 +120,7 @@ export function ListeningStats() {
     year: date.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric", month: "long", day: "numeric",
   })
   const status = recording && today && !recording.enabled ? t.off
-    : today && !canRecordListening(today, location.hostname)
-      ? LISTENING_RECORDS_FROM ? t.startsOn(formatDate(LISTENING_RECORDS_FROM)) : t.notStarted
-      : ""
+    : today && !canRecordListening(today, location.hostname) ? t.startsOn(formatDate(LISTENING_RECORDS_FROM)) : ""
 
   return (
     <div className={styles.page}>

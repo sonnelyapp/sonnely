@@ -14,7 +14,11 @@ export default function PrivacyPage() {
   const { serviceName: s } = LEGAL
 
   return (
-    <LegalDoc title="개인정보처리방침" other={{ href: "/terms", label: "이용약관 보기" }}>
+    <LegalDoc
+      title="개인정보처리방침"
+      effectiveDate={LEGAL.privacyDate}
+      other={{ href: "/terms", label: "이용약관 보기" }}
+    >
       <p>
         {LEGAL.operator}(이하 &ldquo;운영자&rdquo;)는 {s} 서비스(이하 &ldquo;서비스&rdquo;)를
         이용하는 분의 개인정보를 「개인정보 보호법」 등 관련 법령에 따라 보호하고, 관련 문의를 빠르게
@@ -89,8 +93,8 @@ export default function PrivacyPage() {
         <p>
           &ldquo;내 기록&rdquo; 화면에 들은 시간을 보여 주기 위해, 날짜별로 들은 시간과 들은 노래의 정보(식별자,
           제목, 가수 이름, 커버 주소)를 이용자 기기의 브라우저 저장소(IndexedDB)에만 저장합니다. 이 기록은
-          운영자에게 전송되지 않으며, 설정에서 언제든 끄거나 지울 수 있습니다.
-          {LISTENING_RECORDS_FROM && ` 이 기록은 ${formatReleaseDate(LISTENING_RECORDS_FROM, "ko")}부터 저장합니다.`}
+          운영자에게 전송되지 않으며, 설정에서 언제든 끄거나 지울 수 있습니다. 이 기록은{" "}
+          {formatReleaseDate(LISTENING_RECORDS_FROM, "ko")}부터 저장합니다.
         </p>
       </Clause>
 
@@ -172,7 +176,8 @@ export default function PrivacyPage() {
 
       <Clause title="9. 방침의 변경">
         <p>
-          이 방침은 {LEGAL.effectiveDate}부터 시행합니다. 내용이 바뀌면 시행 7일 전부터 서비스 안에
+          이 방침은 {LEGAL.privacyDate}부터 시행합니다. 그 전까지는 {LEGAL.previousPrivacyDate}부터 시행한
+          방침을 따르며, 달라지는 점은 3항의 듣기 기록입니다. 내용이 바뀌면 시행 7일 전부터 서비스 안에
           알리며, 이용자에게 불리한 중요한 변경은 30일 전부터 알립니다.
         </p>
       </Clause>

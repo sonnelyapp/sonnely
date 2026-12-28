@@ -2,7 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 
 import { CatalogUnavailable } from "@/components/apple/catalog-unavailable"
-import { ChartBody, ChartHeading, ChartSkeleton } from "@/components/player-page-ui"
+import { ChartBody, ChartHeading, ChartSkeleton } from "@/components/pages/chart"
 import { getSongChart } from "@/lib/apple/catalog"
 import { songsToTracks } from "@/lib/apple/convert"
 

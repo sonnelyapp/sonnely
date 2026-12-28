@@ -5,30 +5,17 @@ import { LoaderCircle, Maximize2, Pause, Play, SkipBack, SkipForward, Volume2, V
 
 import { CoverArt } from "@/components/cover-art"
 import { Button } from "@/components/ui/button"
-import { formatDuration } from "@/lib/format"
 import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
 import { LiveBadge } from "./live-badge"
 import { NowPlaying } from "./now-playing"
 import { RepeatButton, ShuffleButton } from "./play-mode-buttons"
-import { usePlayer } from "./player-provider"
-import { SeekSlider, VolumeSlider } from "./sliders"
+import { usePlaybackPosition, usePlayer } from "./player-context"
+import { ElapsedTime, RemainingTime, SeekSlider, VolumeSlider } from "./sliders"
 
 /** 화면 하단에 고정된 플레이어. 곡을 처음 재생하면 아래에서 올라와요 */
 export function PlayerBar() {
-  const {
-    current,
-    station,
-    isPlaying,
-    loading,
-    position,
-    duration,
-    volume,
-    toggle,
-    next,
-    prev,
-    toggleMute,
-  } = usePlayer()
+  const { current, station, isPlaying, loading, volume, toggle, next, prev, toggleMute } = usePlayer()
   const t = useT().player
   const live = station?.isLive === true
   const [expanded, setExpanded] = useState(false)
@@ -119,11 +106,11 @@ export function PlayerBar() {
             ) : (
               <div className="hidden w-full items-center gap-2 md:flex">
                 <span className="w-10 text-right text-[11px] text-muted-foreground tabular-nums">
-                  {formatDuration(position)}
+                  <ElapsedTime />
                 </span>
                 <SeekSlider />
                 <span className="w-10 text-[11px] text-muted-foreground tabular-nums">
-                  -{formatDuration(Math.max(0, duration - position))}
+                  <RemainingTime />
                 </span>
               </div>
             )}
@@ -152,15 +139,21 @@ export function PlayerBar() {
         </div>
 
         <div className={cn("absolute inset-x-0 top-0 h-0.5 bg-muted md:hidden", live && "hidden")}>
-          <div
-            className="h-full bg-primary"
-            style={{ width: `${duration > 0 ? (position / duration) * 100 : 0}%` }}
-          />
+          <ProgressFill />
         </div>
       </div>
       {/* 재생 바는 backdrop-blur 때문에 안쪽 fixed 요소의 기준이 되어서, 전체 화면은 바깥에 둬요 */}
       {expanded && <NowPlaying onClose={close} />}
     </>
+  )
+}
+
+/** Thin progress line on phones. Kept apart so the bar and the open player are not redrawn every second */
+function ProgressFill() {
+  const { duration } = usePlayer()
+  const position = usePlaybackPosition()
+  return (
+    <div className="h-full bg-primary" style={{ width: `${duration > 0 ? (position / duration) * 100 : 0}%` }} />
   )
 }
 

@@ -2,7 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 
 import { CatalogUnavailable } from "@/components/apple/catalog-unavailable"
-import { RadioHeading, RadioShelves, RadioSkeleton } from "@/components/player-page-ui"
+import { RadioHeading, RadioShelves, RadioSkeleton } from "@/components/pages/radio"
 import { getRadio } from "@/lib/apple/catalog"
 import { stationsToCards } from "@/lib/apple/convert"
 

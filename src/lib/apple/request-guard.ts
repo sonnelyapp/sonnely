@@ -65,7 +65,7 @@ export function isAllowedApiOrigin(origin: string): boolean {
   return false
 }
 
-export function isProductionRuntime(): boolean {
+function isProductionRuntime(): boolean {
   return process.env.VERCEL_ENV === "production"
 }
 

@@ -24,7 +24,9 @@ import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { AppleMusicMark } from "@/components/apple/apple-music-mark"
 import { NewPlaylistDialog } from "@/components/library/new-playlist-dialog"
 import { RemoveFromLibraryDialog } from "@/components/library/remove-from-library-dialog"
-import { usePlayer } from "@/components/player/player-provider"
+import { usePlayer } from "@/components/player/player-context"
+import { menuItemClass, menuPopupClass } from "@/components/ui/menu-styles"
+import { useCopyLink } from "@/components/use-copy-link"
 import {
   addToPlaylist,
   addTrackToLibrary,
@@ -34,31 +36,14 @@ import {
   removeTrackFromLibrary,
   setLoved,
 } from "@/lib/apple/library"
-import { copyText, trackAppleMusicUrl } from "@/lib/apple/share-link"
+import { trackAppleMusicUrl } from "@/lib/apple/share-link"
 import { albumHref, artistHref } from "@/lib/format"
 import { useT } from "@/lib/i18n/locale"
 import { isPlayable, type Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-export const menuPopupClass = cn(
-  "min-w-56 rounded-xl bg-popover p-1 text-popover-foreground shadow-xl ring-1 ring-foreground/10 outline-none",
-  "max-h-[min(var(--available-height),22rem)] overflow-y-auto",
-  "origin-(--transform-origin) transition-[scale,opacity] duration-150",
-  "data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:opacity-0"
-)
-
-export const menuItemClass = cn(
-  "flex h-9 w-full cursor-default items-center gap-2.5 rounded-lg px-2.5 text-sm outline-none select-none",
-  "data-[highlighted]:bg-muted data-[popup-open]:bg-muted data-[disabled]:opacity-50",
-  "[&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground"
-)
-
 type Playlist = { id: string; name: string }
 
-/**
- * 곡 줄 끝의 ⋯ 메뉴: 다음에 재생·나중에 재생, 보관함에 추가·삭제, 좋아요, 플레이리스트에 담기, 앨범·아티스트로 가기.
- * 열 때마다 이 곡이 보관함에 있는지, 좋아요했는지, 담을 수 있는 내 플레이리스트를 새로 물어봐요.
- */
 export function TrackMenu({
   track,
   className,
@@ -66,7 +51,6 @@ export function TrackMenu({
 }: {
   track: Track
   className?: string
-  /** 내 플레이리스트 화면에서만: "이 플레이리스트에서 빼기" */
   onRemoveFromPlaylist?: () => void
 }) {
   const { status, music, authorized, connect, libraryChanged } = useAppleMusic()
@@ -77,7 +61,7 @@ export function TrackMenu({
   const [playlists, setPlaylists] = useState<Playlist[] | null>(null)
   const [creating, setCreating] = useState(false)
   const [removing, setRemoving] = useState(false)
-  /** 메뉴가 다 닫히고 나서 창을 열어요 (메뉴가 포커스를 되돌리며 창을 덮지 않게) */
+  // Wait for the menu to restore focus before opening a dialog.
   const afterClose = useRef<"create" | "remove" | null>(null)
 
   const ready = authorized && music !== null
@@ -117,17 +101,7 @@ export function TrackMenu({
     }
   }
 
-  const shareUrl = trackAppleMusicUrl(track)
-  const copyLink = () => {
-    if (!shareUrl) return
-    copyText(shareUrl).then(
-      () => notify(t.track.linkCopied),
-      (error) => {
-        console.error(error)
-        notify(t.track.linkCopyFailed)
-      }
-    )
-  }
+  const copyLink = useCopyLink(trackAppleMusicUrl(track))
 
   const toggleLove = () => {
     if (!music || loved === null) return
@@ -221,52 +195,20 @@ export function TrackMenu({
                     {loved ? t.track.unfavorite : t.track.favorite}
                   </Menu.Item>
 
-                  <Menu.SubmenuRoot>
-                    <Menu.SubmenuTrigger className={menuItemClass} disabled={!canSave}>
-                      <ListPlus />
-                      {t.track.addToPlaylist}
-                      <ChevronRight className="ml-auto" />
-                    </Menu.SubmenuTrigger>
-                    <Menu.Portal>
-                      <Menu.Positioner side="right" align="start" sideOffset={-4} collisionPadding={8} className="z-50">
-                        <Menu.Popup className={menuPopupClass}>
-                          <Menu.Item
-                            className={menuItemClass}
-                            onClick={() => {
-                              afterClose.current = "create"
-                            }}
-                          >
-                            <Plus />
-                            {t.track.newPlaylist}
-                          </Menu.Item>
-                          {playlists === null ? (
-                            <div className="px-2.5 py-2 text-xs text-muted-foreground">{t.track.loading}</div>
-                          ) : (
-                            playlists.length > 0 && (
-                              <>
-                                <Menu.Separator className="mx-2 my-1 h-px bg-border" />
-                                {playlists.map((playlist) => (
-                                  <Menu.Item
-                                    key={playlist.id}
-                                    className={menuItemClass}
-                                    onClick={() =>
-                                      music &&
-                                      void run(
-                                        () => addToPlaylist(music, playlist.id, [track]),
-                                        t.track.addedToPlaylist(playlist.name)
-                                      )
-                                    }
-                                  >
-                                    <span className="truncate">{playlist.name}</span>
-                                  </Menu.Item>
-                                ))}
-                              </>
-                            )
-                          )}
-                        </Menu.Popup>
-                      </Menu.Positioner>
-                    </Menu.Portal>
-                  </Menu.SubmenuRoot>
+                  <AddToPlaylistMenu
+                    playlists={playlists}
+                    disabled={!canSave}
+                    onCreate={() => {
+                      afterClose.current = "create"
+                    }}
+                    onAdd={(playlist) =>
+                      music &&
+                      void run(
+                        () => addToPlaylist(music, playlist.id, [track]),
+                        t.track.addedToPlaylist(playlist.name)
+                      )
+                    }
+                  />
                 </>
               )}
 
@@ -282,7 +224,7 @@ export function TrackMenu({
                 <UserRound />
                 {t.track.goToArtist}
               </Menu.LinkItem>
-              {shareUrl && (
+              {copyLink && (
                 <Menu.Item className={menuItemClass} onClick={copyLink}>
                   <Link2 />
                   {t.track.copyLink}
@@ -303,5 +245,52 @@ export function TrackMenu({
         />
       )}
     </>
+  )
+}
+
+function AddToPlaylistMenu({
+  playlists,
+  disabled,
+  onCreate,
+  onAdd,
+}: {
+  playlists: Playlist[] | null
+  disabled: boolean
+  onCreate: () => void
+  onAdd: (playlist: Playlist) => void
+}) {
+  const t = useT().track
+  return (
+    <Menu.SubmenuRoot>
+      <Menu.SubmenuTrigger className={menuItemClass} disabled={disabled}>
+        <ListPlus />
+        {t.addToPlaylist}
+        <ChevronRight className="ml-auto" />
+      </Menu.SubmenuTrigger>
+      <Menu.Portal>
+        <Menu.Positioner side="right" align="start" sideOffset={-4} collisionPadding={8} className="z-50">
+          <Menu.Popup className={menuPopupClass}>
+            <Menu.Item className={menuItemClass} onClick={onCreate}>
+              <Plus />
+              {t.newPlaylist}
+            </Menu.Item>
+            {playlists === null ? (
+              <div className="px-2.5 py-2 text-xs text-muted-foreground">{t.loading}</div>
+            ) : (
+              playlists.length > 0 && (
+                <>
+                  <Menu.Separator className="mx-2 my-1 h-px bg-border" />
+                  {playlists.map((playlist) => (
+                    <Menu.Item key={playlist.id} className={menuItemClass} onClick={() => onAdd(playlist)}>
+                      <span className="truncate">{playlist.name}</span>
+                    </Menu.Item>
+                  ))}
+                </>
+              )
+            )}
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.SubmenuRoot>
   )
 }

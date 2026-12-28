@@ -8,6 +8,7 @@ import { AppVersionSetting } from "@/components/settings/app-version"
 import { CloseToTraySetting } from "@/components/settings/close-to-tray"
 import { DiscordPresenceSetting } from "@/components/settings/discord-presence"
 import { LanguageSetting } from "@/components/settings/language-setting"
+import { ListeningRecord } from "@/components/settings/listening-record"
 import { SettingsList, SettingsTitle } from "@/components/settings/settings-ui"
 import { ThemeSetting } from "@/components/theme/theme-setting"
 
@@ -22,6 +23,7 @@ export default function SettingsPage() {
         <LanguageSetting />
       </SettingsList>
       <AutoplaySetting />
+      <ListeningRecord />
       <SleepTimerSetting />
       <CloseToTraySetting />
       <DiscordPresenceSetting />

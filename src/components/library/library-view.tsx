@@ -5,12 +5,7 @@ import { useSearchParams } from "next/navigation"
 import { type ReactNode, useEffect, useState } from "react"
 
 import { ConnectPrompt } from "@/components/apple/connect-prompt"
-import {
-  type ApiState,
-  fetchMeResource,
-  loadMePages,
-  useAppleProgressiveLoader,
-} from "@/components/apple/use-apple-api"
+import { type ApiState, useAppleProgressiveLoader } from "@/components/apple/use-apple-api"
 import { ArtistCard, CollectionCard } from "@/components/collection/collection-card"
 import { LibraryAuthExpired, LibraryLoadError } from "@/components/library/library-load-error"
 import { loadLibraryPlaylists } from "@/components/library/load-library-playlists"
@@ -33,6 +28,7 @@ import {
   LIBRARY_RECENT_KEY,
   LIBRARY_SONGS_KEY,
 } from "@/lib/apple/me-cache"
+import { appleGet, loadPages } from "@/lib/apple/music-request"
 import type { AmAlbum, AmArtist, AmList, AmPlaylist, AmSong, AmStation } from "@/lib/apple/types"
 import { useT } from "@/lib/i18n/locale"
 import type { ArtistSummary, Collection, Track } from "@/lib/types"
@@ -59,10 +55,6 @@ function tabCopy(t: ReturnType<typeof useT>, tab: Tab) {
   }
 }
 
-function emptyText(t: ReturnType<typeof useT>, tab: Tab): string {
-  return tabCopy(t, tab).empty
-}
-
 /** 보관함은 아주 클 수 있어서 앞에서부터 이만큼만 보여줘요 */
 const MAX_ITEMS = 500
 /** 첫 화면용으로 작게 받고, 이어서 큰 덩어리로 받아요 */
@@ -70,6 +62,8 @@ const FIRST_PAGE = 25
 const PAGE_SIZE = 100
 /** DOM에 한 번에 너무 많이 그리지 않아요 */
 const TRACK_RENDER_CHUNK = 80
+
+const CARD_GRID = "grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
 
 function toTab(value: string | null): Tab {
   return TAB_IDS.includes(value as Tab) ? (value as Tab) : "recent"
@@ -91,11 +85,11 @@ export function LibraryView() {
         aria-label={t.library.lists}
         className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:hidden"
       >
-        {TAB_IDS.map((id) => (
+        {([...TAB_IDS, "stats"] as const).map((id) => (
           <Link
             key={id}
-            href={id === "recent" ? "/library" : `/library?tab=${id}`}
-            scroll={false}
+            href={id === "stats" ? "/stats" : id === "recent" ? "/library" : `/library?tab=${id}`}
+            scroll={id === "stats"}
             aria-current={id === tab ? "page" : undefined}
             className={cn(
               "inline-flex h-9 shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition-colors",
@@ -104,7 +98,7 @@ export function LibraryView() {
                 : "text-muted-foreground hover:border-foreground/30 hover:text-foreground"
             )}
           >
-            {tabCopy(t, id).label}
+            {id === "stats" ? t.nav.stats : tabCopy(t, id).label}
           </Link>
         ))}
       </nav>
@@ -121,7 +115,7 @@ export function LibraryView() {
 function RecentTracks() {
   const t = useT()
   const state = useAppleProgressiveLoader<Track[]>(LIBRARY_RECENT_KEY, (music, push) =>
-    loadMePages<AmSong, Track[]>(music, push, {
+    loadPages<AmSong, Track[]>(music, push, {
       path: "/v1/me/recent/played/tracks",
       // catalog를 붙여 보관함 곡의 카탈로그 아이디를 받아요 (재생 아이디 짝이 맞아요)
       query: { types: "songs,library-songs", include: "catalog" },
@@ -130,16 +124,15 @@ function RecentTracks() {
       maxItems: 60,
       map: songsToTracks,
       merge: appendById,
-      empty: [],
     })
   )
-  return <TrackListState state={state} empty={emptyText(t, "recent")} />
+  return <TrackListState state={state} empty={tabCopy(t, "recent").empty} />
 }
 
 function LibrarySongs() {
   const t = useT()
   const state = useAppleProgressiveLoader<Track[]>(LIBRARY_SONGS_KEY, (music, push) =>
-    loadMePages<AmSong, Track[]>(music, push, {
+    loadPages<AmSong, Track[]>(music, push, {
       path: "/v1/me/library/songs",
       // include=catalog 없이 playParams.catalogId로 재생 아이디를 맞춰요
       firstPageSize: FIRST_PAGE,
@@ -147,23 +140,22 @@ function LibrarySongs() {
       maxItems: MAX_ITEMS,
       map: songsToTracks,
       merge: appendById,
-      empty: [],
     })
   )
-  return <TrackListState state={state} empty={emptyText(t, "songs")} sortTab="songs" />
+  return <TrackListState state={state} empty={tabCopy(t, "songs").empty} sortTab="songs" />
 }
 
 function LibraryPlaylists() {
   const t = useT()
   const state = useAppleProgressiveLoader<Collection[]>(LIBRARY_PLAYLISTS_KEY, loadLibraryPlaylists)
-  return <GridState state={state} empty={emptyText(t, "playlists")} sortTab="playlists" />
+  return <GridState state={state} empty={tabCopy(t, "playlists").empty} sortTab="playlists" />
 }
 
 function LibraryAlbums() {
   const t = useT()
   const state = useAppleProgressiveLoader<Collection[]>("library-albums", async (music, push) => {
     // 최근 담은 앨범을 먼저 그리고, 나머지 보관함 앨범은 뒤에서 이어 붙여요
-    const recentPage = await fetchMeResource<AmList<AmAlbum>>(music, "/v1/me/library/recently-added", {
+    const recentPage = await appleGet<AmList<AmAlbum>>(music, "/v1/me/library/recently-added", {
       limit: FIRST_PAGE,
     })
     const recent = toCollections(recentPage.data.filter((item) => item.type === "library-albums"))
@@ -172,7 +164,7 @@ function LibraryAlbums() {
     push(acc)
 
     for (let offset = 0, limit = FIRST_PAGE; offset < MAX_ITEMS; ) {
-      const page = await fetchMeResource<AmList<AmAlbum>>(music, "/v1/me/library/albums", {
+      const page = await appleGet<AmList<AmAlbum>>(music, "/v1/me/library/albums", {
         limit,
         offset,
       })
@@ -187,41 +179,33 @@ function LibraryAlbums() {
       limit = PAGE_SIZE
     }
   })
-  return <GridState state={state} empty={emptyText(t, "albums")} sortTab="albums" />
+  return <GridState state={state} empty={tabCopy(t, "albums").empty} sortTab="albums" />
 }
 
 /** 최근에 보관함에 담은 앨범·플레이리스트·라디오 스테이션 (Apple은 한 번에 25개씩 줘요) */
 function RecentlyAdded() {
   const t = useT()
   const state = useAppleProgressiveLoader<AddedItem[]>(LIBRARY_ADDED_KEY, (music, push) =>
-    loadMePages<AmAlbum | AmPlaylist | AmStation, AddedItem[]>(music, push, {
+    loadPages<AmAlbum | AmPlaylist | AmStation, AddedItem[]>(music, push, {
       path: "/v1/me/library/recently-added",
       firstPageSize: 25,
       pageSize: 25,
       maxItems: 100,
       map: toAddedItems,
       merge: appendById,
-      empty: [],
     })
   )
   if (state.status !== "done") return <Pending state={state} />
   // 방금 보관함에서 지운 앨범·플레이리스트는 목록을 새로 받기 전에도 바로 숨겨요
   const items = state.data.filter((entry) => entry.kind === "station" || !wasRemovedFromLibraryId(entry.id))
-  if (items.length === 0) return <Empty>{emptyText(t, "added")}</Empty>
+  if (items.length === 0) return <Empty>{tabCopy(t, "added").empty}</Empty>
   return (
-    <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+    <div className={CARD_GRID}>
       {items.map((entry) =>
         entry.kind === "station" ? (
           <StationCard key={`station-${entry.id}`} station={entry.station} />
         ) : (
-          <CollectionCard
-            key={`${entry.item.kind}-${entry.id}`}
-            item={
-              entry.item.kind === "playlist" && !entry.item.subtitle
-                ? { ...entry.item, subtitle: t.library.myPlaylist }
-                : entry.item
-            }
-          />
+          <LibraryCard key={`${entry.item.kind}-${entry.id}`} item={entry.item} />
         )
       )}
     </div>
@@ -232,7 +216,7 @@ function RecentlyAdded() {
 function LibraryArtists() {
   const t = useT()
   const state = useAppleProgressiveLoader<ArtistSummary[]>("library-artists", (music, push) =>
-    loadMePages<AmArtist, ArtistSummary[]>(music, push, {
+    loadPages<AmArtist, ArtistSummary[]>(music, push, {
       path: "/v1/me/library/artists",
       query: { include: "catalog" },
       firstPageSize: FIRST_PAGE,
@@ -244,11 +228,10 @@ function LibraryArtists() {
           return (catalog && artistToSummary(catalog)) ?? []
         }),
       merge: appendById,
-      empty: [],
     })
   )
   if (state.status !== "done") return <Pending state={state} />
-  if (state.data.length === 0) return <Empty>{emptyText(t, "artists")}</Empty>
+  if (state.data.length === 0) return <Empty>{tabCopy(t, "artists").empty}</Empty>
   return (
     <div className="grid grid-cols-3 gap-x-5 gap-y-7 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8">
       {state.data.map((artist) => (
@@ -305,13 +288,12 @@ function ChunkedTrackList({ tracks, toolbar }: { tracks: Track[]; toolbar?: Reac
   )
 }
 
-function GridState({ state, empty, sortTab }: { state: ApiState<Collection[]>; empty: string; sortTab?: SortTab }) {
+function GridState({ state, empty, sortTab }: { state: ApiState<Collection[]>; empty: string; sortTab: SortTab }) {
   if (state.status !== "done") return <Pending state={state} />
   // 방금 보관함에서 지운 앨범·플레이리스트는 목록을 새로 받기 전에도 바로 숨겨요
   const items = state.data.filter((c) => !wasRemovedFromLibraryId(c.id))
   if (items.length === 0) return <Empty>{empty}</Empty>
-  if (sortTab) return <SortedGrid items={items} tab={sortTab} />
-  return <CollectionGrid items={items} />
+  return <SortedGrid items={items} tab={sortTab} />
 }
 
 function SortedGrid({ items, tab }: { items: Collection[]; tab: SortTab }) {
@@ -319,23 +301,19 @@ function SortedGrid({ items, tab }: { items: Collection[]; tab: SortTab }) {
   return (
     <section className="flex flex-col gap-3">
       <SortMenu value={sort} options={options} onChange={setSort} className="-mr-3 self-end" />
-      <CollectionGrid items={sorted} />
+      <div className={CARD_GRID}>
+        {sorted.map((item) => (
+          <LibraryCard key={item.id} item={item} />
+        ))}
+      </div>
     </section>
   )
 }
 
-function CollectionGrid({ items }: { items: Collection[] }) {
+/** 만든 사람 이름이 없는 플레이리스트는 내가 만든 거라 "내 플레이리스트"라고 적어요 */
+function LibraryCard({ item }: { item: Collection }) {
   const myPlaylist = useT().library.myPlaylist
-  return (
-    <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-      {items.map((item) => (
-        <CollectionCard
-          key={item.id}
-          item={item.kind === "playlist" && !item.subtitle ? { ...item, subtitle: myPlaylist } : item}
-        />
-      ))}
-    </div>
-  )
+  return <CollectionCard item={item.kind === "playlist" && !item.subtitle ? { ...item, subtitle: myPlaylist } : item} />
 }
 
 function Pending({ state, rows = false }: { state: ApiState<unknown>; rows?: boolean }) {
@@ -345,7 +323,7 @@ function Pending({ state, rows = false }: { state: ApiState<unknown>; rows?: boo
   return rows ? <LibrarySkeleton /> : <GridSkeleton />
 }
 
-function Empty({ children }: { children: React.ReactNode }) {
+function Empty({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-col items-center rounded-xl border border-dashed px-6 py-16 text-center text-sm text-muted-foreground">
       {children}

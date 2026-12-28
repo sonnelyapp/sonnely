@@ -1,5 +1,5 @@
 import { GUARD_HEADER } from "./guard-header"
-import { isAppleAuthError, isTransientAppleError } from "./music-request"
+import { isAppleAuthError, isTransientAppleError } from "./apple-errors"
 import type { MusicKitInstance } from "./musickit-client"
 
 /**

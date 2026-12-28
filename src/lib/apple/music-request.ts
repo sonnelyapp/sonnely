@@ -1,78 +1,82 @@
+import { isAppleAuthError, isTransientAppleError } from "./apple-errors"
 import { fetchMeJson } from "./me-client"
 import type { MusicKitInstance } from "./musickit-client"
+import type { AmList } from "./types"
 
-function errorName(error: unknown): string {
-  if (error && typeof error === "object" && "name" in error) return String((error as { name: unknown }).name)
-  return ""
-}
-
-function errorText(error: unknown): string {
-  if (error instanceof Error) return `${error.name} ${error.message}`
-  return String(error)
-}
-
-/** Apple 쪽 일시 장애. 잠깐 기다렸다 다시 부르면 될 때가 있어요 */
-export function isTransientAppleError(error: unknown): boolean {
-  const name = errorName(error)
-  if (name === "SERVER_ERROR" || name === "SERVICE_UNAVAILABLE" || name === "NETWORK_ERROR") return true
-  return /\b(500|502|503|504)\b/.test(errorText(error))
-}
-
-/** 사용자 토큰이 없거나 만료·거부된 경우 */
-export function isAppleAuthError(error: unknown): boolean {
-  const name = errorName(error)
-  // 우리 서버 검사가 막은 403 은 Apple 로그인과 상관없어요 (me-client PROXY_FORBIDDEN)
-  if (name === "PROXY_FORBIDDEN") return false
-  if (
-    name === "ACCESS_DENIED" ||
-    name === "UNAUTHORIZED_ERROR" ||
-    name === "AUTHORIZATION_ERROR" ||
-    name === "TOKEN_EXPIRED"
-  ) {
-    return true
-  }
-  return /\b(401|403)\b/.test(errorText(error))
-}
-
-/** 빈 플레이리스트 tracks 처럼 Apple 이 없는 목록에 404를 줄 때 */
-export function isAppleNotFoundError(error: unknown): boolean {
-  if (error && typeof error === "object" && "status" in error && (error as { status: unknown }).status === 404) {
-    return true
-  }
-  if (errorName(error) === "NOT_FOUND") return true
-  return /\b404\b/.test(errorText(error))
-}
+type Query = Record<string, string | number>
 
 function wait(ms: number) {
   return new Promise((resolve) => window.setTimeout(resolve, ms))
 }
 
-/** Apple 일시 오류면 최대 3번까지 다시 시도해요 */
+/** Tries up to three times while Apple has a passing problem */
 export async function withAppleRetry<T>(run: () => Promise<T>): Promise<T> {
-  let last: unknown
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; ; attempt++) {
     try {
       return await run()
     } catch (error) {
-      last = error
       if (isAppleAuthError(error) || !isTransientAppleError(error) || attempt === 2) throw error
       await wait(400 * 2 ** attempt)
     }
   }
-  throw last
+}
+
+/** Reads one Apple Music API address. Library (/v1/me) reads fall back to our proxy when Apple fails */
+export async function appleGet<T>(music: MusicKitInstance, path: string, query?: Query): Promise<T> {
+  if (/^\/?v1\/me\//.test(path)) return withAppleRetry(() => fetchMeJson<T>(music, path, query))
+  return withAppleRetry(async () => (await music.api.music<T>(path, query)).data)
+}
+
+type PageOptions<TItem, TOut> = {
+  path: string
+  query?: Query
+  /** A small first page puts something on screen sooner */
+  firstPageSize?: number
+  pageSize?: number
+  maxItems: number
+  map: (items: TItem[]) => TOut
+  merge: (prev: TOut, page: TOut) => TOut
+}
+
+/** Reads a list page by page and pushes everything read so far after each one */
+export async function loadPages<TItem, TOut>(
+  music: MusicKitInstance,
+  push: (data: TOut) => void,
+  { path, query, firstPageSize, pageSize = 100, maxItems, map, merge }: PageOptions<TItem, TOut>
+): Promise<void> {
+  let loaded: TOut | undefined
+  let limit = firstPageSize ?? pageSize
+  for (let offset = 0; offset < maxItems; ) {
+    const { data, next } = await appleGet<AmList<TItem>>(music, path, { ...query, limit, offset })
+    loaded = loaded === undefined ? map(data) : merge(loaded, map(data))
+    push(loaded)
+    offset += data.length
+    if (!next || data.length === 0) break
+    limit = pageSize
+  }
+}
+
+/** The same, for callers that only need the complete list */
+export async function fetchAllPages<T>(music: MusicKitInstance, path: string, maxItems: number): Promise<T[]> {
+  let items: T[] = []
+  await loadPages<T, T[]>(music, (all) => (items = all), {
+    path,
+    maxItems,
+    map: (page) => page,
+    merge: (all, page) => [...all, ...page],
+  })
+  return items
 }
 
 /**
- * 연결은 됐는데 보관함 API가 안 되는 깨진 토큰인지 확인해요.
- * auth → 다시 로그인 필요, server → Apple 일시 장애일 수 있음
+ * Finds out whether the library still answers this login.
+ * "auth" means signing in again is needed. "server" can be a passing problem at Apple.
  */
 export async function probeLibraryAccess(music: MusicKitInstance): Promise<"ok" | "auth" | "server"> {
   try {
-    // fetchMeJson: 공식 우선, 500이면 amp 프록시
-    await withAppleRetry(() => fetchMeJson(music, "/v1/me/library/songs", { limit: 1 }))
+    await appleGet(music, "/v1/me/library/songs", { limit: 1 })
     return "ok"
   } catch (error) {
-    if (isAppleAuthError(error)) return "auth"
-    return "server"
+    return isAppleAuthError(error) ? "auth" : "server"
   }
 }

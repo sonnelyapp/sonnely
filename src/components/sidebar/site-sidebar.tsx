@@ -13,7 +13,7 @@ import { UpdateBubble } from "./update-bubble"
  */
 export function SiteSidebar() {
   return (
-    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar md:flex">
+    <aside className="sticky top-0 z-30 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar md:flex">
       <SidebarTop />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-3 [scrollbar-width:thin]">
         <Suspense fallback={<SideNavView />}>

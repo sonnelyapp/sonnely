@@ -14,8 +14,8 @@ import { autoplaySetting } from "./autoplay"
 import { LiveBadge } from "./live-badge"
 import { LyricsView } from "./lyrics-view"
 import { RepeatButton, ShuffleButton } from "./play-mode-buttons"
-import { usePlayer } from "./player-provider"
-import { SeekSlider, VolumeSlider } from "./sliders"
+import { usePlayer } from "./player-context"
+import { ElapsedTime, RemainingTime, SeekSlider, VolumeSlider } from "./sliders"
 
 /** 재생 화면 여러 모드가 같이 쓰는 조각: 곡 제목, 재생 컨트롤, 옆 칸(가사·다음 곡·곡 정보) */
 
@@ -58,22 +58,9 @@ export const SLIDER_CLASS =
   "[&_[data-slot=slider-range]]:bg-foreground [&_[data-slot=slider-thumb]]:border-0 [&_[data-slot=slider-thumb]]:bg-foreground [&_[data-slot=slider-track]]:bg-foreground/15"
 
 export function Controls({ compact = false }: { compact?: boolean }) {
-  const {
-    current,
-    station,
-    isPlaying,
-    loading,
-    position,
-    duration,
-    volume,
-    toggle,
-    next,
-    prev,
-    toggleMute,
-  } = usePlayer()
+  const { current, station, isPlaying, loading, volume, toggle, next, prev, toggleMute } = usePlayer()
   const t = useT()
   if (!current) return null
-  const remaining = Math.max(0, duration - position)
   const live = station?.isLive === true
 
   return (
@@ -84,8 +71,12 @@ export function Controls({ compact = false }: { compact?: boolean }) {
         <div>
           <SeekSlider className={SLIDER_CLASS} />
           <div className="mt-2 flex justify-between text-xs font-semibold text-muted-foreground tabular-nums">
-            <span>{formatDuration(position)}</span>
-            <span>-{formatDuration(remaining)}</span>
+            <span>
+              <ElapsedTime />
+            </span>
+            <span>
+              <RemainingTime />
+            </span>
           </div>
         </div>
       )}
@@ -330,7 +321,7 @@ export function QueueList({ limit }: { limit?: number }) {
   )
 }
 
-export function TrackDetails({ track, onNavigate }: { track: Track; onNavigate: () => void }) {
+function TrackDetails({ track, onNavigate }: { track: Track; onNavigate: () => void }) {
   const t = useT().nowPlaying
   const locale = useLocale()
   const rows = [

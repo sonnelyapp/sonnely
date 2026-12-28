@@ -2,7 +2,7 @@
 
 import { LoaderCircle, Pause, Play } from "lucide-react"
 
-import { usePlayer } from "@/components/player/player-provider"
+import { usePlayer } from "@/components/player/player-context"
 import { useT } from "@/lib/i18n/locale"
 import { isPlayable, type Track } from "@/lib/types"
 import { cn } from "@/lib/utils"

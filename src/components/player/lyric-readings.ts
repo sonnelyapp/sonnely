@@ -5,14 +5,11 @@ import { useEffect, useMemo, useSyncExternalStore } from "react"
 import { useLocale } from "@/lib/i18n/locale"
 import type { Lyrics } from "@/lib/lyrics/format"
 import { detectReadingLang, lyricReadings, type ReadingScript } from "@/lib/lyrics/reading"
-import { storedSetting } from "@/lib/stored-setting"
-import { usePlayer } from "./player-provider"
+import { storedFlag } from "@/lib/stored-setting"
+import { usePlayer } from "./player-context"
 
 /** Pronunciation under lyric lines. Off by default so dictionaries load only when asked. */
-const setting = storedSetting<boolean>("sonnely:lyric-readings", false, (raw) =>
-  raw === "true" ? true : raw === "false" ? false : undefined
-)
-export const useLyricReadingsEnabled = setting.useValue
+const setting = storedFlag("sonnely:lyric-readings", false)
 export const setLyricReadingsEnabled = setting.set
 
 type Status = "idle" | "loading" | "ready" | "error"
@@ -89,7 +86,7 @@ export type LyricReadingsState = {
 }
 
 export function useLyricReadings(lyrics: Lyrics | null | undefined): LyricReadingsState {
-  const enabled = useLyricReadingsEnabled()
+  const enabled = setting.useValue()
   const locale = useLocale()
   const { current } = usePlayer()
   const songId = current?.id ?? null

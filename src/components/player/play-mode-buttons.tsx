@@ -4,7 +4,7 @@ import { Repeat, Repeat1, Shuffle } from "lucide-react"
 
 import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
-import { usePlayer } from "./player-provider"
+import { usePlayer } from "./player-context"
 
 /** 켜져 있으면 진하게 + 아래 점. 꺼져 있으면 흐리게. 라디오는 순서를 라디오가 정해서 못 눌러요 */
 function ModeButton({

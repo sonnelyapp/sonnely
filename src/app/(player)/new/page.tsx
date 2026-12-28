@@ -2,7 +2,7 @@ import { Suspense } from "react"
 import type { Metadata } from "next"
 
 import { CatalogUnavailable } from "@/components/apple/catalog-unavailable"
-import { NewBody, NewSkeleton, NewTitle } from "@/components/player-page-ui"
+import { NewBody, NewSkeleton, NewTitle } from "@/components/pages/new"
 import { getNewReleases } from "@/lib/apple/catalog"
 import { songsToTracks, toCollections } from "@/lib/apple/convert"
 

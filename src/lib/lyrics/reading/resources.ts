@@ -1,5 +1,6 @@
 import { dictionaryPath } from "./assets"
-import type { ReadingResources, Tokenizer } from "./engine"
+import type { ReadingResources } from "./engine"
+import type { Tokenizer } from "./japanese"
 import type { PronouncingDictionary } from "./english"
 
 export function createResources(): ReadingResources {

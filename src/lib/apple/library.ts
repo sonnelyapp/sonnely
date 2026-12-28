@@ -6,8 +6,9 @@
 
 import type { Track } from "@/lib/types"
 import { songToTrack } from "./convert"
+import { isAppleNotFoundError } from "./apple-errors"
 import { deleteMe, fetchMeJson, writeMe } from "./me-client"
-import { isAppleNotFoundError } from "./music-request"
+import { fetchAllPages } from "./music-request"
 import type { MusicKitInstance } from "./musickit-client"
 import { STOREFRONT } from "./storefront"
 import type { AmList, AmPlaylist, AmSong } from "./types"
@@ -191,22 +192,10 @@ export function setLoved(music: MusicKitInstance, track: Track, loved: boolean) 
     : send(music, path, "DELETE")
 }
 
-/** 곡을 넣을 수 있는 내 플레이리스트 (남이 만든 걸 담아 둔 건 빼요). 100개씩 이어서 최대 500개 */
-export async function getEditablePlaylists(music: MusicKitInstance) {
-  const out: { id: string; name: string }[] = []
-  let offset = 0
-  while (offset < 500) {
-    const page = await fetchMeJson<AmList<AmPlaylist>>(music, "/v1/me/library/playlists", {
-      limit: 100,
-      offset,
-    })
-    for (const p of page.data) {
-      if (p.attributes?.canEdit) out.push({ id: p.id, name: p.attributes.name })
-    }
-    if (!page.next || page.data.length === 0) break
-    offset += page.data.length
-  }
-  return out
+/** Playlists the user can add songs to, so not the ones saved from other people */
+export async function getEditablePlaylists(music: MusicKitInstance): Promise<{ id: string; name: string }[]> {
+  const playlists = await fetchAllPages<AmPlaylist>(music, "/v1/me/library/playlists", 500)
+  return playlists.flatMap(({ id, attributes }) => (attributes?.canEdit ? { id, name: attributes.name } : []))
 }
 
 export function addToPlaylist(music: MusicKitInstance, playlistId: string, tracks: Track[]) {

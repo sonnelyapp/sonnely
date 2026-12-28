@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react"
 
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
-import { usePlayer } from "@/components/player/player-provider"
+import { usePlayer } from "@/components/player/player-context"
 import { SettingsSheet } from "@/components/settings/settings-ui"
 import { Button } from "@/components/ui/button"
 import { createPlaylist } from "@/lib/apple/library"

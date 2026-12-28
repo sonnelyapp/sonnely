@@ -1,5 +1,5 @@
 /** Volume restored by unmuting when no mute button or shortcut muted the sound */
-export const DEFAULT_UNMUTE_VOLUME = 0.8
+const DEFAULT_UNMUTE_VOLUME = 0.8
 
 export type MuteToggle = {
   volume: number

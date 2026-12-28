@@ -8,8 +8,9 @@ import { Check, Ellipsis, Link2, Pencil, Plus, Trash2 } from "lucide-react"
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { EditPlaylistDialog } from "@/components/library/edit-playlist-dialog"
 import { RemoveFromLibraryDialog } from "@/components/library/remove-from-library-dialog"
-import { usePlayer } from "@/components/player/player-provider"
-import { menuItemClass, menuPopupClass } from "@/components/track/track-menu"
+import { usePlayer } from "@/components/player/player-context"
+import { menuItemClass, menuPopupClass } from "@/components/ui/menu-styles"
+import { useCopyLink } from "@/components/use-copy-link"
 import {
   addToLibrary,
   type CollectionRef,
@@ -17,7 +18,7 @@ import {
   removeCollectionFromLibrary,
   wasRemovedFromLibraryId,
 } from "@/lib/apple/library"
-import { collectionAppleMusicUrl, copyText } from "@/lib/apple/share-link"
+import { collectionAppleMusicUrl } from "@/lib/apple/share-link"
 import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
 
@@ -80,9 +81,9 @@ export function LibraryActions({
     }
   }, [music, authorized, kind, catalogId, libraryId, key])
 
-  const shareUrl = collectionAppleMusicUrl(kind, catalogId, target.appleMusicUrl)
-  // 링크 복사는 연결 없이도 돼요. 보관함 버튼·삭제·편집은 연결했을 때만 보여요.
-  if ((!authorized || !music) && !shareUrl) return null
+  const copyLink = useCopyLink(collectionAppleMusicUrl(kind, catalogId, target.appleMusicUrl))
+  // Link sharing is available even when disconnected.
+  if ((!authorized || !music) && !copyLink) return null
 
   const inLibrary = libraryId
     ? !wasRemovedFromLibraryId(libraryId)
@@ -109,17 +110,6 @@ export function LibraryActions({
   const canRemove = connected && inLibrary === true && target.canDelete !== false
   // 이름은 내가 만든 보관함 플레이리스트만 바꿀 수 있어요
   const canEdit = connected && kind === "playlists" && !!libraryId && !!target.ownPlaylist && inLibrary === true
-
-  const copyLink = () => {
-    if (!shareUrl) return
-    copyText(shareUrl).then(
-      () => notify(t.track.linkCopied),
-      (error) => {
-        console.error(error)
-        notify(t.track.linkCopyFailed)
-      }
-    )
-  }
 
   return (
     <>
@@ -148,7 +138,7 @@ export function LibraryActions({
         </button>
       )}
 
-      {(canRemove || canEdit || shareUrl) && (
+      {(canRemove || canEdit || copyLink) && (
         <Menu.Root
           onOpenChangeComplete={(open) => {
             if (open || !afterClose.current) return
@@ -188,7 +178,7 @@ export function LibraryActions({
                     {t.library.removeFromLibrary}
                   </Menu.Item>
                 )}
-                {shareUrl && (
+                {copyLink && (
                   <Menu.Item className={menuItemClass} onClick={copyLink}>
                     <Link2 />
                     {t.track.copyLink}

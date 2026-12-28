@@ -3,12 +3,13 @@
 import { notFound, useSearchParams } from "next/navigation"
 
 import { ConnectPrompt } from "@/components/apple/connect-prompt"
-import { fetchAllPages, fetchMeResource, useAppleLoader } from "@/components/apple/use-apple-api"
+import { useAppleLoader } from "@/components/apple/use-apple-api"
 import { AlbumView } from "@/components/collection/album-view"
 import { CollectionSkeleton } from "@/components/collection/collection-header"
 import { PlaylistView } from "@/components/collection/playlist-view"
 import { LibraryAuthExpired, LibraryLoadError } from "@/components/library/library-load-error"
-import { isAppleNotFoundError } from "@/lib/apple/music-request"
+import { isAppleNotFoundError } from "@/lib/apple/apple-errors"
+import { appleGet, fetchAllPages } from "@/lib/apple/music-request"
 import type { MusicKitInstance } from "@/lib/apple/musickit-client"
 import type { AmAlbum, AmList, AmPlaylist, AmSong } from "@/lib/apple/types"
 import { useT } from "@/lib/i18n/locale"
@@ -19,7 +20,7 @@ const MAX_COLLECTION_TRACKS = 1000
 /** 빈 플레이리스트는 Apple 이 tracks 에 404를 줘요. 그 외 오류는 로더가 다시 시도하게 올려요 */
 async function loadCollectionTracks(music: MusicKitInstance, path: string): Promise<AmSong[]> {
   try {
-    return await fetchAllPages<AmSong>(music, path, { limit: 100 }, MAX_COLLECTION_TRACKS)
+    return await fetchAllPages<AmSong>(music, path, MAX_COLLECTION_TRACKS)
   } catch (error) {
     if (isAppleNotFoundError(error)) return []
     throw error
@@ -31,7 +32,7 @@ export function LibraryAlbum({ id }: { id: string }) {
   const song = useSearchParams().get("song") ?? undefined
   const state = useAppleLoader(`album:${id}`, async (music) => {
     const [list, tracks] = await Promise.all([
-      fetchMeResource<AmList<AmAlbum>>(music, `/v1/me/library/albums/${id}`),
+      appleGet<AmList<AmAlbum>>(music, `/v1/me/library/albums/${id}`),
       loadCollectionTracks(music, `/v1/me/library/albums/${id}/tracks`),
     ])
     const album = list.data[0]
@@ -55,7 +56,7 @@ export function LibraryPlaylist({ id }: { id: string }) {
   const t = useT().library
   const state = useAppleLoader(`playlist:${id}`, async (music) => {
     const [list, tracks] = await Promise.all([
-      fetchMeResource<AmList<AmPlaylist>>(music, `/v1/me/library/playlists/${id}`),
+      appleGet<AmList<AmPlaylist>>(music, `/v1/me/library/playlists/${id}`),
       loadCollectionTracks(music, `/v1/me/library/playlists/${id}/tracks`),
     ])
     const playlist = list.data[0]

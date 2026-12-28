@@ -7,7 +7,7 @@ import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
 import { NOW_PLAYING_MENU_ATTR, NowPlayingMenu } from "./now-playing-menu"
 import { useNowPlayingMode } from "./now-playing-mode"
-import { usePlayer } from "./player-provider"
+import { usePlayer } from "./player-context"
 import { useCoverColors } from "./use-cover-colors"
 import { useLyrics } from "./use-lyrics"
 import { artworkUrl } from "@/lib/apple/convert"
@@ -69,7 +69,6 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
           colors={colors}
           coverUrl={artworkUrl(current.artwork, 900) ?? current.coverUrl}
           playing={isPlaying}
-          trackKey={current.id}
         />
       )}
 

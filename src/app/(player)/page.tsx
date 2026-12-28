@@ -2,7 +2,7 @@ import { Suspense } from "react"
 
 import { CatalogUnavailable } from "@/components/apple/catalog-unavailable"
 import { ForYou, RecentlyPlayed } from "@/components/library/recently-played"
-import { HomeChartsBody, HomeSkeleton, HomeTitle } from "@/components/player-page-ui"
+import { HomeChartsBody, HomeSkeleton, HomeTitle } from "@/components/pages/home"
 import { getCharts } from "@/lib/apple/catalog"
 import { songsToTracks, toCollections } from "@/lib/apple/convert"
 

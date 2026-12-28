@@ -31,6 +31,11 @@ export function setThemeMode(mode: ThemeMode) {
   apply(mode)
 }
 
+/** Puts the saved theme back after a screen changed <html data-theme> for itself */
+export function restoreTheme() {
+  apply(setting.read())
+}
+
 /**
  * 시스템 모드일 때 기기 설정이 바뀌면(예: 저녁에 자동으로 다크) 바로 따라가요.
  * 화면 맨 바깥(layout)에 하나만 둬요.

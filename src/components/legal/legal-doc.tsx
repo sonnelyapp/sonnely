@@ -6,10 +6,12 @@ import { cn } from "@/lib/utils"
 /** 이용약관·개인정보처리방침 공통 틀 */
 export function LegalDoc({
   title,
+  effectiveDate,
   other,
   children,
 }: {
   title: string
+  effectiveDate: string
   other: { href: string; label: string }
   children: React.ReactNode
 }) {
@@ -23,7 +25,7 @@ export function LegalDoc({
         )}
         <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
         <p className="text-sm text-muted-foreground">
-          시행일 {LEGAL.effectiveDate} ·{" "}
+          시행일 {effectiveDate} ·{" "}
           <Link href={other.href} className="underline hover:text-foreground">
             {other.label}
           </Link>

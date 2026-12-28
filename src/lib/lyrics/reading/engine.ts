@@ -1,9 +1,7 @@
-import type { IpadicFeatures } from "@patdx/kuromoji"
 import { englishReading, type PronouncingDictionary } from "./english"
-import { japaneseReading } from "./japanese"
+import { japaneseReading, type Tokenizer } from "./japanese"
 import { detectReadingLang, japanese, type ReadingScript } from "./language"
 
-export type Tokenizer = { tokenize(text: string): IpadicFeatures[] }
 export type ReadingResources = {
   japanese(): Promise<Tokenizer>
   english(): Promise<PronouncingDictionary>

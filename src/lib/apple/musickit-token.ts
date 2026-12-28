@@ -13,7 +13,7 @@
  * MusicKit 이 바뀌어 이 구조가 없어지면 false 를 줘요. 그때는 연결을 끊지 않아요.
  */
 
-import type { MusicKitInstance } from "./musickit-client"
+import type { MusicKitInstance } from "./musickit-types"
 
 type DeveloperTokenObject = { token: string }
 

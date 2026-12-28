@@ -3,22 +3,14 @@ import "server-only"
 import { GUARD_HEADER } from "./guard-header"
 import { hasDesktopSession, isAllowedAppRequest } from "./request-guard"
 
-export { hasDesktopSession, isAllowedAppRequest }
-
-/** 우리 검사가 막았다는 표시. 브라우저는 이걸 보고 Apple 로그인 오류로 치지 않아요 */
-const guardHeaders = { [GUARD_HEADER]: "1" }
-
-export function forbiddenOriginResponse(): Response {
-  return Response.json({ error: "허용되지 않은 요청이에요" }, { status: 403, headers: guardHeaders })
+/** The header tells the browser that we refused, so it does not take this 403 for a broken Apple login */
+function refuse(error: string): Response {
+  return Response.json({ error }, { status: 403, headers: { [GUARD_HEADER]: "1" } })
 }
 
-export function forbiddenDesktopResponse(): Response {
-  return Response.json({ error: "컴퓨터 앱에서만 쓸 수 있어요" }, { status: 403, headers: guardHeaders })
-}
-
-/** Origin·데스크톱 세션을 검사하고, 막아야 하면 403 Response 를 돌려요 */
+/** Checks the Origin and the desktop session. Returns the refusal, or null when the request may go on */
 export function denyAppleApiAccess(request: Request): Response | null {
-  if (!isAllowedAppRequest(request)) return forbiddenOriginResponse()
-  if (!hasDesktopSession(request)) return forbiddenDesktopResponse()
+  if (!isAllowedAppRequest(request)) return refuse("허용되지 않은 요청이에요")
+  if (!hasDesktopSession(request)) return refuse("컴퓨터 앱에서만 쓸 수 있어요")
   return null
 }

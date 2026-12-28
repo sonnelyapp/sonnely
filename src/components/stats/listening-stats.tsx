@@ -24,11 +24,11 @@ type Copy = Dictionary["stats"]
 function duration(ms: number, t: Copy) {
   const minutes = Math.floor(ms / 60_000)
   const hours = Math.floor(minutes / 60)
-  const remainder = ms > 0 && !minutes ? "<1" : minutes % 60
+  if (ms > 0 && !minutes) return <>{Math.max(1, Math.floor(ms / 1000))}<small>{t.seconds}</small></>
   return (
     <>
       {hours > 0 && <>{hours}<small>{t.hours}</small>{" "}</>}
-      {remainder}<small>{t.minutes}</small>
+      {minutes % 60}<small>{t.minutes}</small>
     </>
   )
 }

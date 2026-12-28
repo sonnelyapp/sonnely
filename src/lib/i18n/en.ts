@@ -468,6 +468,7 @@ export const en = {
     /** Units after the big number: 42 hr 18 min */
     hours: "hr",
     minutes: "min",
+    seconds: "sec",
     emptyTitle: "Nothing here yet",
     emptyNote: "Play a song, and the time you listen adds up here.",
     emptyRange: "No listening in this period.",

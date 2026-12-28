@@ -10,6 +10,20 @@ import { readRecording, type Recording, saveBatch } from "./storage"
 import { localDate } from "./summary"
 import type { ListeningSong } from "./types"
 
+/** Live radio has no song position to check against, so a longer silence between samples means the computer slept */
+const LIVE_GAP_MS = 120_000
+
+/** Live radio position: runs with the clock, and starts over after a gap */
+export function createLiveClock() {
+  let last: number | null = null
+  let start = 0
+  return function read(nowMs: number) {
+    if (last === null || nowMs - last > LIVE_GAP_MS) start = nowMs
+    last = nowMs
+    return (nowMs - start) / 1000
+  }
+}
+
 export function listeningSong(item: MusicKitMediaItem | undefined, current: Track | null, station: Station | null) {
   if (!item?.id || item.type === "radioStation" || station?.isLive || item.id === station?.id) return null
   const track = current && (current.id === item.id || current.libraryId === item.id) ? current : songToTrack(item)
@@ -27,6 +41,7 @@ export function recordListening(
   let advance = createListeningMeter()
   let lastKey: string | null = null
   let song: ListeningSong | null = null
+  let liveTime = createLiveClock()
   const allowed = (date = localDate(new Date())) => canRecordListening(date, location.hostname)
 
   function configure(next: Recording) {
@@ -66,9 +81,10 @@ export function recordListening(
       flush()
       lastKey = key
       song = null
+      liveTime = createLiveClock()
     }
     const nowMs = performance.now()
-    const songTime = live ? nowMs / 1000 : music.currentPlaybackTime
+    const songTime = live ? liveTime(nowMs) : music.currentPlaybackTime
     const ms = advance({ key, playing, songTime, nowMs })
     if (ms <= 0) return
     if (!song && !live) song = listeningSong(item, current, station)
@@ -83,6 +99,8 @@ export function recordListening(
     else refresh()
   }
   refresh()
+  // Ask the browser not to evict months of records when the disk runs low
+  void navigator.storage?.persist?.().catch(() => false)
   const interval = window.setInterval(() => {
     if (!recording) refresh()
     flush()

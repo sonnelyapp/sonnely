@@ -2,13 +2,11 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react"
 
-import { storedSetting } from "@/lib/stored-setting"
+import { storedFlag } from "@/lib/stored-setting"
 import { createSnow, isWinter, type Snow } from "./snow"
 import { useReducedMotion } from "./use-reduced-motion"
 
-const setting = storedSetting<boolean>("sonnely:snowfall", true, (raw) =>
-  raw === "true" ? true : raw === "false" ? false : undefined
-)
+const setting = storedFlag("sonnely:snowfall", true)
 export const useSnowfallEnabled = setting.useValue
 export const setSnowfallEnabled = setting.set
 

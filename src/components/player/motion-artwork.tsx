@@ -5,15 +5,13 @@ import { useEffect, useRef, useState } from "react"
 import { loadMusicKit } from "@/lib/apple/musickit-client"
 import { STOREFRONT } from "@/lib/apple/storefront"
 import type { AmList, AmSong } from "@/lib/apple/types"
-import { storedSetting } from "@/lib/stored-setting"
+import { storedFlag } from "@/lib/stored-setting"
 import type { Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { useReducedMotion } from "./use-reduced-motion"
 
 /** 움직이는 앨범 커버 켜기/끄기 (기기에 저장, 기본은 꺼짐) */
-const setting = storedSetting<boolean>("sonnely:motion-artwork", false, (raw) =>
-  raw === "true" ? true : raw === "false" ? false : undefined
-)
+const setting = storedFlag("sonnely:motion-artwork", false)
 export const useMotionArtworkEnabled = setting.useValue
 export const setMotionArtworkEnabled = setting.set
 

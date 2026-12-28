@@ -69,7 +69,6 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
           colors={colors}
           coverUrl={artworkUrl(current.artwork, 900) ?? current.coverUrl}
           playing={isPlaying}
-          trackKey={current.id}
         />
       )}
 

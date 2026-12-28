@@ -5,13 +5,11 @@ import { useEffect, useRef } from "react"
 import { SettingsList, SettingsSwitchRow } from "@/components/settings/settings-ui"
 import { formatClockTime } from "@/lib/format"
 import { useLocale, useT } from "@/lib/i18n/locale"
-import { storedSetting } from "@/lib/stored-setting"
+import { storedFlag, storedSetting } from "@/lib/stored-setting"
 import { usePlayer } from "./player-context"
 
 /** 잠자기 타이머 켜기/끄기 (기기에 저장, 기본은 꺼짐) */
-const enabledSetting = storedSetting<boolean>("sonnely:sleep-timer", false, (raw) =>
-  raw === "true" ? true : raw === "false" ? false : undefined
-)
+const enabledSetting = storedFlag("sonnely:sleep-timer", false)
 
 /** 멈출 시각 "HH:MM" (24시간). 기본은 새벽 2시 */
 const DEFAULT_AT = "02:00"

@@ -1,6 +1,7 @@
 "use client"
 
 import { Slider } from "@/components/ui/slider"
+import { formatDuration } from "@/lib/format"
 import { useT } from "@/lib/i18n/locale"
 
 import { usePlaybackPosition, usePlayer } from "./player-context"
@@ -23,6 +24,17 @@ export function SeekSlider({ className }: { className?: string }) {
       className={className}
     />
   )
+}
+
+/** 지난 시간. 1초마다 이 글자만 다시 그려요 */
+export function ElapsedTime() {
+  return formatDuration(usePlaybackPosition())
+}
+
+/** 남은 시간 */
+export function RemainingTime() {
+  const { duration } = usePlayer()
+  return <>-{formatDuration(Math.max(0, duration - usePlaybackPosition()))}</>
 }
 
 export function VolumeSlider({ className }: { className?: string }) {

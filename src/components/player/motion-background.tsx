@@ -37,7 +37,6 @@ export function MotionBackground({
   colors: CoverColors
   coverUrl?: string | null
   playing: boolean
-  trackKey: string
   className?: string
 }) {
   const canvasRefs = useRef<(HTMLCanvasElement | null)[]>([])

@@ -65,3 +65,8 @@ export function storedSetting<T>(
 
   return { read, set, useValue }
 }
+
+/** An on/off setting saved as "true" or "false" */
+export function storedFlag(key: string, fallback: boolean) {
+  return storedSetting<boolean>(key, fallback, (raw) => (raw === "true" ? true : raw === "false" ? false : undefined))
+}

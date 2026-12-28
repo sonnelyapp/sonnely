@@ -7,11 +7,13 @@ import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { CoverArt } from "@/components/cover-art"
 import { usePlayer } from "@/components/player/player-provider"
 import { RecapBanner } from "@/components/recap/recap-banner"
+import { useFitText } from "@/components/recap/use-fit-text"
 import { albumHref } from "@/lib/format"
 import { type Dictionary, useLocale, useT } from "@/lib/i18n/locale"
 import { LISTENING_RECORDS_FROM, canRecordListening } from "@/lib/listening/config"
 import type { ListeningRange, ListeningSong } from "@/lib/listening/types"
 import { useListening, useRecording } from "@/lib/listening/use-listening"
+import { shortTitle } from "@/lib/recap/titles"
 import { isPlayable, type Track } from "@/lib/types"
 
 import styles from "./stats.module.css"
@@ -82,6 +84,40 @@ function SongLink({ song, children }: { song: ListeningSong; children: React.Rea
   return <Link className={styles.song} href={albumHref(track)}>{children}</Link>
 }
 
+function LeadTitle({ title }: { title: string }) {
+  const ref = useFitText(title, 0.55)
+  return <strong ref={ref}>{title}</strong>
+}
+
+/** The most played song with a big cover, and the next ones in a row below it */
+function TopSongs({ top }: { top: { song: ListeningSong; ms: number }[] }) {
+  const t = useT().stats
+  return (
+    <ol className={styles.songs}>
+      {top.map(({ song, ms }, index) => (
+        <li key={song.id}>
+          <SongLink song={song}>
+            <CoverArt hue={song.coverHue} src={song.coverUrl} />
+            {index === 0 ? (
+              <span className={styles.lead}>
+                <span>{t.first}</span>
+                <LeadTitle title={shortTitle(song.title)} />
+                <span className="truncate">{song.artistName}</span>
+                <b>{duration(ms, t)}</b>
+              </span>
+            ) : (
+              <>
+                <strong className="truncate">{shortTitle(song.title)}</strong>
+                <span className="truncate">{duration(ms, t)}</span>
+              </>
+            )}
+          </SongLink>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 export function ListeningStats() {
   const t = useT().stats
   const locale = useLocale()
@@ -121,23 +157,10 @@ export function ListeningStats() {
               <section>
                 <h2>{t.topSongs[range]}</h2>
                 {!summary.top.length && <p className={styles.empty}>{t.emptyRange}</p>}
-                <ol className={styles.songs}>
-                  {summary.top.map(({ id, ms }) => {
-                    const song = songs.get(id)
-                    return song && (
-                      <li key={id}>
-                        <SongLink song={song}>
-                          <CoverArt hue={song.coverHue} src={song.coverUrl} />
-                          <span className="min-w-0">
-                            <strong className="block truncate">{song.title}</strong>
-                            <span className="block truncate">{song.artistName}</span>
-                          </span>
-                          <b>{duration(ms, t)}</b>
-                        </SongLink>
-                      </li>
-                    )
-                  })}
-                </ol>
+                <TopSongs top={summary.top.flatMap(({ id, ms }) => {
+                  const song = songs.get(id)
+                  return song ? [{ song, ms }] : []
+                })} />
               </section>
             </div>
           ) : !status && (

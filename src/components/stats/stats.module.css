@@ -182,31 +182,92 @@
   font-weight: 700;
 }
 
-.song {
+.songs {
   display: grid;
-  grid-template-columns: calc(5 * var(--u)) minmax(0, 1fr) auto;
-  gap: calc(1.3 * var(--u));
-  align-items: center;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(1.8 * var(--u)) calc(1.3 * var(--u));
+}
+
+.songs li:first-child {
+  grid-column: 1 / -1;
+}
+
+.song {
+  display: block;
   width: 100%;
-  padding-block: calc(.75 * var(--u));
   text-align: left;
-  font-size: calc(1.75 * var(--u));
+  font-size: calc(1.45 * var(--u));
+  font-variant-numeric: tabular-nums;
+}
+
+.song > div {
+  width: 100%;
+  border-radius: calc(.8 * var(--u));
+}
+
+.song strong {
+  display: block;
+  margin-top: calc(.8 * var(--u));
 }
 
 .song:hover strong {
   text-decoration: underline;
 }
 
-.song span span {
-  font-size: calc(1.5 * var(--u));
+.song span {
+  display: block;
   color: var(--secondary-text);
   margin-top: calc(.2 * var(--u));
 }
 
-.song b {
-  font-size: calc(1.6 * var(--u));
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+.songs li:first-child .song {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(1.6 * var(--u));
+}
+
+.songs li:first-child .song > div {
+  width: 54%;
+  border-radius: calc(1.1 * var(--u));
+}
+
+.song .lead {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+/* --fit comes from useFitText, which shrinks long titles until they fit three lines */
+.lead strong {
+  color: var(--foreground);
+  margin-top: calc(.3 * var(--u));
+  max-height: calc(10.2 * var(--u));
+  font-size: calc(3 * var(--u) * var(--fit, 1));
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -.03em;
+  overflow-wrap: break-word;
+}
+
+.lead strong[data-clamped] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.lead span {
+  margin-top: calc(.5 * var(--u));
+}
+
+.lead b {
+  display: block;
+  margin-top: calc(1.4 * var(--u));
+  color: var(--foreground);
+  font-size: calc(1.9 * var(--u));
+  font-weight: 700;
+  line-height: 1;
 }
 
 @media (max-width: 56rem) {

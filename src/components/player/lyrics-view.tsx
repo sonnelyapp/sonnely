@@ -454,7 +454,7 @@ export function LyricsView({
           // 지금 줄의 빛·커지는 글자가 칸 양옆 경계에서 잘리지 않게, 칸을 양옆으로 넓히고 그만큼 안쪽 여백을 둬요
           "-mx-6 px-6",
           // 위아래 대칭으로 가장자리만 부드럽게 가려요
-          "[mask-image:linear-gradient(180deg,transparent 0%,#000_12%,#000_88%,transparent_100%)]"
+          "[mask-image:linear-gradient(180deg,transparent_0%,#000_12%,#000_88%,transparent_100%)]"
         )}
       >
         <div

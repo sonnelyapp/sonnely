@@ -8,9 +8,8 @@ import type { Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { MotionArtwork } from "./motion-artwork"
 import { usePlayer } from "./player-context"
+import { coverStyle, VISIBLE } from "./shelf-layout"
 
-/** 가운데에서 이 칸 수까지 보여요. 더 먼 커버는 숨겨요 */
-const VISIBLE = 4
 /** 끌어서 넘어갈 수 있게 보이는 것보다 조금 더 그려 둬요 */
 const RENDER_AROUND = VISIBLE + 4
 /** 손가락·마우스를 이만큼 움직여야 끌기로 봐요 (그보다 적으면 누르기) */
@@ -20,7 +19,6 @@ const WHEEL_STEP = 60
 const WHEEL_COOLDOWN_MS = 320
 /** 곡을 못 바꾸면 이만큼 뒤에 원래 자리로 돌아와요 */
 const PENDING_TIMEOUT_MS = 5000
-const REFLECTION = "below 3px linear-gradient(transparent 62%, rgb(0 0 0 / 0.32))"
 
 type Pending = { index: number; from: number; id: string; occurrence: number }
 
@@ -120,24 +118,10 @@ const ShelfStage = memo(function ShelfStage({
   const [dragging, setDragging] = useState(false)
   const t = useT().nowPlaying
 
-  /** 가운데가 center(소수)일 때 커버마다 자리를 잡아요 */
+  /** Places every cover. center is a fraction while dragging */
   const layout = useCallback((center: number) => {
     for (const [at, el] of coverRefs.current) {
-      const d = at - center
-      const dist = Math.abs(d)
-      const near = Math.min(dist, 1)
-      const far = Math.max(dist - 1, 0)
-      const side = Math.sign(d)
-      // 바로 옆 커버까지는 크게 벌어지고, 그 뒤로는 촘촘하게 겹쳐 서요
-      const x = side * (near * 0.66 + far * 0.2)
-      const z = -near * 0.42 - far * 0.04
-      el.style.transform = `translateX(calc(var(--sz) * ${x.toFixed(4)})) translateZ(calc(var(--sz) * ${z.toFixed(4)})) rotateY(${(-side * near * 58).toFixed(2)}deg)`
-      el.style.zIndex = String(100 - Math.round(dist * 10))
-      el.style.opacity = dist > VISIBLE - 0.5 ? "0" : "1"
-      el.style.visibility = dist > VISIBLE + 0.5 ? "hidden" : "visible"
-      // 바닥 반사는 비싸서 가운데 근처 커버에만 줘요 (Chrome·Safari)
-      el.style.setProperty("-webkit-box-reflect", dist < 2.5 ? REFLECTION : "none")
-      el.style.setProperty("--dim", Math.min(near * 0.38 + far * 0.05, 0.6).toFixed(3))
+      for (const [name, value] of Object.entries(coverStyle(at - center))) el.style.setProperty(name, value)
     }
   }, [])
 
@@ -191,35 +175,28 @@ const ShelfStage = memo(function ShelfStage({
     })
   }
 
-  function onPointerEnd(e: React.PointerEvent) {
+  /** Ends the gesture and puts the covers back. Returns how far they were dragged, or null if it was only a press */
+  function endDrag(e: React.PointerEvent): number | null {
     const g = gesture.current
-    if (!g || g.id !== e.pointerId) return
+    if (!g || g.id !== e.pointerId) return null
     gesture.current = null
-    if (!g.dragging) return
+    if (!g.dragging) return null
     cancelAnimationFrame(frame.current)
     frame.current = 0
     browsed.current = null
-    suppressClick.current = true
-    window.setTimeout(() => (suppressClick.current = false), 0)
     setDragging(false)
     onBrowse(null)
-    // 같은 자리로 돌아오면 settled가 안 바뀌어서 직접 제자리로 보내요
+    // settled stays the same when no other song is chosen, so the effect above would not do this
     layout(settled)
-    onGo(Math.round(settled - g.offset))
+    return g.offset
   }
 
-  function onPointerCancel(e: React.PointerEvent) {
-    const g = gesture.current
-    if (!g || g.id !== e.pointerId) return
-    gesture.current = null
-    if (!g.dragging) return
-    cancelAnimationFrame(frame.current)
-    frame.current = 0
-    browsed.current = null
-    setDragging(false)
-    onBrowse(null)
-    // A cancelled gesture (for example the browser taking over for scrolling) returns to the current song
-    layout(settled)
+  function onPointerUp(e: React.PointerEvent) {
+    const offset = endDrag(e)
+    if (offset === null) return
+    suppressClick.current = true
+    window.setTimeout(() => (suppressClick.current = false), 0)
+    onGo(Math.round(settled - offset))
   }
 
   function onWheel(e: React.WheelEvent) {
@@ -247,8 +224,9 @@ const ShelfStage = memo(function ShelfStage({
       data-dragging={dragging ? "" : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={onPointerEnd}
-      onPointerCancel={onPointerCancel}
+      onPointerUp={onPointerUp}
+      // The browser cancels when it takes over, for example to scroll. The song stays the same then
+      onPointerCancel={endDrag}
       onWheel={onWheel}
       className={cn(
         "group/shelf relative w-full shrink-0 touch-pan-y overflow-x-clip select-none [perspective:1100px]",

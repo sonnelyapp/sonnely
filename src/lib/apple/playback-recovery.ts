@@ -1,4 +1,4 @@
-import { isAppleAuthError } from "./music-request"
+import { isAppleAuthError } from "./apple-errors"
 
 /** Failures that would only repeat. Everything else is treated as a connection problem and retried. */
 const PERMANENT = new Set([

@@ -21,7 +21,7 @@ type LyricLine = {
 }
 
 /** 가사를 어디서 찾았는지 (가사 아래 출처 표시) */
-export type LyricsSource = "apple" | "lrclib"
+type LyricsSource = "apple" | "lrclib"
 
 export type Lyrics = {
   lines: LyricLine[]

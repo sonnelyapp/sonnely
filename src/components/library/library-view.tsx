@@ -5,12 +5,7 @@ import { useSearchParams } from "next/navigation"
 import { type ReactNode, useEffect, useState } from "react"
 
 import { ConnectPrompt } from "@/components/apple/connect-prompt"
-import {
-  type ApiState,
-  fetchMeResource,
-  loadMePages,
-  useAppleProgressiveLoader,
-} from "@/components/apple/use-apple-api"
+import { type ApiState, useAppleProgressiveLoader } from "@/components/apple/use-apple-api"
 import { ArtistCard, CollectionCard } from "@/components/collection/collection-card"
 import { LibraryAuthExpired, LibraryLoadError } from "@/components/library/library-load-error"
 import { loadLibraryPlaylists } from "@/components/library/load-library-playlists"
@@ -33,6 +28,7 @@ import {
   LIBRARY_RECENT_KEY,
   LIBRARY_SONGS_KEY,
 } from "@/lib/apple/me-cache"
+import { appleGet, loadPages } from "@/lib/apple/music-request"
 import type { AmAlbum, AmArtist, AmList, AmPlaylist, AmSong, AmStation } from "@/lib/apple/types"
 import { useT } from "@/lib/i18n/locale"
 import type { ArtistSummary, Collection, Track } from "@/lib/types"
@@ -121,7 +117,7 @@ export function LibraryView() {
 function RecentTracks() {
   const t = useT()
   const state = useAppleProgressiveLoader<Track[]>(LIBRARY_RECENT_KEY, (music, push) =>
-    loadMePages<AmSong, Track[]>(music, push, {
+    loadPages<AmSong, Track[]>(music, push, {
       path: "/v1/me/recent/played/tracks",
       // catalog를 붙여 보관함 곡의 카탈로그 아이디를 받아요 (재생 아이디 짝이 맞아요)
       query: { types: "songs,library-songs", include: "catalog" },
@@ -130,7 +126,6 @@ function RecentTracks() {
       maxItems: 60,
       map: songsToTracks,
       merge: appendById,
-      empty: [],
     })
   )
   return <TrackListState state={state} empty={emptyText(t, "recent")} />
@@ -139,7 +134,7 @@ function RecentTracks() {
 function LibrarySongs() {
   const t = useT()
   const state = useAppleProgressiveLoader<Track[]>(LIBRARY_SONGS_KEY, (music, push) =>
-    loadMePages<AmSong, Track[]>(music, push, {
+    loadPages<AmSong, Track[]>(music, push, {
       path: "/v1/me/library/songs",
       // include=catalog 없이 playParams.catalogId로 재생 아이디를 맞춰요
       firstPageSize: FIRST_PAGE,
@@ -147,7 +142,6 @@ function LibrarySongs() {
       maxItems: MAX_ITEMS,
       map: songsToTracks,
       merge: appendById,
-      empty: [],
     })
   )
   return <TrackListState state={state} empty={emptyText(t, "songs")} sortTab="songs" />
@@ -163,7 +157,7 @@ function LibraryAlbums() {
   const t = useT()
   const state = useAppleProgressiveLoader<Collection[]>("library-albums", async (music, push) => {
     // 최근 담은 앨범을 먼저 그리고, 나머지 보관함 앨범은 뒤에서 이어 붙여요
-    const recentPage = await fetchMeResource<AmList<AmAlbum>>(music, "/v1/me/library/recently-added", {
+    const recentPage = await appleGet<AmList<AmAlbum>>(music, "/v1/me/library/recently-added", {
       limit: FIRST_PAGE,
     })
     const recent = toCollections(recentPage.data.filter((item) => item.type === "library-albums"))
@@ -172,7 +166,7 @@ function LibraryAlbums() {
     push(acc)
 
     for (let offset = 0, limit = FIRST_PAGE; offset < MAX_ITEMS; ) {
-      const page = await fetchMeResource<AmList<AmAlbum>>(music, "/v1/me/library/albums", {
+      const page = await appleGet<AmList<AmAlbum>>(music, "/v1/me/library/albums", {
         limit,
         offset,
       })
@@ -194,14 +188,13 @@ function LibraryAlbums() {
 function RecentlyAdded() {
   const t = useT()
   const state = useAppleProgressiveLoader<AddedItem[]>(LIBRARY_ADDED_KEY, (music, push) =>
-    loadMePages<AmAlbum | AmPlaylist | AmStation, AddedItem[]>(music, push, {
+    loadPages<AmAlbum | AmPlaylist | AmStation, AddedItem[]>(music, push, {
       path: "/v1/me/library/recently-added",
       firstPageSize: 25,
       pageSize: 25,
       maxItems: 100,
       map: toAddedItems,
       merge: appendById,
-      empty: [],
     })
   )
   if (state.status !== "done") return <Pending state={state} />
@@ -232,7 +225,7 @@ function RecentlyAdded() {
 function LibraryArtists() {
   const t = useT()
   const state = useAppleProgressiveLoader<ArtistSummary[]>("library-artists", (music, push) =>
-    loadMePages<AmArtist, ArtistSummary[]>(music, push, {
+    loadPages<AmArtist, ArtistSummary[]>(music, push, {
       path: "/v1/me/library/artists",
       query: { include: "catalog" },
       firstPageSize: FIRST_PAGE,
@@ -244,7 +237,6 @@ function LibraryArtists() {
           return (catalog && artistToSummary(catalog)) ?? []
         }),
       merge: appendById,
-      empty: [],
     })
   )
   if (state.status !== "done") return <Pending state={state} />

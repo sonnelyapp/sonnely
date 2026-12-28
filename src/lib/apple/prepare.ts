@@ -212,4 +212,4 @@ export function createTrackPreparation(refreshToken = refreshDeveloperToken) {
   return { prepareQueueItem, prepareTrack, takePrepared, watchQueuePreparation }
 }
 
-export const { prepareQueueItem, prepareTrack, takePrepared, watchQueuePreparation } = createTrackPreparation()
+export const { prepareTrack, takePrepared, watchQueuePreparation } = createTrackPreparation()

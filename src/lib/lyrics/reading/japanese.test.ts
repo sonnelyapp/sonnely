@@ -5,7 +5,7 @@ import { dirname, resolve } from "node:path"
 import { TokenizerBuilder } from "@patdx/kuromoji"
 import NodeDictionaryLoader from "@patdx/kuromoji/node"
 import { japaneseReading } from "./japanese"
-import type { Tokenizer } from "./engine"
+import type { Tokenizer } from "./japanese"
 
 let tokenizer: Tokenizer
 before(async () => {

@@ -1,5 +1,6 @@
 import { artworkUrl, hueFromId, songToTrack } from "@/lib/apple/convert"
-import { isAppleNotFoundError, withAppleRetry } from "@/lib/apple/music-request"
+import { isAppleNotFoundError } from "@/lib/apple/apple-errors"
+import { withAppleRetry } from "@/lib/apple/music-request"
 import type { MusicKitInstance } from "@/lib/apple/musickit-client"
 import { STOREFRONT } from "@/lib/apple/storefront"
 import type { AmAlbum, AmArtist, AmList, AmSong } from "@/lib/apple/types"

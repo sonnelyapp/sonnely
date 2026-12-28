@@ -11,9 +11,6 @@ export const siteUrl = (
     : "http://localhost:3000")
 ).replace(/\/+$/, "")
 
-/** 없는 페이지일 때 화면에 쓰는 문구 */
-export const NOT_FOUND_TITLE = "Page Not Found"
-
 /** 없는 페이지일 때 탭 제목 (탭 제목은 영어로 둬요) */
 export const NOT_FOUND_TAB_TITLE = "Page Not Found"
 

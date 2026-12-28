@@ -3,7 +3,7 @@ import { describe, it } from "node:test"
 
 import { GUARD_HEADER } from "./guard-header"
 import { MeApiError, PROXY_FORBIDDEN, meErrorName } from "./me-client"
-import { isAppleAuthError, isTransientAppleError } from "./music-request"
+import { isAppleAuthError, isTransientAppleError } from "./apple-errors"
 
 describe("meErrorName", () => {
   it("names Apple statuses like MusicKit errors", () => {

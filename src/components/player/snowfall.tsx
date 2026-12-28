@@ -14,7 +14,7 @@ export const setSnowfallEnabled = setting.set
 
 const subscribeNothing = () => () => {}
 
-export function useWinter() {
+function useWinter() {
   return useSyncExternalStore(
     subscribeNothing,
     () => isWinter(new Date()),

@@ -330,7 +330,7 @@ export function QueueList({ limit }: { limit?: number }) {
   )
 }
 
-export function TrackDetails({ track, onNavigate }: { track: Track; onNavigate: () => void }) {
+function TrackDetails({ track, onNavigate }: { track: Track; onNavigate: () => void }) {
   const t = useT().nowPlaying
   const locale = useLocale()
   const rows = [

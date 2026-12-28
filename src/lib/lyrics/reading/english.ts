@@ -168,7 +168,7 @@ export function englishWord(word: string, dictionary: PronouncingDictionary): st
 }
 
 const wordLetters = "\\p{Script=Latin}\\p{M}\\p{N}"
-export const englishWords = new RegExp(
+const englishWords = new RegExp(
   `['’]cause\\b|[${wordLetters}]+in['’](?![${wordLetters}])|[${wordLetters}]+(?:['’][${wordLetters}]+)*`, "giu",
 )
 

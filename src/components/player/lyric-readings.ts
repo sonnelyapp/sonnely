@@ -12,7 +12,6 @@ import { usePlayer } from "./player-context"
 const setting = storedSetting<boolean>("sonnely:lyric-readings", false, (raw) =>
   raw === "true" ? true : raw === "false" ? false : undefined
 )
-export const useLyricReadingsEnabled = setting.useValue
 export const setLyricReadingsEnabled = setting.set
 
 type Status = "idle" | "loading" | "ready" | "error"
@@ -89,7 +88,7 @@ export type LyricReadingsState = {
 }
 
 export function useLyricReadings(lyrics: Lyrics | null | undefined): LyricReadingsState {
-  const enabled = useLyricReadingsEnabled()
+  const enabled = setting.useValue()
   const locale = useLocale()
   const { current } = usePlayer()
   const songId = current?.id ?? null

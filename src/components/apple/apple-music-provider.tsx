@@ -53,21 +53,27 @@ const AppleMusicContext = createContext<AppleMusicValue | null>(null)
  * Apple 일시 장애(500)면 연결은 유지해요.
  */
 async function hasUsableAuth(music: MusicKitInstance): Promise<boolean> {
-  if (!music.isAuthorized) {
-    clearRememberedMusicUserToken()
-    setMeCacheUser(null)
-    return false
-  }
   try {
-    const token = await resolveMusicUserToken(music)
-    rememberMusicUserToken(token)
-    setMeCacheUser(token)
-    return true
+    if (music.isAuthorized) {
+      setMeCacheUser(await resolveMusicUserToken(music))
+      return true
+    }
   } catch {
-    clearRememberedMusicUserToken()
-    setMeCacheUser(null)
-    return false
+    // Signed in without a usable token, which is the same as not signed in
   }
+  clearRememberedMusicUserToken()
+  setMeCacheUser(null)
+  return false
+}
+
+/** Forgets the login and everything kept for it on this device */
+async function forgetLogin(music: MusicKitInstance) {
+  clearRememberedMusicUserToken()
+  clearLibrarySessionHints()
+  clearMeCache({ forgetDevice: true })
+  setMeCacheUser(null)
+  // Fails when the token is already invalid, and then there is nothing left to sign out of
+  await music.unauthorize().catch(() => {})
 }
 
 /**
@@ -80,11 +86,7 @@ async function revokeIfAuthBroken(music: MusicKitInstance): Promise<boolean> {
   // 새 개발자 토큰을 못 받았거나 못 넣었으면 확인할 수 없으니 연결은 그대로 둬요
   if (!(await refreshDeveloperToken(music, { force: true }))) return false
   if ((await probeLibraryAccess(music)) !== "auth") return false
-  clearRememberedMusicUserToken()
-  clearLibrarySessionHints()
-  clearMeCache({ forgetDevice: true })
-  setMeCacheUser(null)
-  await music.unauthorize()
+  await forgetLogin(music)
   return true
 }
 
@@ -207,25 +209,12 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
     } catch {
       // 창을 닫았거나 거절했어요. 연결 안 된 상태 그대로예요
     }
-    if (!music.isAuthorized) {
-      clearRememberedMusicUserToken()
-      setMeCacheUser(null)
-      setAuthorized(false)
-      return false
-    }
-    let token: string
-    try {
-      token = await resolveMusicUserToken(music)
-      rememberMusicUserToken(token)
-    } catch {
-      clearRememberedMusicUserToken()
-      setMeCacheUser(null)
+    if (!(await hasUsableAuth(music))) {
       setAuthorized(false)
       return false
     }
     // probe는 뒤에서. 화면·보관함 예열을 막지 않아요
     clearLibrarySessionHints()
-    setMeCacheUser(token)
     setAuthorized(true)
     setConnectionLost(false)
     writeWasConnected(true)
@@ -236,48 +225,29 @@ export function AppleMusicProvider({ children }: { children: React.ReactNode }) 
     return true
   }, [music, libraryChanged, lose])
 
-  const reconnect = useCallback(async () => {
-    if (!music) return
+  /** Signs out on purpose, so the "connection lost" banner stays away */
+  const signOut = useCallback(async (music: MusicKitInstance) => {
     setConnectionLost(false)
     leavingRef.current = true
     music.stop()
-    clearRememberedMusicUserToken()
-    clearLibrarySessionHints()
-    clearMeCache({ forgetDevice: true })
-    setMeCacheUser(null)
-    try {
-      await music.unauthorize()
-    } catch {
-      // 이미 끊긴 토큰이면 여기로 와요
-    } finally {
-      leavingRef.current = false
-    }
+    await forgetLogin(music)
+    leavingRef.current = false
     setAuthorized(false)
+  }, [])
+
+  const reconnect = useCallback(async () => {
+    if (!music) return
+    await signOut(music)
     const connected = await connect()
     // A cancelled login, or a login without a usable user token, leaves the account disconnected.
     if (!connected && readWasConnected()) setConnectionLost(true)
-  }, [music, connect])
+  }, [music, connect, signOut])
 
   const disconnect = useCallback(async () => {
     if (!music) return
-    // 직접 해제한 거라 끊김 알림은 안 띄워요
     writeWasConnected(false)
-    setConnectionLost(false)
-    leavingRef.current = true
-    music.stop()
-    clearRememberedMusicUserToken()
-    clearLibrarySessionHints()
-    clearMeCache({ forgetDevice: true })
-    setMeCacheUser(null)
-    try {
-      await music.unauthorize()
-    } catch {
-      // The token may already be invalid.
-    } finally {
-      leavingRef.current = false
-    }
-    setAuthorized(false)
-  }, [music])
+    await signOut(music)
+  }, [music, signOut])
 
   const value = useMemo(
     () => ({

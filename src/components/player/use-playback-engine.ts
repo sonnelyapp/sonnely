@@ -6,7 +6,7 @@ import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { songToTrack, stationAsTrack } from "@/lib/apple/convert"
 import { warmUpDrm } from "@/lib/apple/drm-warmup"
 import { keepPlaybackConnectionsWarm } from "@/lib/apple/keep-warm"
-import { isAppleAuthError } from "@/lib/apple/music-request"
+import { isAppleAuthError } from "@/lib/apple/apple-errors"
 import {
   type MusicKitInstance,
   type MusicKitMediaItem,

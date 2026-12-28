@@ -1,7 +1,8 @@
 import type { IpadicFeatures } from "@patdx/kuromoji"
-import type { Tokenizer } from "./engine"
 import { kanaReading } from "./kana"
 import type { ReadingScript } from "./language"
+
+export type Tokenizer = { tokenize(text: string): IpadicFeatures[] }
 
 type Sandhi = readonly [string, string]
 const counters: Record<string, Record<string, Sandhi>> = {

@@ -26,7 +26,7 @@ export function RecapBanner() {
   return <RecapBannerStrip recap={state.data} />
 }
 
-export function RecapBannerStrip({ recap }: { recap: Recap }) {
+function RecapBannerStrip({ recap }: { recap: Recap }) {
   const t = useT().stats
   const mosaic = useCoverMosaic(recap.songs)
   return (

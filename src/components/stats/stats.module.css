@@ -1,0 +1,243 @@
+.page {
+  --u: clamp(9.8px, 1vw, 16px);
+  --secondary-text: var(--muted-foreground);
+  max-width: calc(81 * var(--u));
+  margin: 0 auto;
+  padding: max(0px, 4.4 * var(--u) - 64px) calc(4 * var(--u)) calc(2 * var(--u));
+  font-size: calc(1.65 * var(--u));
+  line-height: 1.2;
+  word-break: keep-all;
+}
+
+:global([data-theme="dark"]) .page {
+  --secondary-text: #a9a9a9;
+}
+
+.page h1 {
+  font-size: calc(3.4 * var(--u));
+  line-height: 1.17;
+  font-weight: 800;
+  letter-spacing: -.03em;
+}
+
+.recap {
+  margin: clamp(12px, 6.4vw - 64px, 2 * var(--u)) 0 calc(2.8 * var(--u));
+  height: calc(10 * var(--u));
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: calc(4.4 * var(--u));
+}
+
+.notice {
+  margin-bottom: calc(1.4 * var(--u));
+}
+
+.muted, .empty, .footer {
+  color: var(--secondary-text);
+}
+
+.empty, .songs {
+  margin-top: calc(1.4 * var(--u));
+}
+
+.footer {
+  margin-top: calc(3.8 * var(--u));
+  font-size: calc(1.5 * var(--u));
+}
+
+.page small {
+  font-size: inherit;
+}
+
+.total {
+  font-size: calc(6.6 * var(--u));
+  font-weight: 800;
+  letter-spacing: -.045em;
+  line-height: 1.1;
+  margin-top: calc(.5 * var(--u));
+  white-space: nowrap;
+}
+
+.total small {
+  font-size: calc(3 * var(--u));
+  letter-spacing: -.02em;
+  margin-left: calc(.2 * var(--u));
+}
+
+.tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(.4 * var(--u));
+  margin-top: calc(2 * var(--u));
+}
+
+.tabs button {
+  font-size: calc(1.55 * var(--u));
+  padding: calc(.6 * var(--u)) calc(1.4 * var(--u));
+  border-radius: 99px;
+  color: var(--secondary-text);
+}
+
+.tabs button[aria-pressed="true"] {
+  background: var(--secondary);
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.tabs button:hover {
+  color: var(--foreground);
+}
+
+.tabs b {
+  margin-left: auto;
+}
+
+.bars {
+  display: flex;
+  gap: calc(1.6 * var(--u));
+  margin-top: calc(1.2 * var(--u));
+  padding-block: calc(2.6 * var(--u));
+  height: calc(15.6 * var(--u));
+}
+
+.bars li {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+}
+
+.bar {
+  width: 100%;
+  max-width: calc(3.2 * var(--u));
+  flex-shrink: 0;
+  background: currentColor;
+  border-radius: calc(.55 * var(--u)) calc(.55 * var(--u)) 0 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.caption {
+  position: absolute;
+  top: 100%;
+  padding-top: calc(.7 * var(--u));
+  font-size: calc(1.55 * var(--u));
+  color: var(--secondary-text);
+}
+
+.bars b {
+  visibility: hidden;
+  transform: translateY(calc(-100% - .4 * var(--u)));
+  white-space: nowrap;
+  font-size: calc(1.5 * var(--u));
+  z-index: 1;
+  pointer-events: none;
+}
+
+.bars li:not(:hover, :focus) b span {
+  display: none;
+}
+
+.bars:not(:has(li:hover, li:focus)) [data-peak="true"] b,
+.bars li:hover b,
+.bars:not(:has(li:hover)) li:focus b {
+  visibility: visible;
+}
+
+.bars li:is(:hover, :focus) b {
+  background: var(--background);
+  border-radius: 4px;
+  padding-inline: 3px;
+}
+
+.bars[data-range="month"] {
+  gap: 0;
+}
+
+.bars[data-range="month"] .bar {
+  width: 72%;
+  border-radius: 3px 3px 0 0;
+}
+
+.bars[data-range="year"] {
+  gap: calc(.5 * var(--u));
+}
+
+.bars[data-range="year"] .caption {
+  font-size: calc(1.25 * var(--u));
+}
+
+.page h2 {
+  font-size: calc(2 * var(--u));
+  font-weight: 700;
+}
+
+.song {
+  display: grid;
+  grid-template-columns: calc(5 * var(--u)) minmax(0, 1fr) auto;
+  gap: calc(1.3 * var(--u));
+  align-items: center;
+  width: 100%;
+  padding-block: calc(.75 * var(--u));
+  text-align: left;
+  font-size: calc(1.75 * var(--u));
+}
+
+.song:hover strong {
+  text-decoration: underline;
+}
+
+.song span span {
+  font-size: calc(1.5 * var(--u));
+  color: var(--secondary-text);
+  margin-top: calc(.2 * var(--u));
+}
+
+.song b {
+  font-size: calc(1.6 * var(--u));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 56rem) {
+  .page {
+    --u: 10px;
+    padding: 1.5rem 1rem;
+    max-width: 34rem;
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recap {
+    height: 10vw;
+  }
+
+  .total {
+    font-size: clamp(40px, 15vw, 64px);
+  }
+
+  .total small {
+    font-size: 24px;
+  }
+
+  .tabs button {
+    padding: 8px 10px;
+  }
+
+  .bars li:first-child .bar, .bars[data-range="month"] li:nth-child(-n+6) .bar {
+    justify-content: flex-start;
+  }
+
+  .bars li:last-child .bar, .bars[data-range="month"] li:nth-last-child(-n+6) .bar {
+    justify-content: flex-end;
+  }
+}

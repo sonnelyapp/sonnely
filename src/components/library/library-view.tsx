@@ -91,11 +91,11 @@ export function LibraryView() {
         aria-label={t.library.lists}
         className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:hidden"
       >
-        {TAB_IDS.map((id) => (
+        {([...TAB_IDS, "stats"] as const).map((id) => (
           <Link
             key={id}
-            href={id === "recent" ? "/library" : `/library?tab=${id}`}
-            scroll={false}
+            href={id === "stats" ? "/stats" : id === "recent" ? "/library" : `/library?tab=${id}`}
+            scroll={id === "stats"}
             aria-current={id === tab ? "page" : undefined}
             className={cn(
               "inline-flex h-9 shrink-0 items-center rounded-full border px-4 text-sm font-semibold transition-colors",
@@ -104,7 +104,7 @@ export function LibraryView() {
                 : "text-muted-foreground hover:border-foreground/30 hover:text-foreground"
             )}
           >
-            {tabCopy(t, id).label}
+            {id === "stats" ? t.nav.stats : tabCopy(t, id).label}
           </Link>
         ))}
       </nav>

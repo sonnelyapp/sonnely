@@ -22,7 +22,10 @@
 
 .recap {
   margin: clamp(12px, 6.4vw - 64px, 2 * var(--u)) 0 calc(2.8 * var(--u));
-  height: calc(10 * var(--u));
+}
+
+.recap:empty {
+  margin-bottom: 0;
 }
 
 .grid {
@@ -215,10 +218,6 @@
 
   .grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .recap {
-    height: 10vw;
   }
 
   .total {

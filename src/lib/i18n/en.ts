@@ -413,6 +413,7 @@ export const en = {
     nowPlaying: "Playing this song",
     topSongs: "Top Songs",
     topArtist: "Your top artist",
+    topArtists: "Top Artists",
     artistSongs: (n: number, total: number) => `On ${n} of your top ${total} songs.`,
     topAlbums: "Top Albums",
     variousArtists: "Various Artists",
@@ -421,19 +422,29 @@ export const en = {
         ? `${n} of your top ${total} songs came out this year or last`
         : `${n} of your top ${total} songs came out in ${year - 1} or ${year}`,
     oldestSong: (year: string, artist: string, title: string) => `The oldest is ‘${title}’ by ${artist}, from ${year}.`,
+    releaseYears: "When your top songs came out",
     yearSongs: (n: number) => (n === 1 ? "1 song" : `${n} songs`),
     andEarlier: (year: number) => `Until ${year}`,
     listened: (year: number, current: boolean) =>
       current ? "Time listened on Sonnely this year" : `Time listened on Sonnely in ${year}`,
     nonstop: (days: number, hours: number) =>
       `That's ${days} ${days === 1 ? "day" : "days"} and ${hours} ${hours === 1 ? "hour" : "hours"} nonstop.`,
+    /** Listening time of one month, rounded down to hours unless it is under an hour */
+    monthTime: (hours: number, minutes: number) => (hours > 0 ? `${hours} hr` : `${minutes} min`),
     saveTitle: "Your year on one card",
     saveNote: "This picture is saved as you see it.",
     saveImage: "Save Picture",
     savingImage: "Saving…",
     savedImage: "Saved the picture.",
     saveFailed: "Couldn't save the picture. Try again in a moment.",
+    /** The Mac app cannot download files, so it copies the picture instead */
+    copyNote: "This picture is copied as you see it.",
+    copyImage: "Copy Picture",
+    copyingImage: "Copying…",
+    copiedImage: "Copied the picture.",
+    copyFailed: "Couldn't copy the picture. Try again in a moment.",
     makePlaylist: (n: number) => `Make a Playlist of ${n} Songs`,
+    playlistMade: "Playlist Created",
     playlistName: (year: number) => `Top Songs of ${year}`,
     restart: "Start Over",
     previous: "Previous Card",

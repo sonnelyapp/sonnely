@@ -1,3 +1,4 @@
+import { koreanIs } from "../recap/titles"
 import type { Dictionary } from "./en"
 
 /** 플레이어 화면 한국어 문구. 모양(키)은 영어 사전(en.ts)을 따라요 */
@@ -405,23 +406,33 @@ export const ko: Dictionary = {
     nowPlaying: "이 노래가 나오는 중",
     topSongs: "많이 들은 노래",
     topArtist: "가장 많이 들은 가수",
+    topArtists: "많이 들은 가수",
     artistSongs: (n, total) => `많이 들은 ${total}곡 중 ${n}곡에 나와요.`,
     topAlbums: "많이 들은 앨범",
     variousArtists: "여러 아티스트",
     recentSongs: (n, total, year, current) =>
       `${total}곡 중 ${n}곡이 ${current ? "작년과 올해" : `${year - 1}년과 ${year}년에`} 나온 노래예요`,
-    oldestSong: (year, artist, title) => `가장 오래된 곡은 ${year}년에 나온 ${artist}의 ‘${title}’`,
+    oldestSong: (year, artist, title) =>
+      `가장 오래된 곡은 ${year}년에 나온 ${artist}의 ‘${title}’${koreanIs(title)}.`,
+    releaseYears: "많이 들은 노래가 나온 해",
     yearSongs: (n) => `${n}곡`,
     andEarlier: (year) => `${year} 이전`,
     listened: (year, current) => `${current ? "올해" : `${year}년에`} Sonnely에서 들은 시간`,
     nonstop: (days, hours) => `쉬지 않고 들으면 ${days}일 ${hours}시간이에요.`,
+    monthTime: (hours, minutes) => (hours > 0 ? `${hours}시간` : `${minutes}분`),
     saveTitle: "연말결산을 한 장으로",
     saveNote: "이 그림이 그대로 저장돼요.",
     saveImage: "그림으로 저장",
     savingImage: "저장하는 중…",
     savedImage: "그림을 저장했어요.",
     saveFailed: "그림을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+    copyNote: "이 그림이 그대로 복사돼요.",
+    copyImage: "그림 복사",
+    copyingImage: "복사하는 중…",
+    copiedImage: "그림을 복사했어요.",
+    copyFailed: "그림을 복사하지 못했어요. 잠시 후 다시 시도해 주세요.",
     makePlaylist: (n) => `${n}곡을 플레이리스트로`,
+    playlistMade: "플레이리스트를 만들었어요",
     playlistName: (year) => `${year}년에 많이 들은 노래`,
     restart: "처음부터 다시 보기",
     previous: "이전 카드",

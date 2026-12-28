@@ -6,6 +6,7 @@ import { useMemo, useState } from "react"
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { CoverArt } from "@/components/cover-art"
 import { usePlayer } from "@/components/player/player-provider"
+import { RecapBanner } from "@/components/recap/recap-banner"
 import { albumHref } from "@/lib/format"
 import { type Dictionary, useLocale, useT } from "@/lib/i18n/locale"
 import { LISTENING_RECORDS_FROM, canRecordListening } from "@/lib/listening/config"
@@ -14,6 +15,9 @@ import { useListening, useRecording } from "@/lib/listening/use-listening"
 import { isPlayable, type Track } from "@/lib/types"
 
 import styles from "./stats.module.css"
+
+/** Bars are at least drawn against this much, so one minute does not fill the chart */
+const MIN_SCALE_MS = 10 * 60_000
 
 type Copy = Dictionary["stats"]
 
@@ -44,7 +48,7 @@ function Bars({ bars, range }: { bars: { date: Date; ms: number }[]; range: List
       {bars.map(({ date, ms }, index) => (
         <li key={index} tabIndex={0} data-peak={max > 0 && index === peak}>
           <span className="sr-only">{full.format(date)} {duration(ms, t)}</span>
-          <div className={styles.bar} aria-hidden style={{ height: max ? `${ms / max * 100}%` : 0 }}>
+          <div className={styles.bar} aria-hidden style={{ height: `${ms / Math.max(max, MIN_SCALE_MS) * 100}%` }}>
             <b>
               {range === "month" && <span>{day.format(date)} · </span>}
               {duration(ms, t)}
@@ -95,7 +99,7 @@ export function ListeningStats() {
   return (
     <div className={styles.page}>
       <h1>{t.title}</h1>
-      <div className={styles.recap} aria-hidden />
+      <div className={styles.recap}><RecapBanner /></div>
       {unavailable || recording === null ? <p role="status">{t.unavailable}</p> : recording && summary && songs && (
         <>
           {status && <p role="status" className={styles.notice}>{status}</p>}

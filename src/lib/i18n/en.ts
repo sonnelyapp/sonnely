@@ -469,8 +469,6 @@ export const en = {
     hours: "hr",
     minutes: "min",
     seconds: "sec",
-    /** Above the title of the most played song */
-    first: "No. 1",
     emptyTitle: "Nothing here yet",
     emptyNote: "Play a song, and the time you listen adds up here.",
     emptyRange: "No listening in this period.",

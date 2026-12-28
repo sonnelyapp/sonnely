@@ -460,7 +460,6 @@ export const ko: Dictionary = {
     hours: "시간",
     minutes: "분",
     seconds: "초",
-    first: "1위",
     emptyTitle: "아직 기록이 없어요",
     emptyNote: "노래를 틀면 들은 시간이 여기에 쌓여요.",
     emptyRange: "이 기간에는 들은 노래가 없어요.",

@@ -1148,8 +1148,8 @@
 .banner > div {
   display: flex;
   align-items: center;
-  gap: clamp(0.75rem, 3.2cqw, 1.75rem);
-  padding: clamp(0.75rem, 1.7cqw, 1rem) clamp(0.875rem, 3.2cqw, 1.75rem);
+  gap: clamp(0.75rem, 2.4cqw, 1.25rem);
+  padding: 0.625rem clamp(0.875rem, 2.4cqw, 1.25rem);
   border-radius: 0.75rem;
   background: color-mix(in oklab, var(--foreground) 6%, var(--background));
   word-break: keep-all;
@@ -1159,13 +1159,13 @@
   --veil: color-mix(in srgb, var(--foreground) 14%, transparent);
   flex: none;
   color: color-mix(in oklab, var(--foreground) 22%, var(--background));
-  font-size: min(14.3cqw, 7.5rem);
+  font-size: min(14.3cqw, 4rem);
 }
 
 .banner p {
   flex: 1;
   min-width: 0;
-  font-size: clamp(0.9375rem, 2.7cqw, 1.375rem);
+  font-size: clamp(0.9375rem, 2.2cqw, 1.0625rem);
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.3;
@@ -1173,11 +1173,11 @@
 
 .banner a {
   flex: none;
-  padding: 0.6rem 1.25rem;
+  padding: 0.5rem 1.125rem;
   border-radius: 99px;
   background: var(--foreground);
   color: var(--background);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 700;
   white-space: nowrap;
 }

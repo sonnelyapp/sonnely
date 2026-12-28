@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { CloseButton, useTitlebar } from "./recap-shell"
 import styles from "./recap.module.css"
 
-export function LogoBars({ className }: { className?: string }) {
+function LogoBars({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 48 48" className={className} aria-hidden>
       <path d={LOGO_BARS} fill="none" stroke="currentColor" strokeWidth={LOGO_STROKE} strokeLinecap="round" />

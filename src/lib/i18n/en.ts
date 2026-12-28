@@ -410,7 +410,6 @@ export const en = {
     introNote: (n: number) => `These digits are made of the covers of your top ${n} songs.`,
     start: "Start",
     topSong: (year: number, current: boolean) => (current ? "Your top song this year" : `Your top song of ${year}`),
-    nowPlaying: "Playing this song",
     topSongs: "Top Songs",
     topArtist: "Your top artist",
     topArtists: "Top Artists",

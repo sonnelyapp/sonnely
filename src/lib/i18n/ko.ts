@@ -403,7 +403,6 @@ export const ko: Dictionary = {
     introNote: (n) => `가장 많이 들은 ${n}곡의 커버로 채운 숫자예요.`,
     start: "넘겨 보기",
     topSong: (year, current) => `${current ? "올해" : `${year}년에`} 가장 많이 들은 노래`,
-    nowPlaying: "이 노래가 나오는 중",
     topSongs: "많이 들은 노래",
     topArtist: "가장 많이 들은 가수",
     topArtists: "많이 들은 가수",

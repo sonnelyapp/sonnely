@@ -12,7 +12,6 @@ import { shortAlbum, shortTitle } from "@/lib/recap/titles"
 import { busiestYears, fitColumns, labeledYears } from "@/lib/recap/year-columns"
 import type { Track } from "@/lib/types"
 import { MosaicYear, mosaicStyle } from "./mosaic-year"
-import { LogoBars } from "./recap-status"
 import styles from "./recap.module.css"
 import { useFitText } from "./use-fit-text"
 
@@ -52,17 +51,7 @@ export function IntroCard({
   )
 }
 
-export function TopSongCard({
-  song,
-  year,
-  current,
-  playing,
-}: {
-  song: Track
-  year: number
-  current: boolean
-  playing: boolean
-}) {
+export function TopSongCard({ song, year, current }: { song: Track; year: number; current: boolean }) {
   const t = useT().recap
   const title = shortTitle(song.title)
   const ref = useFitText(title)
@@ -81,14 +70,6 @@ export function TopSongCard({
           <p className={styles.songArtist}>{song.artistName}</p>
           {album && <p className={styles.songAlbum}>{album}</p>}
         </div>
-        <p role="status" className={styles.nowPlaying}>
-          {playing && (
-            <>
-              <LogoBars />
-              {t.nowPlaying}
-            </>
-          )}
-        </p>
       </div>
     </>
   )

@@ -279,7 +279,7 @@
   position: absolute;
   inset: 0 0 0 var(--cover);
   display: grid;
-  grid-template-rows: minmax(calc(var(--head) + 2 * var(--u)), 15fr) auto minmax(calc(2 * var(--u)), 6fr) auto;
+  grid-template-rows: minmax(calc(var(--head) + 2 * var(--u)), 15fr) auto minmax(calc(2 * var(--u)), 9fr);
   grid-template-columns: minmax(0, 1fr);
   padding: 0 calc(3 * var(--u)) calc(4.8 * var(--u)) calc(4 * var(--u));
 }
@@ -315,21 +315,6 @@
   font-size: calc(1.95 * var(--u));
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-}
-
-.nowPlaying {
-  grid-row: 4;
-  display: flex;
-  align-items: center;
-  gap: calc(1 * var(--u));
-  min-height: calc(3 * var(--u));
-  font-size: calc(1.8 * var(--u));
-  font-weight: 600;
-}
-
-.nowPlaying svg {
-  flex: none;
-  width: calc(3 * var(--u));
 }
 
 /* 3. Top songs */
@@ -922,12 +907,12 @@
 
   .songText {
     inset: calc(var(--head) + var(--cover)) 0 0;
-    grid-template-rows: calc(3 * var(--u)) auto minmax(0, 1fr) auto;
+    grid-template-rows: calc(3 * var(--u)) auto minmax(0, 1fr);
     padding: 0 var(--side-pad) calc(3 * var(--u));
   }
 
   .songText h2 {
-    max-height: min(20 * var(--u), 100cqh - var(--head) - var(--cover) - 23 * var(--u));
+    max-height: min(20 * var(--u), 100cqh - var(--head) - var(--cover) - 20 * var(--u));
     margin: calc(1 * var(--u)) 0 calc(1.6 * var(--u)) -0.045em;
     font-size: calc(10 * var(--u) * var(--fit, 1));
   }

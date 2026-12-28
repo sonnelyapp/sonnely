@@ -29,10 +29,6 @@ export type RecapCardsProps = {
   months: number[] | null
   /** The recap is for the year we are in */
   current: boolean
-  /** The top song can be heard right now */
-  playing: boolean
-  /** Called the first time the top song card opens */
-  onOpenTopSong: () => void
   playlist: PlaylistState
   onMakePlaylist: () => void
   /** The player's message. Only the ones sent from here are shown */
@@ -60,13 +56,11 @@ function cardIds(recap: Recap, months: number[] | null): CardId[] {
 const colorStyle = ({ background, text, muted }: CardColors) =>
   ({ "--bg": background, "--ink": text, "--soft": muted }) as React.CSSProperties
 
-/** Draws the recap from the data it is given. Loading and playback are in recap-view.tsx */
+/** Draws the recap from the data it is given. Loading is in recap-view.tsx */
 export const RecapCards = memo(function RecapCards({
   recap,
   months,
   current,
-  playing,
-  onOpenTopSong,
   playlist,
   onMakePlaylist,
   notice,
@@ -87,28 +81,14 @@ export const RecapCards = memo(function RecapCards({
   const bright = BRIGHT.includes(card)
   const stageRef = useTitlebar(bright)
 
-  const songOpened = useRef(false)
-  const go = useCallback(
-    (id: CardId | undefined) => {
-      if (!id) return
-      setPicked(id)
-      if (id !== "song" || songOpened.current) return
-      songOpened.current = true
-      onOpenTopSong()
-    },
-    [onOpenTopSong]
-  )
+  const go = useCallback((id: CardId | undefined) => {
+    if (id) setPicked(id)
+  }, [])
   const previous = ids[index - 1]
   const next = ids[index + 1]
 
   // Next hides a left page instead of removing it, so the next visit would open on the old card
-  useLayoutEffect(
-    () => () => {
-      songOpened.current = false
-      setPicked("intro")
-    },
-    []
-  )
+  useLayoutEffect(() => () => setPicked("intro"), [])
 
   useEffect(() => {
     // RecapShell keeps the arrow keys away from the player
@@ -164,7 +144,7 @@ export const RecapCards = memo(function RecapCards({
       label: t.topSong(recap.year, current),
       className: styles.song,
       style: colorStyle(colors.song),
-      body: <TopSongCard song={recap.songs[0]} year={recap.year} current={current} playing={playing} />,
+      body: <TopSongCard song={recap.songs[0]} year={recap.year} current={current} />,
     },
     songs: {
       label: t.topSongs,

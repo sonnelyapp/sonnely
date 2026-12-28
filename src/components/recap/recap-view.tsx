@@ -10,7 +10,6 @@ import { useT } from "@/lib/i18n/locale"
 import { useYearListening } from "@/lib/listening/use-listening"
 import type { Recap } from "@/lib/recap/recap"
 import { useRecap } from "@/lib/recap/use-recap"
-import { isPlayable } from "@/lib/types"
 import { type PlaylistState, RecapCards } from "./recap-cards"
 import { RecapShell } from "./recap-shell"
 import { RecapMessage, RecapSignedOut } from "./recap-status"
@@ -69,20 +68,12 @@ export function RecapView() {
 }
 
 function LoadedRecap({ recap, onClose }: { recap: Recap; onClose: () => void }) {
-  const { music, authorized, libraryChanged } = useAppleMusic()
-  const { current, isPlaying, loading, play, notice, notify } = usePlayer()
+  const { music, libraryChanged } = useAppleMusic()
+  const { notice, notify } = usePlayer()
   const t = useT()
   const months = useYearListening(recap.year)
   const [thisYear] = useState(() => new Date().getFullYear())
   const { songs, year } = recap
-
-  const isTopSong = current?.id === songs[0].id
-  const active = isTopSong && (isPlaying || loading)
-  const onOpenTopSong = useCallback(() => {
-    // play() pauses a song that is already playing, and shows a notice when it cannot start one
-    if (!music || !authorized || active || !isPlayable(songs[0])) return
-    play(songs[0], songs)
-  }, [music, authorized, active, play, songs])
 
   const [playlist, setPlaylist] = useState<PlaylistState>("idle")
   const making = useRef(false)
@@ -109,8 +100,6 @@ function LoadedRecap({ recap, onClose }: { recap: Recap; onClose: () => void }) 
       recap={recap}
       months={months}
       current={year === thisYear}
-      playing={isTopSong && isPlaying && !loading}
-      onOpenTopSong={onOpenTopSong}
       playlist={playlist}
       onMakePlaylist={onMakePlaylist}
       notice={notice}

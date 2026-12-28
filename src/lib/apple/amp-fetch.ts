@@ -26,6 +26,22 @@ export {
 
 const AMP_API = "https://amp-api.music.apple.com"
 
+/** Same headers as the web player. The user token is only sent when the request needs the login */
+function webPlayerHeaders(token: string, musicUserToken?: string): Record<string, string> {
+  return {
+    Authorization: `Bearer ${token}`,
+    ...(musicUserToken
+      ? // 웹 플레이어도 쿠키로 같은 값을 보내요
+        { "Music-User-Token": musicUserToken, Cookie: `media-user-token=${musicUserToken}` }
+      : {}),
+    Origin: "https://music.apple.com",
+    Referer: "https://music.apple.com/",
+    Accept: "application/json",
+    "User-Agent":
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  }
+}
+
 async function fetchWithWebPlayerToken(request: (token: string) => Promise<Response>): Promise<Response> {
   const token = await getWebPlayerDeveloperToken()
   const response = await request(token)
@@ -60,15 +76,7 @@ export async function fetchAmpMe(
     body: body === undefined ? undefined : JSON.stringify(body),
     headers: {
       ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-      Authorization: `Bearer ${token}`,
-      "Music-User-Token": musicUserToken,
-      // 웹 플레이어도 쿠키로 같은 값을 보내요
-      Cookie: `media-user-token=${musicUserToken}`,
-      Origin: "https://music.apple.com",
-      Referer: "https://music.apple.com/",
-      Accept: "application/json",
-      "User-Agent":
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      ...webPlayerHeaders(token, musicUserToken),
     },
     // 사용자마다 토큰이 달라서 Next 캐시에 넣지 않아요
     cache: "no-store",
@@ -85,14 +93,7 @@ export async function fetchAmpAlbumVideo(albumId: string): Promise<Response> {
   url.searchParams.set("extend", "editorialVideo")
   url.searchParams.set("fields[albums]", "editorialVideo,name")
   return fetchWithWebPlayerToken((token) => fetch(url, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Origin: "https://music.apple.com",
-      Referer: "https://music.apple.com/",
-      Accept: "application/json",
-      "User-Agent":
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-    },
+    headers: webPlayerHeaders(token),
     cache: "no-store",
   }))
 }
@@ -114,16 +115,7 @@ export async function fetchAmpSongLyrics(
   const url = new URL(`/v1/catalog/kr/songs/${songId}/${kind}`, AMP_API)
   url.searchParams.set("l", "ko-KR")
   return fetchWithWebPlayerToken((token) => fetch(url, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Music-User-Token": musicUserToken,
-      Cookie: `media-user-token=${musicUserToken}`,
-      Origin: "https://music.apple.com",
-      Referer: "https://music.apple.com/",
-      Accept: "application/json",
-      "User-Agent":
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-    },
+    headers: webPlayerHeaders(token, musicUserToken),
     cache: "no-store",
   }))
 }

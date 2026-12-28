@@ -1,11 +1,8 @@
 "use client"
 
-import { Fragment } from "react"
-
 import { CoverArt } from "@/components/cover-art"
 import { artworkUrl } from "@/lib/apple/convert"
-import { useLocale, useT } from "@/lib/i18n/locale"
-import { INTL_LOCALE } from "@/lib/i18n/locale-script"
+import { useT } from "@/lib/i18n/locale"
 import type { CoverMosaic } from "@/lib/recap/cover-mosaic"
 import type { Recap, RecapAlbum, RecapArtist } from "@/lib/recap/recap"
 import { shortAlbum, shortTitle } from "@/lib/recap/titles"
@@ -14,12 +11,6 @@ import type { Track } from "@/lib/types"
 import { MosaicYear, mosaicStyle } from "./mosaic-year"
 import styles from "./recap.module.css"
 import { useFitText } from "./use-fit-text"
-
-const HOUR_MS = 3_600_000
-const MINUTE_MS = 60_000
-
-/** "4 hours 12 minutes" as numbers, rounded down */
-const split = (ms: number) => ({ hours: Math.floor(ms / HOUR_MS), minutes: Math.floor((ms % HOUR_MS) / MINUTE_MS) })
 
 export function IntroCard({
   recap,
@@ -236,54 +227,6 @@ export function YearsCard({ recap, current, mosaic }: { recap: Recap; current: b
             </div>
           )
         })}
-      </div>
-    </>
-  )
-}
-
-export function TimeCard({ months, year, current }: { months: number[]; year: number; current: boolean }) {
-  const t = useT()
-  const locale = useLocale()
-  const total = split(months.reduce((sum, ms) => sum + ms, 0))
-  const most = Math.max(...months)
-  const peak = months.lastIndexOf(most)
-  const monthName = new Intl.DateTimeFormat(INTL_LOCALE[locale], { month: "short" })
-  const bars = months.map((ms, i) => {
-    const { hours, minutes } = split(ms)
-    return { ms, name: monthName.format(new Date(year, i, 1)), time: t.recap.monthTime(hours, minutes) }
-  })
-  return (
-    <>
-      <p className={styles.kicker}>{t.recap.listened(year, current)}</p>
-      <h2>
-        {[
-          [total.hours.toLocaleString(INTL_LOCALE[locale]), t.stats.hours],
-          [String(total.minutes), t.stats.minutes],
-        ].map(([value, unit]) => (
-          <Fragment key={unit}>
-            <span>
-              {value}
-              <small>{unit}</small>
-            </span>{" "}
-          </Fragment>
-        ))}
-      </h2>
-      {/* A line is kept even when empty, so the bars stay where they are */}
-      <p className={styles.nonstop}>
-        {total.hours >= 24 && t.recap.nonstop(Math.floor(total.hours / 24), total.hours % 24)}
-      </p>
-      <div
-        role="img"
-        aria-label={bars.map((bar) => `${bar.name} ${bar.time}`).join(", ")}
-        className={styles.bars}
-      >
-        {bars.map((bar, i) => (
-          <div key={bar.name} title={`${bar.name} ${bar.time}`}>
-            {i === peak && <b>{bar.time}</b>}
-            <i style={{ "--share": bar.ms / most } as React.CSSProperties} />
-            <span>{bar.name}</span>
-          </div>
-        ))}
       </div>
     </>
   )

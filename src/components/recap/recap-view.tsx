@@ -7,9 +7,8 @@ import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { usePlayer } from "@/components/player/player-context"
 import { createPlaylist } from "@/lib/apple/library"
 import { useT } from "@/lib/i18n/locale"
-import { useYearListening } from "@/lib/listening/use-listening"
 import type { Recap } from "@/lib/recap/recap"
-import { useRecap } from "@/lib/recap/use-recap"
+import { openedRecap, useRecap } from "@/lib/recap/use-recap"
 import { type PlaylistState, RecapCards } from "./recap-cards"
 import { RecapShell } from "./recap-shell"
 import { RecapMessage, RecapSignedOut } from "./recap-status"
@@ -34,7 +33,7 @@ function useCloseRecap() {
     if (closing.current) return
     closing.current = true
     if (openedInApp()) router.back()
-    else router.replace("/stats")
+    else router.replace("/")
   }, [router])
 }
 
@@ -71,9 +70,10 @@ function LoadedRecap({ recap, onClose }: { recap: Recap; onClose: () => void }) 
   const { music, libraryChanged } = useAppleMusic()
   const { notice, notify } = usePlayer()
   const t = useT()
-  const months = useYearListening(recap.year)
   const [thisYear] = useState(() => new Date().getFullYear())
   const { songs, year } = recap
+
+  useEffect(() => openedRecap.set(year), [year])
 
   const [playlist, setPlaylist] = useState<PlaylistState>("idle")
   const making = useRef(false)
@@ -98,7 +98,6 @@ function LoadedRecap({ recap, onClose }: { recap: Recap; onClose: () => void }) 
   return (
     <RecapCards
       recap={recap}
-      months={months}
       current={year === thisYear}
       playlist={playlist}
       onMakePlaylist={onMakePlaylist}

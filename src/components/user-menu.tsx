@@ -1,13 +1,14 @@
 "use client"
 
 import Link from "next/link"
-import { ChevronsUpDown, Library, LogOut, Settings } from "lucide-react"
+import { ChevronsUpDown, Library, LogOut, PartyPopper, Settings } from "lucide-react"
 
 import { useAppleMusic } from "@/components/apple/apple-music-provider"
 import { AppleMusicMark } from "@/components/apple/apple-music-mark"
 import { buttonVariants } from "@/components/ui/button"
 import { UserMenuPopover } from "@/components/user-menu-popover"
 import { useT } from "@/lib/i18n/locale"
+import { useRecapOffer } from "@/lib/recap/use-recap"
 
 const itemClass =
   "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm hover:bg-muted [&_svg]:size-4 [&_svg]:text-muted-foreground"
@@ -132,7 +133,8 @@ function SettingsLink() {
 
 function AccountMenuItems() {
   const { disconnect } = useAppleMusic()
-  const t = useT().account
+  const { account: t, recap } = useT()
+  const offer = useRecapOffer()
   return (
     <>
       <div className="flex flex-col px-2.5 py-2">
@@ -140,6 +142,13 @@ function AccountMenuItems() {
         <span className="text-xs text-muted-foreground">{t.connectedNote}</span>
       </div>
       <div className="my-1 h-px bg-border" />
+      {offer && (
+        <Link href="/recap" className={itemClass}>
+          <PartyPopper />
+          {recap.title(offer.year)}
+          {offer.unopened && <span aria-hidden className="ml-auto size-1.5 rounded-full bg-foreground" />}
+        </Link>
+      )}
       <Link href="/library" className={itemClass}>
         <Library />
         {t.library}

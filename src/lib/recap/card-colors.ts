@@ -9,15 +9,11 @@ type Hsl = [number, number, number]
 
 export type CardColors = { background: string; text: string; muted: string }
 
-/**
- * deep: a dark shade under white text. vivid: a strong color under white text.
- * bright: a light shade under near-black text.
- */
-export type CardTone = "deep" | "vivid" | "bright"
+/** Both go under white text. deep: a dark shade. vivid: a strong color */
+export type CardTone = "deep" | "vivid"
 
 const DEEPEST = 0.21
 const VIVID = 0.37
-const BRIGHT = 0.49
 
 function hslToRgb([h, s, l]: Hsl): Rgb {
   const channel = (n: number) => {
@@ -63,18 +59,17 @@ export function mostVivid(colors: string[]): string {
   return colors.reduce((best, color) => (chroma(color) > chroma(best) ? color : best))
 }
 
-/** Card background from a cover color, moved darker or lighter until both text colors are readable on it */
+/** Card background from a cover color, moved darker until both text colors are readable on it */
 export function cardColors(color: string, tone: CardTone): CardColors {
   const [h, s, l] = parseHsl(color)
-  const bright = tone === "bright"
-  const text: Rgb = bright ? hslToRgb([h, s, 0.04]) : [255, 255, 255]
-  let lightness = bright ? Math.max(l, BRIGHT) : Math.min(l, tone === "deep" ? DEEPEST : VIVID)
+  const text: Rgb = [255, 255, 255]
+  let lightness = Math.min(l, tone === "deep" ? DEEPEST : VIVID)
 
   for (;;) {
     const background = hslToRgb([h, s, lightness])
     const muted = text.map((v, i) => Math.round(v + (background[i] - v) * MUTED_MIX)) as Rgb
     const found = { background: toHex(background), text: toHex(text), muted: toHex(muted) }
-    if (contrast(found.background, found.muted) >= MIN_CONTRAST || lightness <= 0 || lightness >= 1) return found
-    lightness = Math.min(Math.max(lightness + (bright ? 0.01 : -0.01), 0), 1)
+    if (contrast(found.background, found.muted) >= MIN_CONTRAST || lightness <= 0) return found
+    lightness = Math.max(lightness - 0.01, 0)
   }
 }

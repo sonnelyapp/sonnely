@@ -4,7 +4,6 @@ import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import {
   ChartNoAxesColumn,
-  ChartColumnIncreasing,
   Clock,
   Disc3,
   History,
@@ -46,7 +45,6 @@ const LIBRARY: Item[] = [
     icon: MicVocal,
     match: (p, t) => p === "/library" && t === "artists",
   },
-  { label: "stats", href: "/stats", icon: ChartColumnIncreasing, match: (p) => p === "/stats" },
 ]
 
 /** 지금 주소에 맞춰 선택된 메뉴를 표시해요 */

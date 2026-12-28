@@ -8,7 +8,6 @@ import { SleepTimer } from "@/components/player/sleep-timer"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { SiteSidebar } from "@/components/sidebar/site-sidebar"
-import { ListeningRecorder } from "@/components/stats/listening-recorder"
 import { preload } from "react-dom"
 import { isAppleMusicConfigured } from "@/lib/apple/token"
 import { LocaleWatcher } from "@/lib/i18n/locale"
@@ -29,7 +28,6 @@ export default function PlayerLayout({ children }: LayoutProps<"/">) {
       <script dangerouslySetInnerHTML={{ __html: LOCALE_SCRIPT }} />
       <LocaleWatcher />
       <PlayerProvider>
-        <ListeningRecorder />
         {/* 컴퓨터 화면: 왼쪽 메뉴 + 오른쪽 본문. 휴대폰: 본문만 (메뉴는 아래 탭) */}
         <div className="flex flex-1">
           <SiteSidebar />

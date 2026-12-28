@@ -12,11 +12,7 @@ export default function TermsPage() {
   const { serviceName: s } = LEGAL
 
   return (
-    <LegalDoc
-      title="이용약관"
-      effectiveDate={LEGAL.termsDate}
-      other={{ href: "/privacy", label: "개인정보처리방침 보기" }}
-    >
+    <LegalDoc title="이용약관" other={{ href: "/privacy", label: "개인정보처리방침 보기" }}>
       <Clause title="제1조 (목적)">
         <p>
           이 약관은 {LEGAL.operator}(이하 &ldquo;운영자&rdquo;)가 제공하는 {s} 서비스(이하
@@ -109,7 +105,7 @@ export default function TermsPage() {
       </Clause>
 
       <Clause title="부칙">
-        <p>이 약관은 {LEGAL.termsDate}부터 시행합니다.</p>
+        <p>이 약관은 {LEGAL.effectiveDate}부터 시행합니다.</p>
       </Clause>
     </LegalDoc>
   )

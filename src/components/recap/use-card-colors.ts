@@ -19,35 +19,34 @@ async function readColors(covers: Cover[]): Promise<string[]> {
 }
 
 /** Backgrounds of the cards that take their color from the covers */
-export function useCardColors(recap: Recap): Record<"song" | "songs" | "time", CardColors> {
-  const { songs, albums } = useMemo(() => {
-    const songs: Cover[] = recap.songs
-      .slice(0, 5)
-      .map((t) => ({ url: artworkUrl(t.artwork, SAMPLE_PX) ?? t.coverUrl, hue: t.coverHue }))
-    const albums: Cover[] = recap.albums.slice(0, 5).map((a) => ({ url: a.coverUrl, hue: a.coverHue }))
-    return { songs, albums: albums.length > 0 ? albums : songs }
-  }, [recap])
+export function useCardColors(recap: Recap): Record<"song" | "songs", CardColors> {
+  const songs = useMemo<Cover[]>(
+    () =>
+      recap.songs
+        .slice(0, 5)
+        .map((t) => ({ url: artworkUrl(t.artwork, SAMPLE_PX) ?? t.coverUrl, hue: t.coverHue })),
+    [recap]
+  )
 
-  const [loaded, setLoaded] = useState<{ recap: Recap; song: string; songs: string; time: string } | null>(null)
+  const [loaded, setLoaded] = useState<{ recap: Recap; song: string; songs: string } | null>(null)
   useEffect(() => {
     let alive = true
-    void Promise.all([readColors(songs.slice(0, 1)), readColors(songs), readColors(albums)]).then(([top, all, album]) => {
-      if (alive) setLoaded({ recap, song: top[0], songs: mostVivid(all), time: mostVivid(album) })
+    void Promise.all([readColors(songs.slice(0, 1)), readColors(songs)]).then(([top, all]) => {
+      if (alive) setLoaded({ recap, song: top[0], songs: mostVivid(all) })
     })
     return () => {
       alive = false
     }
-  }, [recap, songs, albums])
+  }, [recap, songs])
 
   return useMemo(() => {
     const source =
       loaded?.recap === recap
         ? loaded
-        : { song: hueColor(songs[0].hue), songs: hueColor(songs[0].hue), time: hueColor(albums[0].hue) }
+        : { song: hueColor(songs[0].hue), songs: hueColor(songs[0].hue) }
     return {
       song: cardColors(source.song, "deep"),
       songs: cardColors(source.songs, "vivid"),
-      time: cardColors(source.time, "bright"),
     }
-  }, [loaded, recap, songs, albums])
+  }, [loaded, recap, songs])
 }

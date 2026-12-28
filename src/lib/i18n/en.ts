@@ -19,7 +19,6 @@ export const en = {
     songs: "Songs",
     albums: "Albums",
     artists: "Artists",
-    stats: "My Stats",
     sonnelyHome: "Sonnely Home",
   },
   playlists: {
@@ -405,6 +404,8 @@ export const en = {
   },
   recap: {
     title: (year: number) => `${year} Recap`,
+    ready: (year: number) => `Your ${year} Recap is here`,
+    readyNote: "See what you played the most.",
     /** current: the recap is for the year we are in */
     intro: (year: number, current: boolean) => `Your ${current ? "Year" : year} in Music`,
     introNote: (n: number) => `These digits are made of the covers of your top ${n} songs.`,
@@ -424,12 +425,6 @@ export const en = {
     releaseYears: "When your top songs came out",
     yearSongs: (n: number) => (n === 1 ? "1 song" : `${n} songs`),
     andEarlier: (year: number) => `Until ${year}`,
-    listened: (year: number, current: boolean) =>
-      current ? "Time listened on Sonnely this year" : `Time listened on Sonnely in ${year}`,
-    nonstop: (days: number, hours: number) =>
-      `That's ${days} ${days === 1 ? "day" : "days"} and ${hours} ${hours === 1 ? "hour" : "hours"} nonstop.`,
-    /** Listening time of one month, rounded down to hours unless it is under an hour */
-    monthTime: (hours: number, minutes: number) => (hours > 0 ? `${hours} hr` : `${minutes} min`),
     saveTitle: "Your year on one card",
     saveNote: "This picture is saved as you see it.",
     saveImage: "Save Picture",
@@ -456,38 +451,6 @@ export const en = {
     failed: "Couldn't load your recap.",
     retry: "Try Again",
     connectTitle: "Connect Apple Music to see your recap",
-  },
-  stats: {
-    title: "My Stats",
-    recapReady: (year: number) => `Your ${year} Recap is here`,
-    openRecap: "View",
-    since: (date: string) => `Time listened on Sonnely since ${date}`,
-    ranges: { week: "This Week", month: "This Month", year: "This Year" },
-    topSongs: { week: "Top songs this week", month: "Top songs this month", year: "Top songs this year" },
-    /** Units after the big number: 42 hr 18 min */
-    hours: "hr",
-    minutes: "min",
-    seconds: "sec",
-    emptyTitle: "Nothing here yet",
-    emptyNote: "Play a song, and the time you listen adds up here.",
-    emptyRange: "No listening in this period.",
-    startsOn: (date: string) => `Your listening time will be recorded from ${date}.`,
-    onDevice: "This is only saved on this computer. You can turn it off or clear it in Settings.",
-    off: "Recording is off. Turn it on in Settings.",
-    unavailable: "This computer can't save your listening time.",
-    setting: {
-      heading: "My Stats",
-      label: "Record Listening Time",
-      onNote: "The time you listen and the songs you play are saved on this computer only.",
-      offNote: "New listening isn't recorded. What's already saved stays until you clear it.",
-      clear: "Clear Listening Records",
-      clearTitle: "Clear listening records?",
-      clearNote: "All listening time on this computer is deleted. This can't be undone.",
-      clearConfirm: "Clear",
-      cancel: "Cancel",
-      cleared: "Cleared listening records.",
-      clearFailed: "Couldn't clear the records. Try again in a moment.",
-    },
   },
   errors: {
     notFoundTitle: "Page Not Found",

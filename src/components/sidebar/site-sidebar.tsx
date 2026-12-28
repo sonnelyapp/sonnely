@@ -3,6 +3,7 @@ import { Suspense } from "react"
 import { SidebarAccount } from "@/components/user-menu"
 
 import { MyPlaylists } from "./my-playlists"
+import { RecapBubble } from "./recap-bubble"
 import { SideNav, SideNavView } from "./side-nav"
 import { SidebarTop } from "./sidebar-top"
 import { UpdateBubble } from "./update-bubble"
@@ -13,9 +14,10 @@ import { UpdateBubble } from "./update-bubble"
  */
 export function SiteSidebar() {
   return (
-    <aside className="sticky top-0 z-30 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar md:flex">
+    <aside className="group/sidebar sticky top-0 z-30 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar md:flex">
       <SidebarTop />
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-3 [scrollbar-width:thin]">
+      {/* The recap bubble stays up, so the list gets room to scroll out from under it */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-3 [scrollbar-width:thin] group-has-data-recap-bubble/sidebar:pb-40">
         <Suspense fallback={<SideNavView />}>
           <SideNav />
         </Suspense>
@@ -26,6 +28,7 @@ export function SiteSidebar() {
       </div>
       <div className="relative border-t p-3">
         <UpdateBubble />
+        <RecapBubble />
         <SidebarAccount />
       </div>
     </aside>

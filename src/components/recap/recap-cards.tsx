@@ -7,26 +7,19 @@ import { useT } from "@/lib/i18n/locale"
 import type { CardColors } from "@/lib/recap/card-colors"
 import type { Recap } from "@/lib/recap/recap"
 import { cn } from "@/lib/utils"
-import { AlbumsCard, ArtistCard, IntroCard, TimeCard, TopSongCard, TopSongsCard, YearsCard } from "./cards"
+import { AlbumsCard, ArtistCard, IntroCard, TopSongCard, TopSongsCard, YearsCard } from "./cards"
 import { useCoverMosaic } from "./mosaic-year"
 import { CloseButton, useTitlebar } from "./recap-shell"
 import styles from "./recap.module.css"
 import { SaveCard } from "./save-card"
 import { useCardColors } from "./use-card-colors"
 
-const HOUR_MS = 3_600_000
-
-type CardId = "intro" | "song" | "songs" | "artist" | "albums" | "years" | "time" | "save"
-
-/** Cards with a light background and dark text */
-const BRIGHT: readonly CardId[] = ["albums", "time"]
+type CardId = "intro" | "song" | "songs" | "artist" | "albums" | "years" | "save"
 
 export type PlaylistState = "idle" | "making" | "made"
 
 export type RecapCardsProps = {
   recap: Recap
-  /** Milliseconds listened in each month of the recap year. Null when nothing was recorded */
-  months: number[] | null
   /** The recap is for the year we are in */
   current: boolean
   playlist: PlaylistState
@@ -38,8 +31,7 @@ export type RecapCardsProps = {
 }
 
 /** Cards that have something to show, in order */
-function cardIds(recap: Recap, months: number[] | null): CardId[] {
-  const listened = months?.reduce((sum, ms) => sum + ms, 0) ?? 0
+function cardIds(recap: Recap): CardId[] {
   const shown: Record<CardId, boolean> = {
     intro: true,
     song: true,
@@ -47,7 +39,6 @@ function cardIds(recap: Recap, months: number[] | null): CardId[] {
     artist: recap.artists.length > 0,
     albums: recap.albums.length > 0,
     years: recap.years.length > 0,
-    time: listened >= HOUR_MS,
     save: true,
   }
   return (Object.keys(shown) as CardId[]).filter((id) => shown[id])
@@ -59,7 +50,6 @@ const colorStyle = ({ background, text, muted }: CardColors) =>
 /** Draws the recap from the data it is given. Loading is in recap-view.tsx */
 export const RecapCards = memo(function RecapCards({
   recap,
-  months,
   current,
   playlist,
   onMakePlaylist,
@@ -72,13 +62,13 @@ export const RecapCards = memo(function RecapCards({
   const mosaic = useCoverMosaic(recap.songs)
   const colors = useCardColors(recap)
 
-  const ids = cardIds(recap, months)
+  const ids = cardIds(recap)
   const total = ids.length
-  // Kept by name, because the listening card can appear once its records are read
   const [picked, setPicked] = useState<CardId>("intro")
   const card = ids.includes(picked) ? picked : "save"
   const index = ids.indexOf(card)
-  const bright = BRIGHT.includes(card)
+  // The only card with a light background and dark text
+  const bright = card === "albums"
   const stageRef = useTitlebar(bright)
 
   const go = useCallback((id: CardId | undefined) => {
@@ -168,12 +158,6 @@ export const RecapCards = memo(function RecapCards({
       label: t.releaseYears,
       className: styles.years,
       body: <YearsCard recap={recap} current={current} mosaic={mosaic} />,
-    },
-    time: {
-      label: t.listened(recap.year, current),
-      className: styles.time,
-      style: colorStyle(colors.time),
-      body: months && <TimeCard months={months} year={recap.year} current={current} />,
     },
     save: {
       label: t.saveTitle,

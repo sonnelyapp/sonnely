@@ -13,7 +13,7 @@ describe("contrast", () => {
 
 describe("cardColors", () => {
   it("keeps both text colors readable for every cover color", () => {
-    for (const tone of ["deep", "vivid", "bright"] satisfies CardTone[]) {
+    for (const tone of ["deep", "vivid"] satisfies CardTone[]) {
       for (let h = 0; h < 360; h += 10) {
         for (let s = 0; s <= 100; s += 20) {
           for (let l = 0; l <= 100; l += 10) {
@@ -29,7 +29,6 @@ describe("cardColors", () => {
 
   it("leaves a color alone when it is already readable", () => {
     assert.equal(cardColors("hsl(6 92% 37%)", "vivid").background, "#b51908")
-    assert.equal(cardColors("hsl(31 97% 49%)", "bright").background, "#f68104")
   })
 
   it("does not break on a color it cannot read", () => {

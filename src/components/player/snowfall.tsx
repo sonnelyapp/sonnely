@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useRef, useSyncExternalStore } from "react"
+import { useSyncExternalStore } from "react"
 
 import { storedFlag } from "@/lib/stored-setting"
-import { createSnow, isWinter, type Snow } from "./snow"
+import { isWinter } from "./snow"
 import { useReducedMotion } from "./use-reduced-motion"
 
 const setting = storedFlag("sonnely:snowfall", true)
@@ -27,31 +27,7 @@ export function useSnowAvailable() {
   return winter && !reduce
 }
 
-export function Snowfall({ playing }: { playing: boolean }) {
+export function useSnowfall() {
   const enabled = useSnowfallEnabled()
-  const available = useSnowAvailable()
-  if (!enabled || !available) return null
-  return <SnowCanvas playing={playing} />
-}
-
-function SnowCanvas({ playing }: { playing: boolean }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const snowRef = useRef<Snow | null>(null)
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const snow = createSnow(canvas)
-    snowRef.current = snow
-    return () => {
-      snow.destroy()
-      snowRef.current = null
-    }
-  }, [])
-
-  useEffect(() => {
-    snowRef.current?.setRunning(playing)
-  }, [playing])
-
-  return <canvas ref={canvasRef} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
+  return useSnowAvailable() && enabled
 }

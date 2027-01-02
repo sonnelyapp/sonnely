@@ -17,7 +17,7 @@ export const ZERO_WIDTH_SPACE = "\u200b"
 const LINE_SIZE = {
   panel: "text-[1.5rem] leading-[1.28] md:text-[1.75rem] lg:text-[1.95rem] lg:leading-[1.2]",
   side: "text-[1.4rem] leading-[1.25] md:text-[1.65rem] lg:text-[1.95rem] lg:leading-[1.2]",
-  focus: "text-[1.55rem] leading-[1.25] md:text-[2.1rem] md:leading-[1.15] lg:text-[2.4rem]",
+  focus: "text-[1.55rem] leading-[1.25] md:text-[2.3rem] md:leading-[1.16] lg:text-[clamp(2.4rem,3.1vw,4rem)]",
 }
 const BACKGROUND_SIZE = {
   panel: "text-base leading-snug font-bold md:text-lg",
@@ -29,7 +29,7 @@ const ACTIVE_SCALE = { panel: 1.3, side: 1.38, focus: 1.5 }
 const LINE_MAX_WIDTH = {
   panel: "max-w-[calc(100%/1.38)]",
   side: "max-w-[calc(100%/1.38)]",
-  focus: "max-w-[min(calc(100%/1.5),36rem)]",
+  focus: "max-w-[calc(100%/1.5)]",
 }
 
 // No filter, translate3d or will-change here: on a Mac they show a box behind the text or blur the bigger line
@@ -167,6 +167,7 @@ export const LyricLine = memo(function LyricLine({
   reading,
   role,
   next,
+  depth,
   opacity,
   variant,
   onSeek,
@@ -179,6 +180,8 @@ export const LyricLine = memo(function LyricLine({
   reading: string | null | undefined
   /** The line right after the current one */
   next: boolean
+  /** Steps away from the current line, for the blur */
+  depth: number | undefined
 }) {
   const t = useT().nowPlaying
   const on = role === "active"
@@ -226,7 +229,7 @@ export const LyricLine = memo(function LyricLine({
 
   if (role === "plain" || time === null) {
     return (
-      <p data-line={index} data-role={role} className={className} style={style}>
+      <p data-line={index} data-role={role} data-depth={depth} className={className} style={style}>
         {content}
       </p>
     )
@@ -236,6 +239,7 @@ export const LyricLine = memo(function LyricLine({
       type="button"
       data-line={index}
       data-role={role}
+      data-depth={depth}
       onMouseDown={noFocusOnClick}
       onClick={() => onSeek(time)}
       className={className}

@@ -1,20 +1,196 @@
-/* 시계: 번인 방지로 시계 묶음이 몇 분마다 몇 px씩 옮겨요 */
+/* Desk clock: minute updates only. Motion is transform and opacity, plus text-shadow blur */
 
-.face {
-  font-variant-numeric: tabular-nums;
-  color: rgb(255 255 255 / 0.9);
-  text-shadow: 0 0 1.6rem color-mix(in oklab, var(--clock-glow, white) var(--clock-glow-mix, 40%), transparent);
-  transition: text-shadow 1.2s ease;
+.root {
+  --size: clamp(4.5rem, min(21vw, 23vh), 13rem);
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  padding: 0 1rem max(1rem, env(safe-area-inset-bottom));
 }
 
-/* 콜론은 깜빡이지 않고 흰색으로 고정 */
-.colon {
-  display: inline-block;
-  color: white;
+@media (min-width: 768px) {
+  .root {
+    padding: 0 2.5rem 1.5rem;
+  }
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0 1rem;
+  pointer-events: none;
 }
 
 .shift {
+  display: flex;
+  width: 100%;
+  max-width: 56rem;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: auto;
   transition: transform 8s ease-in-out;
+}
+
+.block {
+  position: relative;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+}
+
+.face {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  font-size: var(--size);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.placeholder {
+  opacity: 0;
+}
+
+.digit {
+  position: relative;
+  display: inline-flex;
+  width: 0.65em;
+  height: 1em;
+  align-items: center;
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.glyph {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink, var(--strong));
+  text-shadow: 0 0 0.14em color-mix(in oklab, var(--clock-glow, white) var(--clock-glow-mix, 40%), transparent);
+}
+
+.out {
+  position: absolute;
+  inset: 0;
+  animation: digit-out 0.7s cubic-bezier(0.22, 0.7, 0.24, 1) forwards;
+}
+
+.in {
+  animation: digit-in 0.7s cubic-bezier(0.22, 0.7, 0.24, 1);
+}
+
+@keyframes digit-out {
+  0% {
+    color: var(--ink, var(--strong));
+    text-shadow: 0 0 0.14em color-mix(in oklab, var(--clock-glow, white) var(--clock-glow-mix, 40%), transparent);
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    color: transparent;
+    text-shadow: 0 0 0.28em color-mix(in oklab, var(--ink, var(--strong)) 70%, transparent);
+    transform: translateY(-0.22em);
+    opacity: 0;
+  }
+}
+
+@keyframes digit-in {
+  0% {
+    color: transparent;
+    text-shadow: 0 0 0.28em color-mix(in oklab, var(--ink, var(--strong)) 70%, transparent);
+    transform: translateY(0.22em);
+    opacity: 0;
+  }
+  55% {
+    color: transparent;
+    text-shadow: 0 0 0.1em var(--ink, var(--strong));
+    opacity: 1;
+  }
+  100% {
+    color: var(--ink, var(--strong));
+    text-shadow: 0 0 0.14em color-mix(in oklab, var(--clock-glow, white) var(--clock-glow-mix, 40%), transparent);
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.colon {
+  display: inline-flex;
+  height: 1em;
+  align-items: center;
+  justify-content: center;
+  margin: 0 -0.03em;
+  color: color-mix(in oklab, var(--soft) 46%, var(--strong));
+  letter-spacing: 0;
+  text-shadow: 0 0 0.14em color-mix(in oklab, var(--clock-glow, white) var(--clock-glow-mix, 40%), transparent);
+}
+
+.period {
+  position: absolute;
+  bottom: 0.12em;
+  font-size: 0.2em;
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--soft);
+}
+
+.periodLeft {
+  right: 100%;
+  margin-right: 0.4em;
+}
+
+.periodRight {
+  left: 100%;
+  margin-left: 0.4em;
+}
+
+.periodMeasure {
+  position: absolute;
+  visibility: hidden;
+  font-size: calc(var(--size) * 0.2);
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.date {
+  margin-top: 0.55em;
+  font-size: clamp(1rem, 1.9vw, 1.6rem);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: rgb(255 255 255 / 0.62);
+  text-align: center;
+}
+
+.track {
+  display: flex;
+  max-width: 20rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+.controls {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  margin-top: auto;
+  padding-top: 0.5rem;
 }
 
 .still .shift {
@@ -22,9 +198,19 @@
   transition: none;
 }
 
+.still .out,
+.still .in {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .shift {
     transform: none !important;
     transition: none;
+  }
+
+  .out,
+  .in {
+    animation: none;
   }
 }

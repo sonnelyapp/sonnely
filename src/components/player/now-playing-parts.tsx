@@ -18,6 +18,14 @@ import { usePlayer } from "./player-context"
 
 /** 재생 화면 여러 모드가 같이 쓰는 조각: 곡 제목, 재생 컨트롤, 옆 칸(가사·다음 곡·곡 정보) */
 
+const TITLE_SIZE = {
+  xl: "text-2xl md:text-[clamp(1.9rem,3vw,3.2rem)] md:leading-[1.16]",
+  lg: "text-2xl md:text-[1.75rem]",
+  md: "text-xl",
+  sm: "text-base",
+}
+const ARTIST_SIZE = { xl: "text-base md:text-lg", lg: "text-base", md: "text-sm", sm: "text-xs" }
+
 export function TrackInfo({
   track,
   onNavigate,
@@ -25,7 +33,7 @@ export function TrackInfo({
 }: {
   track: Track
   onNavigate: () => void
-  size?: "lg" | "md" | "sm"
+  size?: "xl" | "lg" | "md" | "sm"
 }) {
   return (
     <div className="min-w-0">
@@ -34,7 +42,7 @@ export function TrackInfo({
         onClick={onNavigate}
         className={cn(
           "block truncate font-extrabold tracking-tight hover:underline",
-          size === "lg" ? "text-2xl md:text-[1.75rem]" : size === "md" ? "text-xl" : "text-base"
+          TITLE_SIZE[size]
         )}
       >
         {track.title}
@@ -44,7 +52,7 @@ export function TrackInfo({
         onClick={onNavigate}
         className={cn(
           "mt-0.5 block truncate font-semibold text-muted-foreground hover:text-foreground hover:underline",
-          size === "lg" ? "text-base" : size === "md" ? "text-sm" : "text-xs"
+          ARTIST_SIZE[size]
         )}
       >
         {track.artistName}
@@ -56,7 +64,7 @@ export function TrackInfo({
 /** Seek line and the round playback buttons, the same in every mode */
 export function Controls({ className }: { className?: string }) {
   return (
-    <div className={cn(glass.scale, glass.stack, className)}>
+    <div className={cn(glass.scale, glass.stack, "np-hide np-hide-mouse", className)}>
       <SeekLine className="mb-0.5 w-[min(100%,24rem)]" />
       <Transport />
     </div>
@@ -88,7 +96,10 @@ export function SidePanel({
 
   return (
     <section className={cn("flex min-h-0 flex-1 flex-col", className)}>
-      <div role="tablist" className="flex shrink-0 gap-6 text-sm font-bold">
+      <div
+        role="tablist"
+        className="np-hide np-hide-mouse flex shrink-0 gap-0.5 self-start rounded-full bg-white/8 p-1 text-[0.8rem] font-bold"
+      >
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -97,10 +108,8 @@ export function SidePanel({
             aria-selected={panel === t.id}
             onClick={() => setPicked(t.id)}
             className={cn(
-              "relative pb-2 transition-colors",
-              panel === t.id
-                ? "text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary"
-                : "text-muted-foreground hover:text-foreground"
+              "rounded-full px-4 py-1.5 transition-colors",
+              panel === t.id ? "bg-white/16 text-foreground" : "text-white/55 hover:text-foreground"
             )}
           >
             {t.label}

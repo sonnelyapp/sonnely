@@ -20,7 +20,8 @@
   position: absolute;
   inset: 0;
   transform-origin: 50% 42%;
-  animation: drift 26s ease-in-out infinite alternate;
+  /* 30 steps a second. The cover moves so slowly that nobody can tell, and the screen is put together less often */
+  animation: drift 26s steps(780) infinite alternate;
 }
 .field[data-paused] .drift {
   animation-play-state: paused;

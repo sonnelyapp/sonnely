@@ -16,6 +16,7 @@ let probe: CanvasRenderingContext2D | null = null
 
 /** Any CSS color as 0-255 numbers */
 export function toRgb(color: string): Rgb {
+  if (typeof document === "undefined") return [200, 200, 200]
   probe ??= Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", {
     willReadFrequently: true,
   })

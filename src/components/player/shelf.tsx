@@ -1,17 +1,19 @@
 "use client"
 
-import { memo, type ReactNode, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { memo, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 
 import { CoverArt } from "@/components/cover-art"
+import { artworkUrl } from "@/lib/apple/convert"
+import { corsUrl } from "@/lib/cover-colors"
 import { useT } from "@/lib/i18n/locale"
 import type { Track } from "@/lib/types"
-import { cn } from "@/lib/utils"
 import { MotionArtwork } from "./motion-artwork"
 import { usePlayer } from "./player-context"
 import { coverStyle, VISIBLE } from "./shelf-layout"
+import styles from "./shelf.module.css"
 
-/** 끌어서 넘어갈 수 있게 보이는 것보다 조금 더 그려 둬요 */
-const RENDER_AROUND = VISIBLE + 4
+/** Draw a few covers past the visible ones so dragging does not pop them in */
+const RENDER_AROUND = VISIBLE + 2
 /** 손가락·마우스를 이만큼 움직여야 끌기로 봐요 (그보다 적으면 누르기) */
 const DRAG_START_PX = 6
 /** 휠·트랙패드를 이만큼 굴리면 한 칸 넘겨요 */
@@ -19,6 +21,10 @@ const WHEEL_STEP = 60
 const WHEEL_COOLDOWN_MS = 320
 /** 곡을 못 바꾸면 이만큼 뒤에 원래 자리로 돌아와요 */
 const PENDING_TIMEOUT_MS = 5000
+const REFLECT_PX = 200
+const REFLECT_H = 60
+const canvasFilter =
+  typeof CanvasRenderingContext2D !== "undefined" && "filter" in CanvasRenderingContext2D.prototype
 
 type Pending = { index: number; from: number; id: string; occurrence: number }
 
@@ -38,6 +44,84 @@ function indexOfOccurrence(items: Track[], id: string, occurrence: number): numb
     count++
   }
   return -1
+}
+
+function paintReflection(canvas: HTMLCanvasElement, img: HTMLImageElement) {
+  canvas.width = REFLECT_PX
+  canvas.height = REFLECT_H
+  const ctx = canvas.getContext("2d")
+  if (!ctx) return
+  const slice = Math.max(1, Math.round(img.naturalHeight * (REFLECT_H / REFLECT_PX)))
+  ctx.clearRect(0, 0, REFLECT_PX, REFLECT_H)
+  ctx.save()
+  if (canvasFilter) ctx.filter = "blur(1.2px)"
+  ctx.translate(0, REFLECT_H)
+  ctx.scale(1, -1)
+  ctx.drawImage(img, 0, img.naturalHeight - slice, img.naturalWidth, slice, 0, 0, REFLECT_PX, REFLECT_H)
+  ctx.restore()
+  ctx.filter = "none"
+  ctx.globalCompositeOperation = "destination-in"
+  const fade = ctx.createLinearGradient(0, 0, 0, REFLECT_H)
+  fade.addColorStop(0, "rgb(0 0 0 / 0.5)")
+  fade.addColorStop(1, "rgb(0 0 0 / 0)")
+  ctx.fillStyle = fade
+  ctx.fillRect(0, 0, REFLECT_PX, REFLECT_H)
+}
+
+function CoverReflect({ src, show }: { src?: string; show: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    if (!show || !src) return
+    const canvas = ref.current
+    if (!canvas) return
+    let alive = true
+    const img = new Image()
+    img.crossOrigin = "anonymous"
+    img.decoding = "async"
+    img.src = corsUrl(src)
+    img.decode().then(
+      () => {
+        if (alive && ref.current) paintReflection(ref.current, img)
+      },
+      () => undefined
+    )
+    return () => {
+      alive = false
+    }
+  }, [src, show])
+
+  if (!show) return null
+  return <canvas ref={ref} className={styles.reflect} aria-hidden />
+}
+
+function SharpCover({ track, allow }: { track: Track; allow: boolean }) {
+  const src = artworkUrl(track.artwork, 1000)
+  const [shown, setShown] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!allow || !src || src === track.coverUrl) return
+    let alive = true
+    const img = new Image()
+    img.decoding = "async"
+    img.src = src
+    img.decode().then(
+      () => {
+        if (!alive) return
+        setShown(src)
+      },
+      () => undefined
+    )
+    return () => {
+      alive = false
+    }
+  }, [allow, src, track.coverUrl])
+
+  if (!shown) return null
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- Apple 이미지 서버에서 크기를 골라 바로 받아요
+    <img key={shown} src={shown} alt="" draggable={false} className={styles.sharp} />
+  )
 }
 
 /**
@@ -229,13 +313,9 @@ const ShelfStage = memo(function ShelfStage({
       // The browser cancels when it takes over, for example to scroll. The song stays the same then
       onPointerCancel={endDrag}
       onWheel={onWheel}
-      className={cn(
-        "group/shelf relative w-full shrink-0 touch-pan-y overflow-x-clip select-none [perspective:1100px]",
-        "[--sz:min(64vw,38vh,17rem)] md:[--sz:min(30vw,44vh,22rem)]",
-        !locked && "cursor-grab data-[dragging]:cursor-grabbing"
-      )}
-      style={{ height: "calc(var(--sz) * 1.32)" }}
+      className={`${styles.stage}${locked ? "" : ` ${styles.grab}`}`}
     >
+      <div className={styles.glow} aria-hidden />
       {shown.map(({ item, at }) => (
         <button
           key={`${item.id}-${at}`}
@@ -247,23 +327,15 @@ const ShelfStage = memo(function ShelfStage({
           onClick={() => {
             if (!suppressClick.current) onGo(at)
           }}
-          className={cn(
-            "absolute top-0 left-[calc(50%-var(--sz)/2)] size-[var(--sz)] rounded-lg outline-none will-change-transform focus-visible:ring-2 focus-visible:ring-white/70",
-            "transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[dragging]/shelf:transition-none motion-reduce:transition-none"
-          )}
+          className={styles.cover}
         >
-          <CoverArt
-            hue={item.coverHue}
-            src={item.coverUrl}
-            className="size-full rounded-lg shadow-[0_18px_40px_rgb(0_0_0/0.45)]"
-          >
+          <CoverArt hue={item.coverHue} src={item.coverUrl} className={styles.art}>
+            {at === settled && <SharpCover track={item} allow={!dragging} />}
             {at === settled && at === playingIndex && !dragging && <MotionArtwork track={item} />}
             {/* 옆 커버는 어둡게. filter 대신 검은 막의 투명도만 바꿔서 가벼워요 */}
-            <span
-              aria-hidden
-              className="absolute inset-0 bg-black opacity-(--dim) transition-opacity duration-500 group-data-[dragging]/shelf:transition-none"
-            />
+            <span aria-hidden className={styles.dim} />
           </CoverArt>
+          <CoverReflect src={item.coverUrl} show={Math.abs(at - settled) <= 1} />
         </button>
       ))}
     </div>

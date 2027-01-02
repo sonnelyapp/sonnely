@@ -46,7 +46,6 @@
   color: var(--ink);
   background: var(--glass);
   box-shadow: var(--edge);
-  backdrop-filter: blur(18px) saturate(1.5);
   transition:
     background-color 0.25s,
     color 0.25s,
@@ -89,6 +88,12 @@
   background: var(--solid);
 }
 
+/* Only on the pages. On the now playing screen everything behind the buttons moves, and blurring it again and again is slow */
+.page .button,
+.page .volume {
+  backdrop-filter: blur(18px) saturate(1.5);
+}
+
 .row {
   display: flex;
   align-items: center;
@@ -122,7 +127,6 @@
   touch-action: none;
   background: var(--glass);
   box-shadow: var(--edge);
-  backdrop-filter: blur(18px) saturate(1.5);
   transition: scale 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 .volume[data-dragging] {

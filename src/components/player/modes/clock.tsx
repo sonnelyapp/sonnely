@@ -1,19 +1,18 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 
 import { CoverArt } from "@/components/cover-art"
 import { useLocale } from "@/lib/i18n/locale"
 import { INTL_LOCALE } from "@/lib/i18n/locale-script"
 import { cn } from "@/lib/utils"
 import { Controls, TrackInfo } from "../now-playing-parts"
-import { usePlaybackPosition, usePlayer } from "../player-context"
 import { useCoverColors } from "../use-cover-colors"
 import { useReducedMotion } from "../use-reduced-motion"
 import type { ModeProps } from "./types"
 import styles from "./clock.module.css"
 
-/** 번인 방지 자리. 정수 px라 멈춰 있을 때 글자가 흐려지지 않아요 */
+/** Burn-in shifts in whole pixels so idle text stays sharp */
 const SHIFTS: [number, number][] = [
   [0, 0],
   [4, -3],
@@ -26,112 +25,115 @@ const SHIFTS: [number, number][] = [
 ]
 const SHIFT_EVERY_MS = 3 * 60 * 1000
 
-const CLOCK_SIZE = "text-[clamp(4.5rem,min(21vw,30vh),11rem)] leading-none"
-
-/** 지금 시각. 매 프레임이 아니라 초가 바뀌는 순간에 한 번씩만 다시 읽어요 */
+/** Minute clock: refresh on the next minute, and once when the tab is shown again */
 function useDeskClock() {
   const [now, setNow] = useState<Date | null>(null)
 
   useEffect(() => {
     let timer = 0
-    const tick = () => {
+    const arm = () => {
+      window.clearTimeout(timer)
       const current = new Date()
       setNow(current)
-      // 다음 초 경계 바로 뒤로 예약해요 (밀린 만큼 스스로 맞춰져요)
-      timer = window.setTimeout(tick, 1000 - (current.getTime() % 1000) + 8)
+      timer = window.setTimeout(arm, 60000 - (current.getTime() % 60000) + 16)
     }
-    tick()
-    return () => window.clearTimeout(timer)
+    const onVis = () => {
+      if (document.visibilityState === "visible") arm()
+    }
+    arm()
+    document.addEventListener("visibilitychange", onVis)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener("visibilitychange", onVis)
+    }
   }, [])
 
   return now
 }
 
-/** 시:분. 언어 기본 12/24시간을 따르고, 콜론만 따로 깜빡여요 */
-function ClockFace({ now, format }: { now: Date; format: Intl.DateTimeFormat }) {
-  const parts = format.formatToParts(now)
-  const period = parts.findIndex((p) => p.type === "dayPeriod")
+function inkAt(index: number, count: number) {
+  const pale = count <= 1 ? 0 : Math.round((index / (count - 1)) * 100)
+  return `color-mix(in oklab, var(--soft) ${pale}%, var(--strong))`
+}
+
+/** One tabular digit. Only a changed place animates; the old glyph is removed on animationend */
+function FlipDigit({ char, ink, reduce }: { char: string; ink: string; reduce: boolean }) {
+  const [seen, setSeen] = useState(char)
+  const [leaving, setLeaving] = useState<string | null>(null)
+
+  if (char !== seen) {
+    setSeen(char)
+    setLeaving(reduce ? null : seen)
+  }
 
   return (
-    <time
-      dateTime={now.toISOString()}
-      className={cn(styles.face, "relative inline-block font-bold tracking-tight", CLOCK_SIZE)}
-    >
-      {parts.map((part, i) => {
-        // 오전/오후 옆 띄어쓰기는 여백으로 대신해요
-        if (part.type === "literal" && !part.value.trim() && (i === period - 1 || i === period + 1)) return null
-        if (part.type === "dayPeriod") {
-          // 숫자가 가운데 오도록 오전/오후는 숫자 바깥에 붙여요
-          return (
-            <span
-              key={i}
-              className={cn(
-                "absolute bottom-[0.1em] text-[0.2em] font-semibold tracking-normal whitespace-nowrap",
-                i === 0 ? "right-full mr-[0.4em]" : "left-full ml-[0.4em]"
-              )}
-            >
-              {part.value}
-            </span>
-          )
-        }
-        if (part.type === "literal" && part.value.includes(":")) {
-          return (
-            <span key={i} className={styles.colon}>
-              {part.value}
-            </span>
-          )
-        }
-        return <span key={i}>{part.value}</span>
-      })}
+    <span className={styles.digit} style={{ "--ink": ink } as CSSProperties}>
+      {leaving !== null && (
+        <span
+          className={cn(styles.glyph, styles.out)}
+          aria-hidden
+          onAnimationEnd={(event) => {
+            if (event.target === event.currentTarget) setLeaving(null)
+          }}
+        >
+          {leaving}
+        </span>
+      )}
+      <span className={cn(styles.glyph, leaving !== null && styles.in)}>{char}</span>
+    </span>
+  )
+}
+
+function ClockFace({
+  now,
+  format,
+  reduce,
+  tuckPeriod,
+}: {
+  now: Date
+  format: Intl.DateTimeFormat
+  reduce: boolean
+  tuckPeriod: boolean
+}) {
+  const parts = format.formatToParts(now)
+  const hour = parts.find((p) => p.type === "hour")?.value ?? ""
+  const minute = parts.find((p) => p.type === "minute")?.value ?? ""
+  const period = parts.find((p) => p.type === "dayPeriod")?.value
+  const periodOnLeft = parts[0]?.type === "dayPeriod"
+  const chars = [...hour, ...minute]
+
+  return (
+    <time dateTime={now.toISOString()} className={styles.face}>
+      {period && periodOnLeft && !tuckPeriod && (
+        <span className={cn(styles.period, styles.periodLeft)}>{period}</span>
+      )}
+      {hour.split("").map((char, i) => (
+        <FlipDigit key={`h${hour.length - i}`} char={char} ink={inkAt(i, chars.length)} reduce={reduce} />
+      ))}
+      <span className={styles.colon} aria-hidden>
+        :
+      </span>
+      {minute.split("").map((char, i) => (
+        <FlipDigit
+          key={`m${i}`}
+          char={char}
+          ink={inkAt(hour.length + i, chars.length)}
+          reduce={reduce}
+        />
+      ))}
+      {period && !periodOnLeft && !tuckPeriod && (
+        <span className={cn(styles.period, styles.periodRight)}>{period}</span>
+      )}
     </time>
   )
 }
 
-/** 재생 진행 막대. 매 프레임 ref로 그리고 React 상태는 건드리지 않아요 */
-function ProgressLine({ playing }: { playing: boolean }) {
-  const { readPlaybackTime, duration } = usePlayer()
-  const position = usePlaybackPosition()
-  const fillRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const fill = fillRef.current
-    if (!fill || duration <= 0) return
-
-    const paint = () => {
-      const ratio = Math.min(1, Math.max(0, readPlaybackTime() / duration))
-      fill.style.transform = `scaleX(${ratio})`
-    }
-    paint()
-    // 멈춰 있으면 한 번만 그려요 (넘겨 듣기하면 position이 바뀌어 다시 그려요)
-    if (!playing) return
-
-    let frame = requestAnimationFrame(function loop() {
-      paint()
-      frame = requestAnimationFrame(loop)
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [playing, duration, position, readPlaybackTime])
-
-  return (
-    <div className="h-0.5 w-full overflow-hidden rounded-full bg-white/15" aria-hidden>
-      <div
-        ref={fillRef}
-        className="h-full w-full origin-left rounded-full bg-white/75"
-        style={{ transform: "scaleX(0)" }}
-      />
-    </div>
-  )
-}
-
-/** 시계: 책상 위에 켜 둘 큰 디지털 시계. 아래에 날짜, 작은 커버와 곡 정보 */
+/** Desk clock: large time, date, then a small cover and song line */
 export function ClockLayout({ track, playing, onNavigate }: ModeProps) {
-  const { station, duration } = usePlayer()
   const intl = INTL_LOCALE[useLocale()]
   const colors = useCoverColors(track)
   const reduce = useReducedMotion()
   const now = useDeskClock()
-  // 라이브 라디오는 길이가 없어 진행 막대를 빼요
-  const showProgress = station?.isLive !== true && duration > 0
 
   const timeFormat = useMemo(() => new Intl.DateTimeFormat(intl, { hour: "numeric", minute: "2-digit" }), [intl])
   const dateFormat = useMemo(
@@ -139,58 +141,77 @@ export function ClockLayout({ track, playing, onNavigate }: ModeProps) {
     [intl]
   )
 
-  // 번인 방지: 몇 분마다 다음 자리로 천천히 옮겨요
+  const parts = now ? timeFormat.formatToParts(now) : []
+  const period = parts.find((p) => p.type === "dayPeriod")?.value
+  const hour = parts.find((p) => p.type === "hour")?.value ?? ""
+  const minute = parts.find((p) => p.type === "minute")?.value ?? ""
+  const periodOnLeft = parts[0]?.type === "dayPeriod"
+  const blockRef = useRef<HTMLDivElement>(null)
+  const measureRef = useRef<HTMLSpanElement>(null)
+  const [tuckPeriod, setTuckPeriod] = useState(false)
+
+  useLayoutEffect(() => {
+    const fit = () => {
+      const face = blockRef.current?.querySelector("time")
+      const mark = measureRef.current
+      if (!period || !face || !mark) {
+        setTuckPeriod((was) => (was ? false : was))
+        return
+      }
+      const box = face.getBoundingClientRect()
+      const need = mark.offsetWidth + 10
+      const next = periodOnLeft ? box.left < need + 8 : window.innerWidth - box.right < need + 8
+      setTuckPeriod((was) => (was === next ? was : next))
+    }
+    fit()
+    window.addEventListener("resize", fit)
+    return () => window.removeEventListener("resize", fit)
+  }, [now, period, periodOnLeft, hour, minute])
+
   const [dx, dy] = now && !reduce ? SHIFTS[Math.floor(now.getTime() / SHIFT_EVERY_MS) % SHIFTS.length]! : [0, 0]
 
   return (
     <div
-      className={cn(
-        "flex min-h-0 flex-1 flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-10 md:pb-6",
-        reduce && styles.still
-      )}
+      className={cn(styles.root, reduce && styles.still)}
       style={
         {
           "--clock-glow": colors.base,
-          // 멈추면 커버 빛을 조금 낮춰요
           "--clock-glow-mix": playing ? "40%" : "18%",
         } as CSSProperties
       }
     >
-      <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden">
-        <div
-          className={cn(styles.shift, "flex w-full max-w-3xl flex-col items-center")}
-          style={{ transform: `translate(${dx}px, ${dy}px)` }}
-        >
+      <div className={styles.stage}>
+        <div className={styles.shift} style={{ transform: `translate(${dx}px, ${dy}px)` }}>
           {now ? (
-            <>
-              <ClockFace now={now} format={timeFormat} />
-              <p className={cn(styles.face, "mt-3 text-base font-semibold tracking-wide md:mt-5 md:text-xl")}>
-                {dateFormat.format(now)}
+            <div ref={blockRef} className={styles.block}>
+              {period && (
+                <span ref={measureRef} className={styles.periodMeasure} aria-hidden>
+                  {period}
+                </span>
+              )}
+              <ClockFace now={now} format={timeFormat} reduce={reduce} tuckPeriod={tuckPeriod} />
+              <p className={styles.date}>
+                {tuckPeriod && period ? `${period}  ${dateFormat.format(now)}` : dateFormat.format(now)}
               </p>
-            </>
+              <div className={styles.track}>
+                <CoverArt
+                  hue={track.coverHue}
+                  src={track.coverUrl}
+                  className="size-12 shrink-0 rounded-[10px] shadow-[0_8px_28px_rgb(0_0_0/0.45)]"
+                />
+                <TrackInfo track={track} onNavigate={onNavigate} size="sm" />
+              </div>
+            </div>
           ) : (
-            // 첫 시각을 읽기 전 (서버 렌더) 자리만 잡아 둬요
-            <div aria-hidden>
-              <p className={cn("font-bold tracking-tight tabular-nums opacity-0", CLOCK_SIZE)}>00:00</p>
-              <p className="mt-3 text-base opacity-0 md:mt-5 md:text-xl">&nbsp;</p>
+            <div aria-hidden className={styles.block}>
+              <p className={cn(styles.face, styles.placeholder)}>00:00</p>
+              <p className={cn(styles.date, styles.placeholder)}>&nbsp;</p>
             </div>
           )}
-
-          <div className="mt-8 flex w-full max-w-xs flex-col gap-3 md:mt-12">
-            <div className="flex min-w-0 items-center gap-3">
-              <CoverArt
-                hue={track.coverHue}
-                src={track.coverUrl}
-                className="size-12 shrink-0 rounded-md shadow-[0_8px_28px_rgb(0_0_0/0.45)]"
-              />
-              <TrackInfo track={track} onNavigate={onNavigate} size="sm" />
-            </div>
-            {showProgress && <ProgressLine playing={playing} />}
-          </div>
         </div>
       </div>
 
-      <Controls className="shrink-0 pt-2" />
+      <Controls className={styles.controls} />
     </div>
   )
 }

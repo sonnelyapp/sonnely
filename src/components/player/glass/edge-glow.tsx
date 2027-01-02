@@ -1,10 +1,12 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { estimateTempo } from "@/lib/audio/tempo"
 import type { CoverColors } from "@/lib/cover-colors"
 import type { Track } from "@/lib/types"
+import { onAmbientFrame } from "../ambient-frame"
+import { createProgram, uniformsOf } from "../gl"
 import { usePlayer } from "../player-context"
 import { useReducedMotion } from "../use-reduced-motion"
 import {
@@ -21,7 +23,6 @@ import { coverTones, hsvToRgb, type Rgb } from "./tones"
 
 /** Only this much along each side is drawn. The middle of the screen stays empty */
 const BAND_PX = 200
-const FRAME_MS = 1000 / 32
 /** How fast the waves run around the frame */
 const SPEED: Record<GlowMotion, number> = { flow: 1, music: 1.2, calm: 0.35, still: 0 }
 
@@ -66,22 +67,6 @@ void main() {
   gl_FragColor = vec4(rgb, clamp(light * 0.8, 0.0, 1.0));
 }`
 
-function createProgram(gl: WebGLRenderingContext): WebGLProgram | null {
-  const program = gl.createProgram()
-  for (const [type, source] of [
-    [gl.VERTEX_SHADER, VERTEX],
-    [gl.FRAGMENT_SHADER, FRAGMENT],
-  ] as const) {
-    const shader = gl.createShader(type)
-    if (!shader) return null
-    gl.shaderSource(shader, source)
-    gl.compileShader(shader)
-    gl.attachShader(program, shader)
-  }
-  gl.linkProgram(program)
-  return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null
-}
-
 /** Four strips, two triangles each, as clip-space points */
 function strips(width: number, height: number): Float32Array {
   const x = 1 - (2 * Math.min(BAND_PX, width / 2)) / width
@@ -108,6 +93,8 @@ function GlowCanvas({ track, colors }: { track: Track; colors: CoverColors }) {
   const { isPlaying, readPlaybackTime } = usePlayer()
   const reduce = useReducedMotion()
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  // A new canvas after the computer slept or its graphics restarted
+  const [round, setRound] = useState(0)
   const thick = glowThickness.useValue()
   const bright = glowBrightness.useValue()
   const own = glowOwnColors.useValue()
@@ -148,31 +135,27 @@ function GlowCanvas({ track, colors }: { track: Track; colors: CoverColors }) {
   useEffect(() => {
     const canvas = canvasRef.current
     const gl = canvas?.getContext("webgl", { alpha: true, antialias: false, powerPreference: "low-power" })
-    const program = gl && createProgram(gl)
+    const program = gl && createProgram(gl, VERTEX, FRAGMENT, ["at"])
     if (!canvas || !gl || !program) return
     gl.useProgram(program)
     const buffer = gl.createBuffer()
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     gl.enableVertexAttribArray(0)
-    gl.bindAttribLocation(program, 0, "at")
-    gl.linkProgram(program)
-    gl.useProgram(program)
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
-    const at = (name: string) => gl.getUniformLocation(program, name)
-    const uniforms = {
-      size: at("size"),
-      time: at("time"),
-      thick: at("thick"),
-      bright: at("bright"),
-      beat: at("beat"),
-      band: at("band"),
-      first: at("first"),
-      second: at("second"),
-      third: at("third"),
-      shades: at("shades"),
-      pulse: at("pulse"),
-      even: at("even"),
-    }
+    const uniforms = uniformsOf(gl, program, [
+      "size",
+      "time",
+      "thick",
+      "bright",
+      "beat",
+      "band",
+      "first",
+      "second",
+      "third",
+      "shades",
+      "pulse",
+      "even",
+    ])
 
     const resize = () => {
       canvas.width = canvas.clientWidth
@@ -186,16 +169,11 @@ function GlowCanvas({ track, colors }: { track: Track; colors: CoverColors }) {
 
     const shown = { bright: 0, pulse: 0, even: 0, colors: null as Rgb[] | null }
     let clock = 12
-    let last = performance.now()
-    let frame = 0
 
-    const draw = (now: number) => {
-      frame = requestAnimationFrame(draw)
-      const passed = now - last
-      if (passed < FRAME_MS || document.visibilityState === "hidden" || !live.current || !canvas.width) return
-      last = now
+    const draw = (passedMs: number) => {
+      if (!live.current || !canvas.width) return
       const { thick, bright, colors, shades, motion, playing, readTime } = live.current
-      const step = Math.min(0.1, passed / 1000)
+      const step = passedMs / 1000
       if (!reduce) clock += step * SPEED[motion] * (playing ? 1 : 0.15)
       // Everything glides to its new value, so a new song or a pause never jumps
       const ease = 1 - Math.exp(-step * 3)
@@ -223,16 +201,19 @@ function GlowCanvas({ track, colors }: { track: Track; colors: CoverColors }) {
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.drawArrays(gl.TRIANGLES, 0, 24)
     }
-    frame = requestAnimationFrame(draw)
+    const stop = onAmbientFrame(draw)
+    const onLost = () => setRound((n) => n + 1)
+    canvas.addEventListener("webglcontextlost", onLost)
     return () => {
-      cancelAnimationFrame(frame)
+      canvas.removeEventListener("webglcontextlost", onLost)
+      stop()
       observer.disconnect()
       gl.deleteProgram(program)
       gl.deleteBuffer(buffer)
       // A browser only allows a few of these at a time. The canvas is still in use when only a setting changed
       if (!canvas.isConnected) gl.getExtension("WEBGL_lose_context")?.loseContext()
     }
-  }, [reduce])
+  }, [reduce, round])
 
-  return <canvas ref={canvasRef} aria-hidden className="pointer-events-none absolute inset-0 z-40 size-full" />
+  return <canvas key={round} ref={canvasRef} aria-hidden className="pointer-events-none absolute inset-0 z-40 size-full" />
 }

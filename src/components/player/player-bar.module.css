@@ -2,7 +2,7 @@
 .bar {
   --g: 2.75rem;
   --gap: 0.55rem;
-  --tall: 3.6rem;
+  --tall: 3.75rem;
   position: fixed;
   right: 0.75rem;
   bottom: calc(var(--tabbar-h) + 0.6rem);
@@ -25,9 +25,13 @@
   padding: 0.3rem;
   border-radius: 999px;
   color: var(--ink);
-  background: var(--glass);
+  /* The color of the cover runs out from behind it */
+  background:
+    linear-gradient(95deg, color-mix(in oklab, var(--np-c1) 46%, transparent), color-mix(in oklab, var(--np-c1) 10%, transparent) 78%),
+    var(--glass);
   backdrop-filter: blur(22px) saturate(1.6);
   box-shadow: var(--edge);
+  transition: --np-c1 0.9s ease;
 }
 .open {
   position: absolute;
@@ -73,7 +77,8 @@
   font-weight: 500;
   color: var(--dim);
 }
-.text .seek {
+.text .seek,
+.left {
   display: none;
 }
 .transport,
@@ -124,8 +129,9 @@
   }
   .names {
     flex-direction: row;
-    gap: 0.5rem;
+    gap: 0.45rem;
     align-items: baseline;
+    line-height: 1.25;
   }
   .names b {
     flex: 0 1 auto;
@@ -134,18 +140,23 @@
     flex: 0 2 auto;
   }
   .text {
-    padding-right: 1.1rem;
+    gap: 0.1rem;
+    padding: 0.2rem 1.35rem 0 0.1rem;
   }
   .text .seek {
+    --level-color: color-mix(in oklab, var(--np-c1) 30%, var(--ink));
     display: flex;
-    gap: 0.6rem;
-    height: 1.15rem;
-    font-size: 0.6875rem;
     pointer-events: auto;
   }
-  /* The line is long here, so the times only take the room they need */
-  .text .seek > span {
-    width: auto;
+  .left {
+    display: block;
+    flex: none;
+    margin-left: auto;
+    padding-left: 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--dim);
   }
   .transport > div > :is(:first-child, :last-child) {
     display: none;

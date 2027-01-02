@@ -4,16 +4,19 @@ import { type CSSProperties, useCallback, useLayoutEffect, useRef, useState } fr
 import { LoaderCircle } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
+import { formatDuration } from "@/lib/format"
 import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
 import { GlassButton } from "./glass/glass-button"
 import glass from "./glass/glass.module.css"
+import { coverTones } from "./glass/tones"
 import { SeekLine, Transport } from "./glass/transport"
 import { VolumePill } from "./glass/volume-pill"
 import { LiveBadge } from "./live-badge"
 import { NowPlaying } from "./now-playing"
 import { usePlaybackPosition, usePlayer } from "./player-context"
 import styles from "./player-bar.module.css"
+import { useCoverColors } from "./use-cover-colors"
 
 /** 화면 하단에 떠 있는 플레이어. 재생 화면과 같은 둥근 유리 버튼을 써요 */
 export function PlayerBar() {
@@ -24,6 +27,7 @@ export function PlayerBar() {
   const open = () => setExpanded(true)
   const close = useCallback(() => setExpanded(false), [])
   const barRef = useRef<HTMLDivElement>(null)
+  const colors = useCoverColors(current)
 
   // Tauri WebView: fixed + backdrop-blur 막대가 첫 재생에 안 그려질 때가 있어요.
   // 창 모드↔전체 화면으로 리사이즈하면 돌아오는 것과 같이, 나타날 때 리플로우로 깨워요.
@@ -42,16 +46,17 @@ export function PlayerBar() {
       {/* 플레이어 높이만큼 페이지 아래에 자리를 만들어서 마지막 내용이 가리지 않게 해요 */}
       <div className="h-[var(--player-h)]" aria-hidden />
       <div ref={barRef} data-player-bar className={cn(glass.scale, glass.page, styles.bar)}>
-        <div className={styles.song}>
+        <div className={styles.song} style={{ "--np-c1": coverTones(colors).strong } as CSSProperties}>
           {/* Covers the whole capsule, so only the seek line on top of it does something else */}
           <button type="button" onClick={open} aria-label={t.openNowPlaying} title={t.openNowPlaying} className={styles.open} />
           <CoverArt hue={current.coverHue} src={current.coverUrl} className={styles.cover} />
           <div className={styles.text}>
-            <p className={styles.names}>
+            <div className={styles.names}>
               <b>{current.title}</b>
               <span>{current.artistName}</span>
-            </p>
-            {live ? <LiveBadge className="hidden self-start md:inline-flex" /> : <SeekLine className={styles.seek} />}
+              {live ? <LiveBadge className="ml-auto hidden md:inline-flex" /> : <TimeLeft />}
+            </div>
+            {!live && <SeekLine times={false} className={styles.seek} />}
           </div>
           <PhonePlayButton live={live} />
         </div>
@@ -69,6 +74,13 @@ export function PlayerBar() {
       {expanded && <NowPlaying onClose={close} />}
     </>
   )
+}
+
+/** Kept apart, so the bar is not redrawn every second */
+function TimeLeft() {
+  const { duration } = usePlayer()
+  const left = Math.max(0, duration - usePlaybackPosition())
+  return <time className={styles.left}>-{formatDuration(left)}</time>
 }
 
 /** Phones only have room for one button. The ring around it is the place in the song */

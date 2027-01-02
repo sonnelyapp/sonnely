@@ -1,7 +1,8 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { lyricIcon } from "./lyric-icons"
+import { buildPhrases } from "@/lib/lyrics/phrases"
+import { lyricIcon, pickIcons } from "./lyric-icons"
 
 /** The word in brackets, between its neighbors */
 function icon(text: string): string | undefined {
@@ -60,6 +61,27 @@ test("neighbors decide between meanings", () => {
     ["run out of [time]", "clock"],
     ["we [rose] early", undefined],
   ])
+})
+
+test("love is found however it is written", () => {
+  check([
+    ["[LOVE]", "heart"],
+    ["[(Love,]", "heart"],
+    ["[L-O-V-E]", "heart"],
+    ["[Love's] gone", "heart"],
+    ["keep on [lovin']", "heart"],
+    ["[LOVE를] 줘", "heart"],
+    ["[사랑이었다]", "heart"],
+    ["[러브] 송", "heart"],
+    ["[사랑니]", undefined],
+    ["[glove]", undefined],
+  ])
+})
+
+test("every phrase with love gets a heart, also when it repeats or stands next to another word", () => {
+  const lines = ["LOVE", "LOVE", "LOVE", "night love", "hello there"].map((text, i) => ({ time: i * 4, text }))
+  const names = pickIcons(buildPhrases(lines, 30)).map((icon) => icon?.name)
+  assert.deepEqual(names.slice(0, 4), ["heart", "heart", "heart", "heart"])
 })
 
 test("words with a similar beginning are not mixed up", () => {

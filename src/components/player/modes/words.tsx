@@ -4,7 +4,7 @@ import { type CSSProperties, Fragment, memo, useMemo, useRef, useState } from "r
 
 import { buildPhrases, type Phrase, phraseIndexAt } from "@/lib/lyrics/phrases"
 import type { LyricIcon } from "../glass/lyric-icon-paths"
-import { lyricIcon } from "../glass/lyric-icons"
+import { type PickedIcon, pickIcons } from "../glass/lyric-icons"
 import { BlackStage, HideTitle, letterTimes, switchOn, useLyricLoop, useSungLines } from "./black-stage"
 import type { ModeProps } from "./types"
 import styles from "./words.module.css"
@@ -15,12 +15,10 @@ const REST_SEC = 2.6
 const SHIFTS = ["-3.5vw", "2.5vw", "-1.5vw", "4vw", "0vw"]
 
 type Letter = { char: string; at: number; ink: string }
-/** Which word of a phrase gets an icon */
-type Picked = { word: number; shapes: LyricIcon }
 type Piece = { joined: boolean; icon: LyricIcon | undefined; at: number; letters: Letter[] }
 
 /** Colors run from the full cover color on the left to the pale one */
-function layOut(phrase: Phrase, icon: Picked | undefined): Piece[] {
+function layOut(phrase: Phrase, icon: PickedIcon | undefined): Piece[] {
   const count = phrase.words.reduce((sum, word) => sum + word.text.length, 0)
   let seen = 0
   return phrase.words.map((word, i) => {
@@ -36,28 +34,8 @@ function layOut(phrase: Phrase, icon: Picked | undefined): Piece[] {
   })
 }
 
-/** At most one icon in every other phrase, and never one of the last three again, so they stay special */
-function pickIcons(phrases: Phrase[]): (Picked | undefined)[] {
-  const words = phrases.flatMap((phrase) => phrase.words.map((word) => word.text))
-  const picked: (Picked | undefined)[] = []
-  const names: string[] = []
-  let first = 0
-  for (const phrase of phrases) {
-    let found: Picked | undefined
-    for (let i = 0; i < phrase.words.length && !found && !picked.at(-1); i++) {
-      const icon = lyricIcon(words[first + i], words[first + i - 1], words[first + i + 1])
-      if (!icon || names.slice(-3).includes(icon.name)) continue
-      found = { word: i, shapes: icon.shapes }
-      names.push(icon.name)
-    }
-    picked.push(found)
-    first += phrase.words.length
-  }
-  return picked
-}
-
 /** In ems. Very short phrases stop growing at some point */
-const lineWidth = (phrase: Phrase, icon: Picked | undefined) => Math.max(3.4, phrase.width + (icon ? 1.15 : 0))
+const lineWidth = (phrase: Phrase, icon: PickedIcon | undefined) => Math.max(3.4, phrase.width + (icon ? 1.15 : 0))
 
 const PhraseLine = memo(function PhraseLine({
   phrase,
@@ -70,7 +48,7 @@ const PhraseLine = memo(function PhraseLine({
   index: number
   role: "now" | "past" | "gone"
   resting: boolean
-  icon: Picked | undefined
+  icon: PickedIcon | undefined
 }) {
   const pieces = useMemo(() => layOut(phrase, icon), [phrase, icon])
   return (

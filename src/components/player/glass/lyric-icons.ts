@@ -1,10 +1,11 @@
+import type { Phrase } from "@/lib/lyrics/phrases"
 import { LYRIC_ICONS, type LyricIcon } from "./lyric-icon-paths"
 
 type IconName = keyof typeof LYRIC_ICONS
 
 /** Words of one meaning only. Words that depend on what stands next to them are in the rules below */
 const WORDS: Record<IconName, [ko: string, en: string]> = {
-  heart: ["사랑 심장 마음 하트", "love loved loving lover heart hearts heartbeat"],
+  heart: ["사랑 심장 마음 하트 러브", "love loves loved loving lovin lover lovers lovely lovey beloved luv heart hearts heartbeat"],
   "heart-break": ["이별 상처 실연", "heartbreak heartbroken breakup"],
   fire: ["불 불꽃 불길", "fire fires flame flames burn burning burnin"],
   campfire: ["모닥불", "campfire"],
@@ -129,7 +130,7 @@ const PARTICLES =
 
 /** Beginnings of Korean verbs and adjectives. Any ending can follow */
 const VERBS: [icon: IconName, beginning: RegExp][] = [
-  ["heart", /^(사랑(하|해|한|할|했|스)|두근|설레|설렘|설렌)/],
+  ["heart", /^(사랑(?!니|방|채)|두근|설레|설렘|설렌)/],
   ["heart-break", /^(헤어지|헤어져|헤어진|헤어졌)/],
   ["fire", /^불타/],
   ["sparkle", /^(반짝|빛나|빛났|빛난|눈부시|눈부셔|눈부신)/],
@@ -238,19 +239,45 @@ for (const [name, [ko, en]] of Object.entries(WORDS) as [IconName, [string, stri
 // Longest first, so "불빛" is not read as "불"
 const stems = [...new Set([...korean.keys(), ...Object.keys(KOREAN_RULES)])].sort((a, b) => b.length - a.length)
 const koreanNoun = new RegExp(`^(${stems.join("|")})${PARTICLES}$`)
+const englishWithParticle = new RegExp(`^([a-z'’.-]+?)${PARTICLES}$`)
 
 const plainWord = (word: string) => word.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")
+
+/** "love's", "l-o-v-e", "lovey-dovey" and "love를" are read as the plain English word */
+function plainEnglish(word: string): string {
+  const own = (englishWithParticle.exec(word)?.[1] ?? word).replace(/['’]s$/, "")
+  const parts = own.split(/[.-]/)
+  return parts.every((part) => part.length === 1) ? parts.join("") : english.has(own) ? own : parts[0]
+}
 
 function iconName(word: string, before: string, after: string): IconName | undefined {
   if (!word || OTHER_WORDS.has(word)) return undefined
   const stem = koreanNoun.exec(word)?.[1]
   if (stem) return Object.hasOwn(KOREAN_RULES, stem) ? KOREAN_RULES[stem](word, before, after) : korean.get(stem)
   if (Object.hasOwn(ENGLISH_RULES, word)) return ENGLISH_RULES[word](word, before, after)
-  return english.get(word) ?? VERBS.find(([, beginning]) => beginning.test(word))?.[0]
+  return english.get(word) ?? english.get(plainEnglish(word)) ?? VERBS.find(([, beginning]) => beginning.test(word))?.[0]
 }
 
 /** The icon for a lyric word between its neighbors, or undefined when the meaning is not clear */
 export function lyricIcon(word: string, before = "", after = ""): { name: string; shapes: LyricIcon } | undefined {
   const name = iconName(plainWord(word), plainWord(before), plainWord(after))
   return name && { name, shapes: LYRIC_ICONS[name] }
+}
+
+/** Which word of a phrase gets an icon */
+export type PickedIcon = { word: number; name: string; shapes: LyricIcon }
+
+/** One icon for every phrase with a clear word, so the same word always looks the same. Love goes before the others */
+export function pickIcons(phrases: Phrase[]): (PickedIcon | undefined)[] {
+  const words = phrases.flatMap((phrase) => phrase.words.map((word) => word.text))
+  let first = 0
+  return phrases.map((phrase) => {
+    const found = phrase.words.flatMap((_, word) => {
+      const at = first + word
+      const icon = lyricIcon(words[at], words[at - 1], words[at + 1])
+      return icon ? [{ word, ...icon }] : []
+    })
+    first += phrase.words.length
+    return found.find((icon) => icon.name === "heart") ?? found[0]
+  })
 }

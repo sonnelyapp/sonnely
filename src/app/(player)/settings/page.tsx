@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Settings", robots: { index: false } 
 
 export default function SettingsPage() {
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-6 px-4 py-10">
+    <div className="mx-auto flex max-w-xl flex-col gap-7 px-4 pt-6 pb-10 md:pt-2">
       <SettingsTitle />
       <SettingsList>
         <ThemeSetting />

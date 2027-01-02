@@ -106,7 +106,7 @@
   .bar {
     right: 1.25rem;
     bottom: 1rem;
-    left: calc(15rem + 1.25rem);
+    left: calc(var(--sidebar-w) + 1.25rem);
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;

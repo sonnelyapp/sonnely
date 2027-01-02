@@ -29,7 +29,7 @@ export function SearchSuggestionsPanel({
       // Keep focus on the input until the click selects an option.
       onMouseDown={(e) => e.preventDefault()}
       className={cn(
-        "absolute top-full left-0 z-50 mt-1.5 w-full overflow-hidden rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-lg",
+        "absolute top-full left-0 z-50 mt-2 w-full overflow-hidden rounded-3xl border bg-popover/80 backdrop-blur-2xl backdrop-saturate-150 p-2 text-popover-foreground shadow-lg",
         className
       )}
     >
@@ -55,7 +55,7 @@ export function SearchSuggestionsPanel({
             onClick={() => onChoose(option)}
             onMouseMove={() => onActivate(index)}
             className={cn(
-              "flex cursor-pointer items-center gap-3 rounded-lg px-2 text-sm",
+              "flex cursor-pointer items-center gap-3 rounded-2xl px-2 text-sm",
               option.kind === "top" ? "py-1.5" : "py-2",
               index === active && "bg-muted"
             )}
@@ -96,10 +96,10 @@ function TopResultRow({ item }: { item: TopResult }) {
         <img
           src={item.image}
           alt=""
-          className={cn("size-9 shrink-0 bg-muted object-cover", item.round ? "rounded-full" : "rounded-md")}
+          className={cn("size-9 shrink-0 bg-muted object-cover", item.round ? "rounded-full" : "rounded-lg")}
         />
       ) : (
-        <span className={cn("size-9 shrink-0 bg-muted", item.round ? "rounded-full" : "rounded-md")} aria-hidden />
+        <span className={cn("size-9 shrink-0 bg-muted", item.round ? "rounded-full" : "rounded-lg")} aria-hidden />
       )}
       <span className="flex min-w-0 flex-col">
         <span className="truncate font-medium">{item.title}</span>

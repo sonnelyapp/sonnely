@@ -1,16 +1,18 @@
 "use client"
 
+import { PageTint } from "@/components/ambient/page-tint"
 import { PlayAllButton } from "@/components/track/play-all-button"
 import { TrackRow } from "@/components/track/track-row"
 import { useT } from "@/lib/i18n/locale"
 import type { Track } from "@/lib/types"
-import { PulseRows } from "./page-parts"
+import { ChartPodium } from "./chart-podium"
+import { PageTitle, PulseRows } from "./page-parts"
 
 export function ChartHeading({ size }: { size: number }) {
   const t = useT().chart
   return (
     <div className="flex flex-col gap-1">
-      <h1 className="text-3xl font-extrabold tracking-tight">{t.title}</h1>
+      <PageTitle>{t.title}</PageTitle>
       <p className="text-sm text-muted-foreground">{t.subtitle(size)}</p>
     </div>
   )
@@ -29,10 +31,12 @@ export function ChartSkeleton() {
 export function ChartBody({ tracks }: { tracks: Track[] }) {
   return (
     <>
+      {tracks[0] && <PageTint hue={tracks[0].coverHue} src={tracks[0].coverUrl} faint />}
       <PlayAllButton tracks={tracks} className="self-start" />
+      <ChartPodium tracks={tracks} />
       <ol className="flex flex-col">
-        {tracks.map((track, i) => (
-          <TrackRow key={track.id} track={track} queue={tracks} rank={i + 1} />
+        {tracks.slice(3).map((track, i) => (
+          <TrackRow key={track.id} track={track} queue={tracks} rank={i + 4} />
         ))}
       </ol>
     </>

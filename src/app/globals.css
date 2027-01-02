@@ -46,7 +46,7 @@
    * 로고·버튼·재생 막대 같은 강조는 모두 흑백(밝은 모드 검정, 어두운 모드 흰색)이에요.
    * 디자인을 바꿀 때는 이 변수들만 고치면 전체에 반영돼요.
    */
-  --background: oklch(0.985 0.002 250);
+  --background: oklch(0.985 0 0);
   --foreground: oklch(0.2 0.008 265);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.2 0.008 265);
@@ -54,37 +54,38 @@
   --popover-foreground: oklch(0.2 0.008 265);
   --primary: oklch(0.2 0.008 265);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.955 0.004 250);
+  /* See-through, so the light behind the page shows through cards and buttons */
+  --secondary: oklch(0 0 0 / 6%);
   --secondary-foreground: oklch(0.2 0.008 265);
-  --muted: oklch(0.955 0.004 250);
+  --muted: oklch(0 0 0 / 6%);
   --muted-foreground: oklch(0.55 0.012 260);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.92 0.004 250);
+  --border: oklch(0 0 0 / 8%);
   --input: oklch(0.89 0.005 250);
   --ring: oklch(0.2 0.008 265 / 45%);
   --radius: 0.75rem;
-  --sidebar: oklch(0.975 0.002 250);
+  --sidebar: oklch(1 0 0 / 62%);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
   --background: oklch(0.13 0 0);
   --foreground: oklch(0.97 0 0);
-  --card: oklch(0.18 0 0);
+  --card: oklch(1 0 0 / 6%);
   --card-foreground: oklch(0.97 0 0);
-  --popover: oklch(0.2 0 0);
+  --popover: oklch(0.21 0 0);
   --popover-foreground: oklch(0.97 0 0);
   --primary: oklch(0.97 0 0);
   --primary-foreground: oklch(0.13 0 0);
-  --secondary: oklch(0.23 0 0);
+  --secondary: oklch(1 0 0 / 10%);
   --secondary-foreground: oklch(0.97 0 0);
-  --muted: oklch(0.23 0 0);
+  --muted: oklch(1 0 0 / 10%);
   --muted-foreground: oklch(0.7 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 14%);
   --ring: oklch(0.97 0 0 / 45%);
-  --sidebar: oklch(0.1 0 0);
+  --sidebar: oklch(1 0 0 / 5%);
 }
 
 @layer base {
@@ -100,7 +101,9 @@
 }
 /* 휴대폰 아래 탭 높이. 넓은 화면(md 이상)에서는 왼쪽 메뉴를 써서 0이에요 */
 :root {
-  --tabbar-h: calc(4rem + env(safe-area-inset-bottom));
+  --tabbar-h: calc(4.1rem + max(0.6rem, env(safe-area-inset-bottom)));
+  /* The menu on the left, with the gap around it */
+  --sidebar-w: 16rem;
   /* 아래 플레이어 높이 (플레이어가 나오면 5rem) */
   --player-h: 0px;
 }

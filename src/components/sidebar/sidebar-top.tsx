@@ -18,7 +18,7 @@ export function SidebarTop() {
         </Link>
       </div>
       <div className="px-3 pb-3">
-        <SearchBox placeholder={t.search} inputClassName="h-9 rounded-lg" panelClassName="w-80" />
+        <SearchBox placeholder={t.search} inputClassName="h-10" panelClassName="w-80" />
       </div>
     </>
   )

@@ -81,10 +81,10 @@ export function TrackRow({
       onPointerLeave={cancelPrepare}
       onFocus={startPrepare}
       className={cn(
-        "group/track flex w-full select-none items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted/60",
+        "group/track flex w-full select-none items-center gap-3.5 rounded-2xl px-2 py-2 transition-colors hover:bg-muted/60",
         (active || highlight) && "bg-muted/60",
         !isPlayable(track) && "opacity-50",
-        dragging && "relative z-10 bg-muted shadow-lg ring-1 ring-border"
+        dragging && "relative z-10 bg-popover shadow-lg ring-1 ring-border"
       )}
     >
       {handle}
@@ -116,9 +116,9 @@ export function TrackRow({
           type="button"
           {...playEvents}
           aria-label={label}
-          className="shrink-0 rounded-md"
+          className="shrink-0 rounded-xl"
         >
-          <CoverArt hue={track.coverHue} src={track.coverUrl} className="size-11">
+          <CoverArt hue={track.coverHue} src={track.coverUrl} className="size-12 rounded-xl">
             <PlayOverlay active={active} playing={isPlaying} loading={loading} />
           </CoverArt>
         </button>
@@ -202,12 +202,12 @@ function TrackSelectionRow({
   return (
     <li
       className={cn(
-        "w-full select-none rounded-lg transition-colors",
+        "w-full select-none rounded-2xl transition-colors",
         selection.checked && "bg-muted/60",
         playable ? "hover:bg-muted/60" : "opacity-50"
       )}
     >
-      <label className={cn("flex items-center gap-3 px-2 py-2", playable && "cursor-pointer")}>
+      <label className={cn("flex items-center gap-3.5 px-2 py-2", playable && "cursor-pointer")}>
         <input
           type="checkbox"
           checked={selection.checked}
@@ -220,7 +220,7 @@ function TrackSelectionRow({
           aria-label={track.title}
           className="size-[1.125rem] shrink-0 scroll-mb-[calc(var(--tabbar-h)+var(--player-h)+5rem)] accent-primary"
         />
-        <CoverArt hue={track.coverHue} src={track.coverUrl} className="size-11" />
+        <CoverArt hue={track.coverHue} src={track.coverUrl} className="size-12 rounded-xl" />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
             <span className="truncate text-sm font-semibold">{track.title}</span>

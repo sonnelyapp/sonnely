@@ -2,8 +2,8 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { House, LayoutGrid, Library, Radio, Search } from "lucide-react"
 
+import { NavIcon } from "@/components/nav-icon"
 import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
 
@@ -16,25 +16,25 @@ export function BottomTabsNav() {
 export function BottomTabsView({ pathname = "" }: { pathname?: string }) {
   const t = useT().nav
   const tabs = [
-    { label: t.home, href: "/", icon: House, active: pathname === "/" },
-    { label: t.new, href: "/new", icon: LayoutGrid, active: pathname === "/new" },
-    { label: t.radio, href: "/radio", icon: Radio, active: pathname === "/radio" },
-    { label: t.search, href: "/search", icon: Search, active: pathname.startsWith("/search") },
+    { label: t.home, href: "/", icon: "house", active: pathname === "/" },
+    { label: t.new, href: "/new", icon: "sparkle", active: pathname === "/new" },
+    { label: t.radio, href: "/radio", icon: "broadcast", active: pathname === "/radio" },
+    { label: t.search, href: "/search", icon: "magnifying-glass", active: pathname.startsWith("/search") },
     {
       label: t.library,
       href: "/library",
-      icon: Library,
+      icon: "playlist",
       active: pathname.startsWith("/library") || pathname.startsWith("/playlist/p."),
     },
-  ]
+  ] as const
 
   return (
     <nav
       aria-label={t.mainMenu}
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
+      className="fixed inset-x-3 bottom-[max(0.6rem,env(safe-area-inset-bottom))] z-40 rounded-full bg-popover/75 px-2 shadow-lg inset-ring inset-ring-foreground/8 backdrop-blur-xl md:hidden"
     >
       <ul className="grid h-16 grid-cols-5">
-        {tabs.map(({ label, href, icon: Icon, active }) => (
+        {tabs.map(({ label, href, icon, active }) => (
           <li key={href}>
             <Link
               href={href}
@@ -44,7 +44,7 @@ export function BottomTabsView({ pathname = "" }: { pathname?: string }) {
                 active ? "text-foreground" : "text-muted-foreground"
               )}
             >
-              <Icon className={cn("size-[22px]", active && "text-primary")} strokeWidth={active ? 2.4 : 2} />
+              <NavIcon name={icon} active={active} className="size-6" />
               {label}
             </Link>
           </li>

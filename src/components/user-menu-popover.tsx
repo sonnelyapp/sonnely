@@ -24,7 +24,7 @@ export function UserMenuPopover({
         if ((e.target as HTMLElement).closest("a")) e.currentTarget.hidePopover()
       }}
       className={cn(
-        "fixed inset-auto m-0 w-56 rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-2xl",
+        "fixed inset-auto m-0 w-56 rounded-2xl border bg-popover/80 backdrop-blur-2xl backdrop-saturate-150 p-1.5 text-popover-foreground shadow-2xl",
         className ?? "top-14 right-4"
       )}
     >

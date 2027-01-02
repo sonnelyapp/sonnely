@@ -3,8 +3,8 @@
 import { useEffect, useId, useRef, useState } from "react"
 import Form from "next/form"
 import { useRouter } from "next/navigation"
-import { Search } from "lucide-react"
 
+import { NavIcon } from "@/components/nav-icon"
 import { usePlayer } from "@/components/player/player-context"
 import { useT } from "@/lib/i18n/locale"
 import { addRecentSearch } from "@/lib/recent-searches"
@@ -109,9 +109,9 @@ export function SearchBox({
         close()
       }}
     >
-      <Search
-        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-        aria-hidden
+      <NavIcon
+        name="magnifying-glass"
+        className="pointer-events-none absolute top-1/2 left-3.5 size-[1.125rem] -translate-y-1/2 text-muted-foreground"
       />
       <input
         ref={inputRef}
@@ -137,7 +137,7 @@ export function SearchBox({
         aria-controls={listId}
         aria-activedescendant={activeOption ? `${listId}-${active}` : undefined}
         className={cn(
-          "h-10 w-full rounded-full border border-transparent bg-muted pr-4 pl-9 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+          "h-10 w-full rounded-full border border-transparent bg-muted pr-4 pl-10 text-sm outline-none transition-colors hover:bg-foreground/12 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
           inputClassName
         )}
       />

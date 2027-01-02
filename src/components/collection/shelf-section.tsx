@@ -10,9 +10,9 @@ import { cn } from "@/lib/utils"
 /** 카드 크기: normal = 넓은 화면에서 6장, large = 추천처럼 큰 카드 5장 */
 const ITEM_WIDTH = {
   normal:
-    "[&>*]:w-[42%] sm:[&>*]:w-[28%] lg:[&>*]:w-[calc((100%-4*1rem)/5)] xl:[&>*]:w-[calc((100%-5*1rem)/6)]",
+    "[&>*]:w-[42%] sm:[&>*]:w-[28%] lg:[&>*]:w-[calc((100%-4*1.25rem)/5)] xl:[&>*]:w-[calc((100%-5*1.25rem)/6)]",
   large:
-    "[&>*]:w-[62%] sm:[&>*]:w-[38%] lg:[&>*]:w-[calc((100%-3*1rem)/4)] xl:[&>*]:w-[calc((100%-4*1rem)/5)]",
+    "[&>*]:w-[62%] sm:[&>*]:w-[38%] lg:[&>*]:w-[calc((100%-3*1.25rem)/4)] xl:[&>*]:w-[calc((100%-4*1.25rem)/5)] lg:[&>[data-wide]]:w-[calc((100%-3*1.25rem)/2+1.25rem)] xl:[&>[data-wide]]:w-[calc((100%-4*1.25rem)*0.4+1.25rem)]",
   round:
     "[&>*]:w-[30%] sm:[&>*]:w-[20%] lg:[&>*]:w-[calc((100%-6*1.5rem)/7)] xl:[&>*]:w-[calc((100%-7*1.5rem)/8)]",
 }
@@ -67,9 +67,9 @@ export function ShelfSection({
   }
 
   return (
-    <section className={cn("flex flex-col gap-3", className)}>
+    <section className={cn("flex flex-col gap-4", className)}>
       <div className="flex items-center gap-3">
-        <h2 className="min-w-0 truncate text-xl font-bold tracking-tight">{title}</h2>
+        <h2 className="min-w-0 truncate text-[1.375rem] font-bold tracking-tight">{title}</h2>
         {href && (
           <Link href={href} className="shrink-0 text-sm font-semibold text-muted-foreground hover:text-foreground">
             {t.seeAll}
@@ -88,7 +88,7 @@ export function ShelfSection({
         ref={rowRef}
         className={cn(
           "-mx-4 flex snap-x scroll-px-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:scroll-px-0 md:px-0 [&>*]:shrink-0 [&>*]:snap-start",
-          size === "round" ? "gap-6" : "gap-4",
+          size === "round" ? "gap-6" : "gap-4 lg:gap-5",
           ITEM_WIDTH[size]
         )}
       >
@@ -115,7 +115,7 @@ function ArrowButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="grid size-8 place-items-center rounded-full bg-muted text-foreground/80 transition-colors hover:text-foreground disabled:opacity-35"
+      className="grid size-9 place-items-center rounded-full bg-muted text-foreground/80 transition-[background-color,color,scale] hover:bg-foreground/16 hover:text-foreground active:scale-90 disabled:opacity-35 disabled:hover:bg-muted"
     >
       {children}
     </button>

@@ -7,7 +7,7 @@ import type { Collection, Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 export function PageTitle({ children }: { children: React.ReactNode }) {
-  return <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight md:text-[2.25rem]">{children}</h1>
+  return <h1 className="text-[2rem] leading-tight font-extrabold tracking-[-0.035em] md:text-[2.75rem]">{children}</h1>
 }
 
 /** A row of albums or playlists. Nothing when there are none */
@@ -34,8 +34,8 @@ export function FeaturedShelf({ title, items }: { title: string; items: Collecti
   if (items.length === 0) return null
   return (
     <ShelfSection title={title} size="large">
-      {items.map((item) => (
-        <FeaturedCard key={item.id} item={item} />
+      {items.map((item, i) => (
+        <FeaturedCard key={item.id} item={item} wide={i === 0} />
       ))}
     </ShelfSection>
   )
@@ -66,6 +66,6 @@ export function SongColumns({ songs, ranked }: { songs: Track[]; ranked?: boolea
 /** Gray rows in place of songs that are still loading */
 export function PulseRows({ count, className = "h-13" }: { count: number; className?: string }) {
   return Array.from({ length: count }, (_, i) => (
-    <div key={i} className={cn("animate-pulse rounded-lg bg-muted", className)} />
+    <div key={i} className={cn("animate-pulse rounded-2xl bg-muted", className)} />
   ))
 }

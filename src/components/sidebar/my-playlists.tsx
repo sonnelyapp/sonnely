@@ -10,9 +10,8 @@ import { wasRemovedFromLibraryId } from "@/lib/apple/library"
 import { LIBRARY_PLAYLISTS_KEY } from "@/lib/apple/me-cache"
 import { useT } from "@/lib/i18n/locale"
 import type { Collection } from "@/lib/types"
-import { cn } from "@/lib/utils"
 
-import { SideHeading } from "./side-nav"
+import { SideHeading, sideItemClass } from "./side-nav"
 
 /** 왼쪽 메뉴 아래: 내 Apple Music 플레이리스트 */
 export function MyPlaylists() {
@@ -58,12 +57,9 @@ export function MyPlaylists() {
                 <Link
                   href={p.href}
                   aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex h-9 items-center gap-3 rounded-lg px-2.5 text-sm transition-colors",
-                    active ? "bg-foreground font-semibold text-background" : "text-foreground/85 hover:bg-muted"
-                  )}
+                  className={sideItemClass(active)}
                 >
-                  <CoverArt hue={p.coverHue} src={p.coverUrl} className="size-6 rounded" plain />
+                  <CoverArt hue={p.coverHue} src={p.coverUrl} className="size-6 rounded-md" plain />
                   <span className="min-w-0 truncate">{p.title}</span>
                 </Link>
               </li>

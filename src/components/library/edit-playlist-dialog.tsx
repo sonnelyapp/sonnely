@@ -11,7 +11,7 @@ import { PLAYLIST_DESCRIPTION_MAX, PLAYLIST_NAME_MAX } from "@/lib/apple/playlis
 import { useT } from "@/lib/i18n/locale"
 
 const fieldClass =
-  "w-full rounded-lg bg-muted px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  "w-full rounded-xl bg-muted px-3.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
 
 /** 내 플레이리스트의 이름·설명을 바꾸는 창. 뜨자마자 열려요 */
 export function EditPlaylistDialog({

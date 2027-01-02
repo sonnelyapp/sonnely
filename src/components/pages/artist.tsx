@@ -1,5 +1,6 @@
 "use client"
 
+import { CoverBackdrop } from "@/components/ambient/cover-backdrop"
 import { CollectionCard } from "@/components/collection/collection-card"
 import { SectionHeader } from "@/components/section-header"
 import { PlayAllButton } from "@/components/track/play-all-button"
@@ -46,8 +47,9 @@ export function ArtistBody({
   const t = useT()
   return (
     <>
-      <section className="flex flex-col items-center gap-5 text-center sm:flex-row sm:items-end sm:text-left">
-        <div className="relative size-44 shrink-0 overflow-hidden rounded-full bg-muted shadow-2xl shadow-black/25 sm:size-52">
+      <section className="flex flex-col items-center gap-6 text-center sm:flex-row sm:items-end sm:gap-9 sm:text-left">
+        <CoverBackdrop hue={0} src={image} />
+        <div className="relative size-44 shrink-0 overflow-hidden rounded-full bg-muted shadow-2xl shadow-black/35 sm:size-52 lg:size-64">
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element -- Apple 이미지 서버에서 크기를 골라 바로 받아요
             <img src={image} alt="" className="absolute inset-0 size-full object-cover" />
@@ -58,11 +60,11 @@ export function ArtistBody({
           )}
         </div>
         <div className="flex min-w-0 flex-col gap-2">
-          <p className="text-sm font-semibold text-muted-foreground">
+          <p className="text-sm font-semibold text-foreground/70">
             {t.artist.label}
             {genre ? ` · ${genre}` : ""}
           </p>
-          <h1 className="text-4xl font-extrabold tracking-tight break-words sm:text-5xl">{name}</h1>
+          <h1 className="text-4xl leading-[1.05] font-extrabold tracking-[-0.04em] text-balance break-words sm:text-5xl lg:text-7xl">{name}</h1>
           {about && <p className="line-clamp-2 max-w-2xl text-sm text-foreground/80">{about}</p>}
           {topSongs.length > 0 && <PlayAllButton tracks={topSongs} className="mt-2 self-center sm:self-start" />}
         </div>

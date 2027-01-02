@@ -1,0 +1,108 @@
+/* A square cover that melts into its own blurred colors, where the text is */
+.card {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 1.6rem;
+  color: #fff;
+  text-align: left;
+}
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  pointer-events: none;
+}
+.card:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+.colors {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  scale: 1.35;
+  filter: blur(36px) saturate(1.5) brightness(0.72);
+}
+.cover {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  border-radius: 0;
+  mask-image: linear-gradient(#000 66%, transparent 99%);
+}
+.cover img {
+  transition: scale 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.card:hover .cover img {
+  scale: 1.05;
+}
+.text {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 3rem 1.1rem 1.05rem;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.38));
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.35);
+}
+.caption {
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgb(255 255 255 / 0.78);
+}
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* The first card of a row is as wide as two, with the cover on the right */
+@media (min-width: 64rem) {
+  .card[data-wide] {
+    aspect-ratio: auto;
+  }
+  .card[data-wide] .cover {
+    inset: 0 0 0 auto;
+    width: auto;
+    height: 100%;
+    mask-image: linear-gradient(90deg, transparent, rgb(0 0 0 / 0.55) 16%, #000 36%);
+  }
+  .card[data-wide] .text {
+    inset: 0;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    padding: 1.6rem 1.7rem;
+    background: linear-gradient(75deg, rgb(0 0 0 / 0.42), transparent 62%);
+  }
+  .card[data-wide] .caption {
+    font-size: 0.875rem;
+  }
+  .card[data-wide] .name {
+    max-width: 62%;
+    font-size: clamp(1.6rem, 2.3vw, 2.5rem);
+    font-weight: 800;
+    line-height: 1.14;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+    -webkit-line-clamp: 3;
+  }
+}

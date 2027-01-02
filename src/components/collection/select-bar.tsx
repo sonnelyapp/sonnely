@@ -46,7 +46,7 @@ export function SelectBar({
     <div
       role="region"
       aria-label={t.pickSongs}
-      className="fixed inset-x-0 bottom-[calc(var(--tabbar-h)+var(--player-h))] z-30 border-t bg-card/95 backdrop-blur-xl md:right-5 md:bottom-[max(1rem,calc(var(--player-h)-0.5rem))] md:left-[calc(15rem+1.25rem)] md:rounded-2xl md:border md:shadow-lg md:shadow-black/10"
+      className="fixed inset-x-0 bottom-[calc(var(--tabbar-h)+var(--player-h))] z-30 border-t bg-popover/95 backdrop-blur-xl md:right-5 md:bottom-[max(1rem,calc(var(--player-h)-0.5rem))] md:left-[calc(var(--sidebar-w)+1.25rem)] md:rounded-3xl md:border md:shadow-lg md:shadow-black/10"
     >
       <div className="flex h-14 items-center gap-1 px-2.5 max-[359px]:h-auto max-[359px]:flex-wrap max-[359px]:justify-end max-[359px]:py-2 sm:gap-2 sm:px-3 md:px-4">
         <p role="status" className="mr-auto min-w-0 text-[13px] leading-tight font-semibold tabular-nums sm:text-sm">

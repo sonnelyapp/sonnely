@@ -11,7 +11,7 @@ import { useT } from "@/lib/i18n/locale"
 import { useRecapOffer } from "@/lib/recap/use-recap"
 
 const itemClass =
-  "flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm hover:bg-muted [&_svg]:size-4 [&_svg]:text-muted-foreground"
+  "flex h-9 w-full items-center gap-2.5 rounded-xl px-2.5 text-sm hover:bg-muted [&_svg]:size-4 [&_svg]:text-muted-foreground"
 
 /** 휴대폰 헤더 오른쪽: 연결했으면 내 메뉴, 아니면 Apple Music 연결 버튼 (컴퓨터 화면은 왼쪽 메뉴 아래) */
 export function UserMenu() {
@@ -65,7 +65,7 @@ export function SidebarAccount() {
   const t = useT().account
   const menuId = "sidebar-account-menu"
 
-  if (status === "loading") return <div className="h-12 animate-pulse rounded-xl bg-muted" aria-hidden />
+  if (status === "loading") return <div className="h-11 animate-pulse rounded-full bg-muted" aria-hidden />
 
   if (!authorized) {
     return (
@@ -74,7 +74,7 @@ export function SidebarAccount() {
           <button
             type="button"
             onClick={() => void connect()}
-            className={buttonVariants({ size: "sm", className: "h-10 flex-1 gap-1.5 rounded-xl" })}
+            className={buttonVariants({ size: "sm", className: "h-10 flex-1 gap-1.5 rounded-full" })}
           >
             <AppleMusicMark className="size-4" />
             {t.connect}
@@ -92,7 +92,7 @@ export function SidebarAccount() {
       <button
         type="button"
         popoverTarget={menuId}
-        className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-muted"
+        className="flex w-full items-center gap-3 rounded-full p-1.5 pr-3.5 text-left transition-colors hover:bg-muted"
         aria-label={t.menu}
       >
         <ConnectedBadge />
@@ -102,7 +102,7 @@ export function SidebarAccount() {
         </span>
         <ChevronsUpDown className="size-4 text-muted-foreground" aria-hidden />
       </button>
-      <UserMenuPopover id={menuId} className="bottom-16 left-3">
+      <UserMenuPopover id={menuId} className="bottom-20 left-6">
         <AccountMenuItems />
       </UserMenuPopover>
     </>

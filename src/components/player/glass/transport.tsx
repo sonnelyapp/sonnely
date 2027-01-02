@@ -55,7 +55,7 @@ export function SeekLine({ className, times = true }: { className?: string; time
   const at = duration > 0 ? Math.min(1, position / duration) : 0
 
   return (
-    <div className={cn("flex items-center gap-3 text-xs font-semibold text-white/65 tabular-nums", className)}>
+    <div className={cn("flex items-center gap-3 text-xs font-semibold tabular-nums", styles.times, className)}>
       {times && <span className="w-9 text-right">{formatDuration(position)}</span>}
       <div className={styles.seek} style={{ "--at": at } as CSSProperties}>
         <i aria-hidden />

@@ -75,8 +75,8 @@ export function buildPhrases(lines: Lyrics["lines"], songLength: number): Phrase
   })
 }
 
-/** The last phrase that has started, or -1 before the first one */
-export function phraseIndexAt(phrases: Phrase[], t: number): number {
+/** The last phrase or message that has started, or -1 before the first one */
+export function phraseIndexAt(phrases: { start: number }[], t: number): number {
   let low = 0
   let high = phrases.length
   while (low < high) {

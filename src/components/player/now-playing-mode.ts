@@ -7,6 +7,7 @@ export const NOW_PLAYING_MODES = [
   { id: "classic" },
   { id: "cover" },
   { id: "words" },
+  { id: "messages" },
   { id: "immersive" },
   { id: "vinyl" },
   { id: "shelf" },
@@ -19,6 +20,9 @@ export type NowPlayingMode = (typeof NOW_PLAYING_MODES)[number]["id"]
 const setting = storedSetting<NowPlayingMode>("sonnely:now-playing-mode", "classic", (raw) =>
   NOW_PLAYING_MODES.find((m) => m.id === raw)?.id
 )
+
+/** Black screens with nothing but lyrics */
+export const isBlackMode = (mode: NowPlayingMode) => mode === "words" || mode === "messages"
 
 export const setNowPlayingMode = setting.set
 export const useNowPlayingMode = setting.useValue

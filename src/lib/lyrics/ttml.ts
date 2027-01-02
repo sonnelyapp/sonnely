@@ -50,6 +50,7 @@ function attr(attrs: string, name: string): string | undefined {
 type Draft = {
   begin: number | null
   end: number | null
+  singer: string | undefined
   /** 주 보컬: 글자 조각 (공백 포함 그대로) */
   main: { text: string; time: number | null }[]
   /** 코러스: 같은 꼴 */
@@ -91,6 +92,11 @@ function stripParens(text: string): string {
 export function parseTtml(ttml: string | null | undefined): Lyrics | null {
   if (!ttml) return null
   const lines: LyricLine[] = []
+  // Lines sung together belong to no one
+  const groups = new Set<string | undefined>()
+  for (const [, attrs] of ttml.matchAll(/<ttm:agent\b([^>]*)>/g)) {
+    if (attr(attrs, "type") === "group") groups.add(attr(attrs, "xml:id"))
+  }
   const pushSpacer = (time: number | null) => {
     const last = lines[lines.length - 1]
     if (!last || last.spacer) return
@@ -108,8 +114,9 @@ export function parseTtml(ttml: string | null | undefined): Lyrics | null {
   const finishLine = () => {
     if (!draft) return
     const main = toWords(draft.main)
+    const singer = draft.singer && !groups.has(draft.singer) ? { singer: draft.singer } : undefined
     if (main.text) {
-      lines.push({ time: draft.begin, text: main.text, ...(main.stamps && { stamps: main.stamps }) })
+      lines.push({ time: draft.begin, text: main.text, ...singer, ...(main.stamps && { stamps: main.stamps }) })
     }
     const bg = toWords(draft.bg)
     if (bg.text) {
@@ -119,7 +126,7 @@ export function parseTtml(ttml: string | null | undefined): Lyrics | null {
         time: s.time,
         text: i === 0 ? s.text.replace(/^[(（]/, "") : i === all.length - 1 ? s.text.replace(/[)）]$/, "") : s.text,
       }))
-      lines.push({ time: first, text, background: true, ...(stamps && { stamps }) })
+      lines.push({ time: first, text, background: true, ...singer, ...(stamps && { stamps }) })
     }
     if (draft.end !== null) lastEnd = draft.end
     draft = null
@@ -151,7 +158,7 @@ export function parseTtml(ttml: string | null | undefined): Lyrics | null {
         const begin = ttmlSeconds(attr(attrs, "begin"))
         if (begin === null ? newSection : lastEnd !== null && begin - lastEnd >= INTERLUDE_SEC) pushSpacer(begin === null ? null : lastEnd)
         newSection = false
-        draft = { begin, end: ttmlSeconds(attr(attrs, "end")), main: [], bg: [] }
+        draft = { begin, end: ttmlSeconds(attr(attrs, "end")), singer: attr(attrs, "ttm:agent"), main: [], bg: [] }
         if (selfClosing) finishLine()
       }
     }
@@ -167,6 +174,7 @@ export function parseTtml(ttml: string | null | undefined): Lyrics | null {
     }
   }
   finishLine()
+  if (new Set(lines.flatMap((l) => l.singer ?? [])).size < 2) for (const line of lines) delete line.singer
 
   // 코러스 줄은 줄 안에서 늦게 시작해요. 두 사람이 겹쳐 부르면 다음 줄보다 늦을 수 있어서,
   // 시각이 거꾸로 가지 않게 다음 줄 시각까지만 둬요 (지금 줄 찾기는 시각이 커지는 순서를 믿어요)

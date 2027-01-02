@@ -16,6 +16,8 @@ type LyricLine = {
    * LRC의 `[01:23.00]`(글자 없음)이나 절 사이 공백을 여백으로 남겨 둬요
    */
   spacer?: boolean
+  /** Who sings this line. Only in Apple lyrics with more than one singer */
+  singer?: string
   /** 단어마다 시간이 있으면 (확장 LRC) */
   stamps?: { time: number; text: string }[]
 }

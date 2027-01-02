@@ -1,26 +1,13 @@
 "use client"
 
-import { type CSSProperties, Fragment, memo, useEffect, useMemo, useRef, useState } from "react"
+import { type CSSProperties, Fragment, memo, useMemo, useRef, useState } from "react"
 
-import { useT } from "@/lib/i18n/locale"
-import { buildPhrases, type Phrase, phraseIndexAt, textWidth } from "@/lib/lyrics/phrases"
-import { cn } from "@/lib/utils"
-import { FullscreenButton } from "../glass/fullscreen-button"
-import glass from "../glass/glass.module.css"
+import { buildPhrases, type Phrase, phraseIndexAt } from "@/lib/lyrics/phrases"
 import { type LyricIcon, lyricIcon } from "../glass/lyric-icons"
-import { coverTones } from "../glass/tones"
-import { SeekLine, Transport } from "../glass/transport"
-import { VolumePill } from "../glass/volume-pill"
-import { useLyricsDelay } from "../lyrics-delay"
-import { usePlayer } from "../player-context"
-import { useCoverColors } from "../use-cover-colors"
+import { BlackStage, HideTitle, letterTimes, switchOn, useLyricLoop, useSungLines } from "./black-stage"
 import type { ModeProps } from "./types"
 import styles from "./words.module.css"
 
-/** Letters start a little early, so they are sharp when the word is heard */
-const LEAD_SEC = 0.12
-/** A word forms within this time, however long it is held */
-const FORM_SEC = 0.5
 /** The last phrase fades when nothing is sung for this long */
 const REST_SEC = 2.6
 /** Sideways place of a phrase, in turn, so the lines do not stack like a list */
@@ -35,21 +22,15 @@ function layOut(phrase: Phrase, withIcon: boolean): Piece[] {
   let seen = 0
   let used = !withIcon
   return phrase.words.map((word) => {
-    const chars = Array.from(word.text)
-    const form = Math.min(FORM_SEC, word.end - word.start)
     const icon = used ? undefined : lyricIcon(word.text)
     if (icon) used = true
     return {
       joined: word.joined,
       icon,
       at: word.start,
-      letters: chars.map((char, k) => {
+      letters: letterTimes(word).map(({ char, at }) => {
         const pale = Math.min(100, Math.round((seen++ / Math.max(3, count * 0.5)) * 100))
-        return {
-          char,
-          at: word.start + (form * k) / chars.length,
-          ink: `color-mix(in oklab, var(--soft) ${pale}%, var(--strong))`,
-        }
+        return { char, at, ink: `color-mix(in oklab, var(--soft) ${pale}%, var(--strong))` }
       }),
     }
   })
@@ -114,41 +95,17 @@ const PhraseLine = memo(function PhraseLine({
   )
 })
 
-/** Follows the song. Letters are switched on directly in the DOM, React only redraws for a new phrase */
 function Phrases({ phrases, playing }: { phrases: Phrase[]; playing: boolean }) {
-  const { readPlaybackTime } = usePlayer()
-  const delay = useLyricsDelay()
   const boxRef = useRef<HTMLDivElement>(null)
   const [index, setIndex] = useState(-1)
   const [resting, setResting] = useState(false)
 
-  useEffect(() => {
-    let frame = 0
-    let timer = 0
-    const tick = () => {
-      const t = readPlaybackTime() - delay + LEAD_SEC
-      const now = phraseIndexAt(phrases, t)
-      setIndex(now)
-      setResting(now >= 0 && t > phrases[now].end + REST_SEC)
-      boxRef.current?.querySelectorAll<HTMLElement>('[data-role="now"] [data-at]').forEach((el) => {
-        el.toggleAttribute("data-in", Number(el.dataset.at) <= t)
-      })
-    }
-    const loop = () => {
-      tick()
-      frame = requestAnimationFrame(loop)
-    }
-    // A paused song only moves when the user seeks
-    if (playing) loop()
-    else {
-      tick()
-      timer = window.setInterval(tick, 200)
-    }
-    return () => {
-      cancelAnimationFrame(frame)
-      window.clearInterval(timer)
-    }
-  }, [phrases, playing, delay, readPlaybackTime])
+  useLyricLoop(playing, (t) => {
+    const now = phraseIndexAt(phrases, t)
+    setIndex(now)
+    setResting(now >= 0 && t > phrases[now].end + REST_SEC)
+    switchOn(boxRef.current?.querySelectorAll<HTMLElement>('[data-role="now"] [data-at]'), t)
+  })
 
   const withIcon = useMemo(() => pickIconPhrases(phrases), [phrases])
 
@@ -167,81 +124,18 @@ function Phrases({ phrases, playing }: { phrases: Phrase[]; playing: boolean }) 
             />
           )
       )}
-      <IntroWatcher hidden={index >= 0 && !resting} />
+      <HideTitle when={index >= 0 && !resting} />
     </div>
   )
-}
-
-/** Tells the title whether lyrics are on the screen, without lifting the state that changes with every phrase */
-function IntroWatcher({ hidden }: { hidden: boolean }) {
-  const ref = useRef<HTMLSpanElement>(null)
-  useEffect(() => {
-    const title = ref.current?.closest("[data-words]")?.querySelector("[data-title]")
-    title?.toggleAttribute("data-hidden", hidden)
-  }, [hidden])
-  return <span ref={ref} hidden />
 }
 
 /** Words: a black screen where the lyrics come into focus letter by letter as they are sung */
-export function WordsLayout({ track, lyrics: { lyrics, instrumental }, playing, idle }: ModeProps) {
-  const { duration } = usePlayer()
-  const t = useT().nowPlaying
-  const tones = coverTones(useCoverColors(track))
-  // Browsers without DRM play a 30-second preview from the middle of the song, so the times do not match
-  const preview = duration > 0 && track.durationSec - duration > 5
-  const phrases = useMemo(
-    () => (lyrics?.synced && !preview ? buildPhrases(lyrics.lines, track.durationSec) : []),
-    [lyrics, preview, track.durationSec]
-  )
-  const note =
-    phrases.length > 0
-      ? null
-      : lyrics === undefined
-        ? t.findingLyrics
-        : lyrics?.synced && preview
-          ? t.previewLyrics
-          : instrumental
-            ? t.instrumental
-            : t.noLyrics
-
+export function WordsLayout({ track, lyrics, playing, idle }: ModeProps) {
+  const { lines, note } = useSungLines(track, lyrics)
+  const phrases = useMemo(() => buildPhrases(lines, track.durationSec), [lines, track.durationSec])
   return (
-    <div
-      data-words
-      data-idle={idle ? "" : undefined}
-      className={styles.stage}
-      style={{ "--strong": tones.strong, "--soft": tones.soft } as CSSProperties}
-    >
-      <div
-        data-title
-        className={styles.title}
-        style={{ "--width": Math.min(13, textWidth(track.title) + 0.5) } as CSSProperties}
-      >
-        <b>{track.title}</b>
-        <span>{note ?? track.artistName}</span>
-      </div>
+    <BlackStage track={track} note={note} idle={idle}>
       {phrases.length > 0 && <Phrases key={track.id} phrases={phrases} playing={playing} />}
-
-      <div className={cn(styles.hideable, glass.scale, "absolute top-1/2 right-5 z-10 flex -translate-y-1/2 items-center gap-3 md:right-9")}>
-        <div className={cn(glass.side, "hidden md:block")}>
-          <Transport vertical />
-        </div>
-        <div className={cn(glass.stack, glass.side, "hidden md:flex")}>
-          <VolumePill />
-          <FullscreenButton />
-        </div>
-      </div>
-
-      <div className={cn(styles.foot, glass.scale)}>
-        <p className={styles.credit}>
-          {track.title} · {track.artistName}
-        </p>
-        <div className={cn(styles.hideable, "z-10 flex flex-col items-center gap-4")}>
-          <SeekLine className="w-[min(86vw,24rem)]" />
-          <div className="md:hidden">
-            <Transport />
-          </div>
-        </div>
-      </div>
-    </div>
+    </BlackStage>
   )
 }

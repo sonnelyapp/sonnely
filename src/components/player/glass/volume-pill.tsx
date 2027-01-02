@@ -10,8 +10,11 @@ import { GlassIcon } from "./icon"
 
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
 
-/** Upright volume control that fills from the bottom. Drag, scroll or use the arrow keys. The speaker mutes */
-export function VolumePill({ className }: { className?: string }) {
+/**
+ * Volume control that fills from the bottom, or from the left when horizontal.
+ * Drag, scroll or use the arrow keys. The speaker mutes
+ */
+export function VolumePill({ horizontal = false, className }: { horizontal?: boolean; className?: string }) {
   const { volume, setVolume, toggleMute } = usePlayer()
   const t = useT().player
   const [dragging, setDragging] = useState(false)
@@ -19,22 +22,29 @@ export function VolumePill({ className }: { className?: string }) {
   const pressedAt = useRef<number | null>(null)
   const icon = volume === 0 ? "speaker-slash" : volume < 0.5 ? "speaker-low" : "speaker-high"
 
-  const follow = (e: PointerEvent<HTMLDivElement>) => {
+  /** Pixels from the end with the speaker, and the length of the whole pill */
+  const measure = (e: PointerEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect()
-    setVolume(clamp01((box.bottom - e.clientY) / box.height))
+    return horizontal
+      ? { at: e.clientX - box.left, length: box.width, speaker: box.height }
+      : { at: box.bottom - e.clientY, length: box.height, speaker: box.width }
+  }
+  const follow = (e: PointerEvent<HTMLDivElement>) => {
+    const { at, length } = measure(e)
+    setVolume(clamp01(at / length))
   }
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId)
-    const box = e.currentTarget.getBoundingClientRect()
-    if (box.bottom - e.clientY < box.width) {
-      pressedAt.current = e.clientY
+    const { at, speaker } = measure(e)
+    if (at < speaker) {
+      pressedAt.current = at
       return
     }
     setDragging(true)
     follow(e)
   }
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (pressedAt.current !== null && Math.abs(e.clientY - pressedAt.current) > 3) {
+    if (pressedAt.current !== null && Math.abs(measure(e).at - pressedAt.current) > 3) {
       pressedAt.current = null
       setDragging(true)
     }
@@ -55,6 +65,7 @@ export function VolumePill({ className }: { className?: string }) {
     <div
       className={cn(styles.volume, className)}
       style={{ "--level": volume } as CSSProperties}
+      data-horizontal={horizontal ? "" : undefined}
       data-dragging={dragging ? "" : undefined}
       title={t.volume}
       onPointerDown={onPointerDown}
@@ -78,7 +89,7 @@ export function VolumePill({ className }: { className?: string }) {
         value={Math.round(volume * 100)}
         onChange={(e) => setVolume(Number(e.target.value) / 100)}
         aria-label={t.volume}
-        aria-orientation="vertical"
+        aria-orientation={horizontal ? "horizontal" : "vertical"}
         className={cn(styles.input, "pointer-events-none")}
       />
     </div>

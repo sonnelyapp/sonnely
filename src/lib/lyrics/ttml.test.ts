@@ -119,6 +119,18 @@ test("a realistic Apple file: translations in head, agents, song parts, leading 
   )
 })
 
+test("lines keep their singer only when there is more than one", () => {
+  const p = (at: number, agent: string) => `<p begin="${at}" end="${at + 1}" ttm:agent="${agent}">줄</p>`
+  const singers = (body: string) => parseTtml(body)?.lines.map((l) => l.singer)
+  assert.deepEqual(singers(wrap("Line", `<div>${p(1, "v1")}${p(3, "v2")}${p(5, "v1")}</div>`)), ["v1", "v2", "v1"])
+  assert.deepEqual(singers(wrap("Line", `<div>${p(1, "v1")}${p(3, "v1")}</div>`)), [undefined, undefined])
+  const together = wrap("Line", `<div>${p(1, "v1")}${p(3, "v2")}${p(5, "v1000")}</div>`).replace(
+    "<metadata>",
+    `<metadata><ttm:agent type="group" xml:id="v1000"/>`
+  )
+  assert.deepEqual(singers(together), ["v1", "v2", undefined])
+})
+
 test("invalid numeric character references stay as text instead of throwing", () => {
   const lyrics = parseTtml(
     wrap("Line", `<div><p begin="1" end="2">&#9999999999; &#x110000; &#xD800; &#65;</p></div>`)

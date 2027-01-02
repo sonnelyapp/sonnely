@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 import { setLyricReadingsEnabled, useLyricReadings } from "../lyric-readings"
 import { LYRICS_DELAY_STEP, nudgeLyricsDelay, setLyricsDelay, useLyricsDelay } from "../lyrics-delay"
 import { setMotionArtworkEnabled, useMotionArtworkEnabled } from "../motion-artwork"
-import { NOW_PLAYING_MODES, type NowPlayingMode, setNowPlayingMode } from "../now-playing-mode"
+import { isBlackMode, NOW_PLAYING_MODES, type NowPlayingMode, setNowPlayingMode } from "../now-playing-mode"
 import { QueueList } from "../now-playing-parts"
 import { usePlayer } from "../player-context"
 import { sleepTimerAt, sleepTimerOn } from "../sleep-timer"
@@ -33,6 +33,8 @@ import { keepAwake, useKeepAwakeSupported } from "./keep-awake"
 import { Choice, Group, NOW_PLAYING_MENU_ATTR, Range, Slider, Toggle } from "./panel-controls"
 import styles from "./panel.module.css"
 
+const WITH_LYRICS = new Set<NowPlayingMode>(["classic", "immersive", "lyrics"])
+
 type Props = {
   mode: NowPlayingMode
   lyrics: Lyrics | null | undefined
@@ -44,6 +46,7 @@ type Props = {
 export function Panel({ mode, lyrics, open, onOpenChange }: Props) {
   const t = useT().nowPlaying
   const [showQueue, setShowQueue] = useState(false)
+  const black = isBlackMode(mode)
 
   return (
     <Popover.Root
@@ -89,12 +92,12 @@ export function Panel({ mode, lyrics, open, onOpenChange }: Props) {
                     />
                   </Group>
                   <GlowSettings />
+                  {/* Settings that do nothing in the current mode are left out */}
                   <Group>
-                    {/* Only for lyrics that follow the song */}
-                    {lyrics?.synced && <DelayStepper />}
-                    <ReadingsToggle lyrics={lyrics} />
-                    <MotionArtworkToggle />
-                    <SnowfallToggle />
+                    {lyrics?.synced && (black || WITH_LYRICS.has(mode)) && <DelayStepper />}
+                    {WITH_LYRICS.has(mode) && <ReadingsToggle lyrics={lyrics} />}
+                    {!black && mode !== "clock" && <MotionArtworkToggle />}
+                    {!black && mode !== "cover" && <SnowfallToggle />}
                   </Group>
                   <Group>
                     <KeepAwakeToggle />

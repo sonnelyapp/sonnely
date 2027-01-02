@@ -1,4 +1,5 @@
 import { type Lyrics, type TimedWord, timeWords } from "./format"
+import { textWidth } from "./phrases"
 
 /** One lyric line as a chat bubble */
 export type Message = {
@@ -12,16 +13,22 @@ export type Message = {
 
 /** A pause this long hands the chat to the other side */
 const TURN_SEC = 1.6
-/** One side never sends more lines than this in a row */
-const MAX_RUN = 2
-/** Below this share, the second singer has too few lines to make a chat out of */
-const MIN_SHARE = 0.15
+/** A singer with at most this many lines in a row says them all from one side */
+const SHORT_PART = 3
+/** One side says this many lines at most, or less when they are long. Widths are in ems */
+const MAX_RUN = 3
+const ENOUGH_FOR_TWO = 14
+const ENOUGH_FOR_ONE = 26
 
 const QUESTION = /[?？]["'”’)）]*$/
 
+const saidEnough = (lines: number, width: number) =>
+  lines >= MAX_RUN || (lines === 2 && width > ENOUGH_FOR_TWO) || (lines === 1 && width > ENOUGH_FOR_ONE)
+
 /**
- * Duets put each singer on their own side. Most songs have one singer, so there the sides take turns:
- * after a pause, after two lines, or after a question. Backing vocals always answer from the other side.
+ * Both sides of the chat always take turns, also when one person sings the whole song: after a pause,
+ * after a question, or when one side has said enough. A new singer starts on the other side, and short
+ * parts of a duet stay together. Backing vocals answer from the other side.
  */
 export function buildMessages(lines: Lyrics["lines"], songLength: number): Message[] {
   const sung = lines.flatMap((line, i) => {
@@ -30,12 +37,20 @@ export function buildMessages(lines: Lyrics["lines"], songLength: number): Messa
     if (words.length === 0) return []
     return [{ line, words, start: words[0].start, end: words[words.length - 1].end, rested: lines[i - 1]?.spacer === true }]
   })
-  const named = sung.filter(({ line }) => line.singer && !line.background)
-  const lead = named[0]?.line.singer
-  const duet = named.filter(({ line }) => line.singer !== lead).length > named.length * MIN_SHARE
+
+  // How many lines the singer of each line has in a row
+  const main = sung.filter(({ line }) => !line.background)
+  const part = new Map<(typeof sung)[number], number>()
+  for (let from = 0; from < main.length; ) {
+    let to = from + 1
+    while (to < main.length && main[to].line.singer === main[from].line.singer) to++
+    for (const item of main.slice(from, to)) part.set(item, to - from)
+    from = to
+  }
+  const duet = main.some(({ line }) => line.singer)
 
   let mine = true
-  let run = 0
+  let run = { lines: 0, width: 0 }
   let before: (typeof sung)[number] | null = null
   let quietSince = 0
   return sung.map((item) => {
@@ -43,16 +58,17 @@ export function buildMessages(lines: Lyrics["lines"], songLength: number): Messa
     const pause = start - quietSince
     quietSince = Math.max(quietSince, end)
     if (line.background) return { words, start, end, mine: !mine }
-    if (duet) {
-      if (line.singer) mine = line.singer === lead
-    } else if (before) {
+    if (before) {
+      const newSinger = line.singer !== before.line.singer
+      const stays = duet && (part.get(item) ?? 0) <= SHORT_PART
       const answered = QUESTION.test(before.line.text) && !QUESTION.test(line.text)
-      if (item.rested || pause > TURN_SEC || run >= MAX_RUN || answered) {
+      const turn = item.rested || pause > TURN_SEC || answered || saidEnough(run.lines, run.width)
+      if (newSinger || (!stays && turn)) {
         mine = !mine
-        run = 0
+        run = { lines: 0, width: 0 }
       }
     }
-    run++
+    run = { lines: run.lines + 1, width: run.width + textWidth(line.text) }
     before = item
     return { words, start, end, mine }
   })

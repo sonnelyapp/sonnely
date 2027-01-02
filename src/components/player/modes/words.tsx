@@ -3,7 +3,8 @@
 import { type CSSProperties, Fragment, memo, useMemo, useRef, useState } from "react"
 
 import { buildPhrases, type Phrase, phraseIndexAt } from "@/lib/lyrics/phrases"
-import { type LyricIcon, lyricIcon } from "../glass/lyric-icons"
+import type { LyricIcon } from "../glass/lyric-icon-paths"
+import { lyricIcon } from "../glass/lyric-icons"
 import { BlackStage, HideTitle, letterTimes, switchOn, useLyricLoop, useSungLines } from "./black-stage"
 import type { ModeProps } from "./types"
 import styles from "./words.module.css"
@@ -14,19 +15,18 @@ const REST_SEC = 2.6
 const SHIFTS = ["-3.5vw", "2.5vw", "-1.5vw", "4vw", "0vw"]
 
 type Letter = { char: string; at: number; ink: string }
+/** Which word of a phrase gets an icon */
+type Picked = { word: number; shapes: LyricIcon }
 type Piece = { joined: boolean; icon: LyricIcon | undefined; at: number; letters: Letter[] }
 
 /** Colors run from the full cover color on the left to the pale one */
-function layOut(phrase: Phrase, withIcon: boolean): Piece[] {
+function layOut(phrase: Phrase, icon: Picked | undefined): Piece[] {
   const count = phrase.words.reduce((sum, word) => sum + word.text.length, 0)
   let seen = 0
-  let used = !withIcon
-  return phrase.words.map((word) => {
-    const icon = used ? undefined : lyricIcon(word.text)
-    if (icon) used = true
+  return phrase.words.map((word, i) => {
     return {
       joined: word.joined,
-      icon,
+      icon: icon?.word === i ? icon.shapes : undefined,
       at: word.start,
       letters: letterTimes(word).map(({ char, at }) => {
         const pale = Math.min(100, Math.round((seen++ / Math.max(3, count * 0.5)) * 100))
@@ -36,30 +36,43 @@ function layOut(phrase: Phrase, withIcon: boolean): Piece[] {
   })
 }
 
-/** At most one icon in every other phrase, so they stay special */
-function pickIconPhrases(phrases: Phrase[]): boolean[] {
-  const picked: boolean[] = []
-  for (const phrase of phrases) picked.push(!picked.at(-1) && phrase.words.some((word) => lyricIcon(word.text)))
+/** At most one icon in every other phrase, and never one of the last three again, so they stay special */
+function pickIcons(phrases: Phrase[]): (Picked | undefined)[] {
+  const words = phrases.flatMap((phrase) => phrase.words.map((word) => word.text))
+  const picked: (Picked | undefined)[] = []
+  const names: string[] = []
+  let first = 0
+  for (const phrase of phrases) {
+    let found: Picked | undefined
+    for (let i = 0; i < phrase.words.length && !found && !picked.at(-1); i++) {
+      const icon = lyricIcon(words[first + i], words[first + i - 1], words[first + i + 1])
+      if (!icon || names.slice(-3).includes(icon.name)) continue
+      found = { word: i, shapes: icon.shapes }
+      names.push(icon.name)
+    }
+    picked.push(found)
+    first += phrase.words.length
+  }
   return picked
 }
 
 /** In ems. Very short phrases stop growing at some point */
-const lineWidth = (phrase: Phrase, withIcon: boolean) => Math.max(3.4, phrase.width + (withIcon ? 1.15 : 0))
+const lineWidth = (phrase: Phrase, icon: Picked | undefined) => Math.max(3.4, phrase.width + (icon ? 1.15 : 0))
 
 const PhraseLine = memo(function PhraseLine({
   phrase,
   index,
   role,
   resting,
-  withIcon,
+  icon,
 }: {
   phrase: Phrase
   index: number
   role: "now" | "past" | "gone"
   resting: boolean
-  withIcon: boolean
+  icon: Picked | undefined
 }) {
-  const pieces = useMemo(() => layOut(phrase, withIcon), [phrase, withIcon])
+  const pieces = useMemo(() => layOut(phrase, icon), [phrase, icon])
   return (
     <p
       data-phrase={index}
@@ -67,7 +80,7 @@ const PhraseLine = memo(function PhraseLine({
       data-rest={resting ? "" : undefined}
       aria-hidden
       className={styles.line}
-      style={{ "--width": lineWidth(phrase, withIcon), "--shift": SHIFTS[index % SHIFTS.length] } as CSSProperties}
+      style={{ "--width": lineWidth(phrase, icon), "--shift": SHIFTS[index % SHIFTS.length] } as CSSProperties}
     >
       {pieces.map((piece, i) => (
         <Fragment key={i}>
@@ -107,10 +120,10 @@ function Phrases({ phrases, playing }: { phrases: Phrase[]; playing: boolean }) 
     switchOn(boxRef.current?.querySelectorAll<HTMLElement>('[data-role="now"] [data-at]'), t)
   })
 
-  const withIcon = useMemo(() => pickIconPhrases(phrases), [phrases])
+  const icons = useMemo(() => pickIcons(phrases), [phrases])
 
   return (
-    <div ref={boxRef} className={styles.lines} style={{ "--now-width": phrases[index] ? lineWidth(phrases[index], withIcon[index]) : 6 } as CSSProperties}>
+    <div ref={boxRef} className={styles.lines} style={{ "--now-width": phrases[index] ? lineWidth(phrases[index], icons[index]) : 6 } as CSSProperties}>
       {[index - 2, index - 1, index].map(
         (i) =>
           phrases[i] && (
@@ -118,7 +131,7 @@ function Phrases({ phrases, playing }: { phrases: Phrase[]; playing: boolean }) 
               key={i}
               index={i}
               phrase={phrases[i]}
-              withIcon={withIcon[i]}
+              icon={icons[i]}
               role={i === index ? "now" : i === index - 1 ? "past" : "gone"}
               resting={resting}
             />

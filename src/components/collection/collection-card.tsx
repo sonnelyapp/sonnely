@@ -7,7 +7,7 @@ import styles from "./featured-card.module.css"
 
 /** The cover grows a little inside its frame under the mouse */
 export const coverZoom =
-  "[&_img]:transition-[scale] [&_img]:duration-500 [&_img]:ease-out group-hover:[&_img]:scale-105"
+  "[&_img]:transition-[scale] [&_img]:duration-500 [&_img]:ease-out group-hover:[&_img]:scale-105 motion-reduce:[&_img]:transition-none motion-reduce:group-hover:[&_img]:scale-100"
 
 export function CollectionCard({
   item,
@@ -49,7 +49,7 @@ export function ArtistCard({ artist, className }: { artist: ArtistSummary; class
             alt=""
             loading="lazy"
             decoding="async"
-            className="absolute inset-0 size-full object-cover transition-[scale] duration-500 ease-out group-hover:scale-105"
+            className="absolute inset-0 size-full object-cover transition-[scale] duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           />
         ) : (
           <span className="absolute inset-0 grid place-items-center text-3xl font-bold text-muted-foreground">
@@ -86,8 +86,8 @@ export function FeaturedCardBody({
 }) {
   return (
     <>
-      <CoverArt hue={coverHue} src={coverUrl} plain className={styles.colors} />
-      <CoverArt hue={coverHue} src={coverUrl} className={styles.cover}>
+      <CoverArt hue={coverHue} src={coverUrl} plain className={cn("absolute", styles.colors)} />
+      <CoverArt hue={coverHue} src={coverUrl} className={cn("absolute", styles.cover)}>
         {children}
       </CoverArt>
       <span className={styles.text}>

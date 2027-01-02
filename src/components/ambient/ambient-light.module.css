@@ -50,6 +50,12 @@
     opacity: 0;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .light {
+    transition: none;
+    animation: none;
+  }
+}
 
 /* Fine grain, because a long dark gradient shows steps without it */
 .light::after {

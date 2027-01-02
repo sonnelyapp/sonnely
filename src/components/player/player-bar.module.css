@@ -33,6 +33,11 @@
   box-shadow: var(--edge);
   transition: --np-c1 0.9s ease;
 }
+@media (prefers-reduced-motion: reduce) {
+  .song {
+    transition: none;
+  }
+}
 .open {
   position: absolute;
   inset: 0;
@@ -102,15 +107,38 @@
   mask: radial-gradient(closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
 }
 
+@media (min-width: 40rem) {
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+  .song {
+    flex: 1;
+    min-width: 0;
+  }
+  .phonePlay {
+    display: none;
+  }
+  .transport {
+    display: flex;
+    align-items: center;
+  }
+  .transport > div > :is(:first-child, :last-child) {
+    display: none;
+  }
+}
 @media (min-width: 48rem) {
   .bar {
+    --g: 2.35rem;
+    --gap: 0.4rem;
     right: 1.25rem;
     bottom: 1rem;
     left: calc(var(--sidebar-w) + 1.25rem);
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: 1rem;
+    gap: 0.65rem;
   }
   .phonePlay {
     display: none;
@@ -125,7 +153,13 @@
     justify-content: flex-end;
   }
   .volume {
-    display: none;
+    display: block;
+  }
+  .bar .sound .volume {
+    width: calc(var(--g) * 2.1);
+  }
+  .transport > div > :is(:first-child, :last-child) {
+    display: grid;
   }
   .names {
     flex-direction: row;
@@ -158,17 +192,26 @@
     font-variant-numeric: tabular-nums;
     color: var(--dim);
   }
-  .transport > div > :is(:first-child, :last-child) {
+}
+/* The title needs the room here. Shuffle and repeat are still on the now playing screen */
+@media (min-width: 48rem) and (max-width: 61.99rem) {
+  .transport > div > :is(:first-child, :last-child),
+  .left {
     display: none;
   }
 }
 @media (min-width: 72rem) {
   .bar {
+    --g: 2.75rem;
+    --gap: 0.55rem;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     gap: 1.5rem;
   }
   .volume {
     display: block;
+  }
+  .bar .sound .volume {
+    width: calc(var(--g) * 2.95);
   }
   .transport > div > :is(:first-child, :last-child) {
     display: grid;

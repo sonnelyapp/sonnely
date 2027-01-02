@@ -53,7 +53,7 @@ function PodiumCard({ track, queue, rank }: { track: Track; queue: Track[]; rank
         </span>
         <TrackMenu
           track={track}
-          className="hidden md:grid md:opacity-0 md:group-hover/track:opacity-100 md:focus-visible:opacity-100 md:data-[popup-open]:opacity-100"
+          className="grid opacity-100 md:opacity-0 md:group-hover/track:opacity-100 md:focus-visible:opacity-100 md:data-[popup-open]:opacity-100 [@media(hover:none)]:opacity-100"
         />
       </div>
     </li>

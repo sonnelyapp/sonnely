@@ -34,7 +34,7 @@ export function ChartBody({ tracks }: { tracks: Track[] }) {
       {tracks[0] && <PageTint hue={tracks[0].coverHue} src={tracks[0].coverUrl} faint />}
       <PlayAllButton tracks={tracks} className="self-start" />
       <ChartPodium tracks={tracks} />
-      <ol className="flex flex-col">
+      <ol start={4} className="flex flex-col">
         {tracks.slice(3).map((track, i) => (
           <TrackRow key={track.id} track={track} queue={tracks} rank={i + 4} />
         ))}

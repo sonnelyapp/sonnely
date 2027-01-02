@@ -44,6 +44,14 @@
 .card:hover .cover img {
   scale: 1.05;
 }
+@media (prefers-reduced-motion: reduce) {
+  .cover img {
+    transition: none;
+  }
+  .card:hover .cover img {
+    scale: 1;
+  }
+}
 .text {
   position: absolute;
   inset: auto 0 0;
@@ -78,7 +86,7 @@
 /* The first card of a row is as wide as two, with the cover on the right */
 @media (min-width: 64rem) {
   .card[data-wide] {
-    aspect-ratio: auto;
+    aspect-ratio: 2 / 1;
   }
   .card[data-wide] .cover {
     inset: 0 0 0 auto;

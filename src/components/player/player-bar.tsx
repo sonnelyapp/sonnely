@@ -1,6 +1,6 @@
 "use client"
 
-import { type CSSProperties, useCallback, useLayoutEffect, useRef, useState } from "react"
+import { type CSSProperties, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { LoaderCircle } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
@@ -28,6 +28,7 @@ export function PlayerBar() {
   const close = useCallback(() => setExpanded(false), [])
   const barRef = useRef<HTMLDivElement>(null)
   const colors = useCoverColors(current)
+  const songColor = useMemo(() => coverTones(colors).strong, [colors])
 
   // Tauri WebView: fixed + backdrop-blur 막대가 첫 재생에 안 그려질 때가 있어요.
   // 창 모드↔전체 화면으로 리사이즈하면 돌아오는 것과 같이, 나타날 때 리플로우로 깨워요.
@@ -46,7 +47,7 @@ export function PlayerBar() {
       {/* 플레이어 높이만큼 페이지 아래에 자리를 만들어서 마지막 내용이 가리지 않게 해요 */}
       <div className="h-[var(--player-h)]" aria-hidden />
       <div ref={barRef} data-player-bar className={cn(glass.scale, glass.page, styles.bar)}>
-        <div className={styles.song} style={{ "--np-c1": coverTones(colors).strong } as CSSProperties}>
+        <div className={styles.song} style={{ "--np-c1": songColor } as CSSProperties}>
           {/* Covers the whole capsule, so only the seek line on top of it does something else */}
           <button type="button" onClick={open} aria-label={t.openNowPlaying} title={t.openNowPlaying} className={styles.open} />
           <CoverArt hue={current.coverHue} src={current.coverUrl} className={styles.cover} />

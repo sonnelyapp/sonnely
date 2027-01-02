@@ -123,7 +123,7 @@ const ko: LandingCopy = {
   featuresTitle: "듣는 순간을 더 크게",
   features: {
     lyrics: { title: "흐르는 가사", text: "부르는 단어까지 따라 채워지는 실시간 가사" },
-    modes: { title: "듣는 화면 10가지", text: "바이닐, 떠다니는 가사, 메시지, 진열대, 시계 중에 골라요" },
+    modes: { title: "듣는 화면 10가지", text: "바이닐, 떠다니는 가사, 메시지, 진열대, 시계 등에서 골라요" },
     light: { title: "커버 색으로 물드는 화면", text: "배경과 테두리 빛이 지금 듣는 커버 색을 따라가요" },
     library: { title: "내 보관함 그대로", text: "Apple Music 보관함·플레이리스트를 그대로 불러와요" },
     radio: { title: "신곡과 라디오", text: "새로 나온 곡, 차트, 라디오 방송을 한곳에서" },

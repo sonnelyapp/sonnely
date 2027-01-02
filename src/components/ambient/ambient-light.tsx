@@ -1,6 +1,6 @@
 "use client"
 
-import type { CSSProperties } from "react"
+import { type CSSProperties, useMemo } from "react"
 
 import { coverTones } from "@/components/player/glass/tones"
 import { usePlayer } from "@/components/player/player-context"
@@ -17,7 +17,8 @@ export function AmbientLight() {
 }
 
 function Light({ cover, faint }: { cover: CoverSource; faint: boolean }) {
-  const [first, second] = coverTones(useCoverColors(cover)).glow
+  const colors = useCoverColors(cover)
+  const [first, second] = useMemo(() => coverTones(colors).glow, [colors])
   return (
     <div
       aria-hidden

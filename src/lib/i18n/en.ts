@@ -229,6 +229,7 @@ export const en = {
       classic: { label: "Classic", description: "Artwork and Up Next" },
       cover: { label: "Cover", description: "Artwork melts into the window" },
       words: { label: "Words", description: "Lyrics form letter by letter" },
+      float: { label: "Floating", description: "Lyrics grow out of the dark and fly past" },
       messages: { label: "Messages", description: "Lyrics arrive as a chat" },
       immersive: { label: "Immersive", description: "Artwork fills the screen" },
       vinyl: { label: "Vinyl", description: "The record spins" },

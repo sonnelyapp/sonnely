@@ -223,6 +223,7 @@ export const ko: Dictionary = {
       classic: { label: "기본", description: "커버와 다음 곡 목록" },
       cover: { label: "커버", description: "커버가 창 끝까지 번져요" },
       words: { label: "단어 가사", description: "부르는 글자가 하나씩 떠올라요" },
+      float: { label: "떠다니는 가사", description: "가사가 커지며 다가왔다가 사라져요" },
       messages: { label: "메시지", description: "가사가 문자 대화처럼 와요" },
       immersive: { label: "몰입", description: "커버가 화면 전체를 채워요" },
       vinyl: { label: "바이닐", description: "LP판이 돌아가요" },

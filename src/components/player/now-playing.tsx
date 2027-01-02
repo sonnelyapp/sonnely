@@ -29,6 +29,7 @@ import {
 } from "./now-playing-layouts"
 import { ClockLayout } from "./modes/clock"
 import { CoverField, CoverLayout } from "./modes/cover"
+import { FloatLayout } from "./modes/float"
 import { MessagesLayout } from "./modes/messages"
 import { WordsLayout } from "./modes/words"
 import { Snowfall } from "./snowfall"
@@ -143,6 +144,7 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
         {mode === "clock" && <ClockLayout {...modeProps} />}
         {mode === "cover" && <CoverLayout {...modeProps} />}
         {mode === "words" && <WordsLayout {...modeProps} />}
+        {mode === "float" && <FloatLayout {...modeProps} />}
         {mode === "messages" && <MessagesLayout {...modeProps} />}
 
         {/* 소리는 컴퓨터에서만 (휴대폰은 기기 버튼으로 조절해요) */}

@@ -8,7 +8,7 @@ export type PhraseWord = {
   joined: boolean
 }
 
-/** A few words shown together in the "words" mode */
+/** A few words shown together in the "words" and "float" modes */
 export type Phrase = {
   words: PhraseWord[]
   start: number
@@ -43,9 +43,9 @@ function toPhrase(words: PhraseWord[]): Phrase {
 }
 
 /** Splits one line into parts of about the same width, so no part is left with a single short word */
-function splitLine(words: PhraseWord[]): Phrase[] {
+function splitLine(words: PhraseWord[], maxWidth: number): Phrase[] {
   const total = toPhrase(words).width
-  const target = total / Math.ceil(total / MAX_WIDTH)
+  const target = total / Math.ceil(total / maxWidth)
   const phrases: Phrase[] = []
   let part: PhraseWord[] = []
   let width = 0
@@ -67,11 +67,11 @@ function splitLine(words: PhraseWord[]): Phrase[] {
   return phrases
 }
 
-export function buildPhrases(lines: Lyrics["lines"], songLength: number): Phrase[] {
+export function buildPhrases(lines: Lyrics["lines"], songLength: number, maxWidth = MAX_WIDTH): Phrase[] {
   return lines.flatMap((line, i) => {
     if (line.time === null || line.spacer || !line.text) return []
     const words = timeWords(lines, i, songLength).map((word) => ({ ...word, joined: word.joined === true }))
-    return words.length > 0 ? splitLine(words) : []
+    return words.length > 0 ? splitLine(words, maxWidth) : []
   })
 }
 

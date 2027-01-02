@@ -82,12 +82,21 @@ const FloatingPhrase = memo(function FloatingPhrase({ phrase, index }: { phrase:
   )
 })
 
+/** Shrinks phrases with a very long word. Measured again only when the window has a new size */
+function fitOf(el: HTMLElement, width: number, height: number): number {
+  const size = `${width}x${height}`
+  if (el.dataset.size !== size) {
+    el.dataset.size = size
+    el.dataset.fit = String(Math.min(1, (width * 0.84) / el.scrollWidth, (height * 0.7) / el.offsetHeight))
+  }
+  return Number(el.dataset.fit)
+}
+
 function drawPhrases(box: HTMLElement, flight: Flight, camera: Camera, t: number, still: boolean) {
   const width = box.clientWidth
   const height = box.clientHeight
   const elements = [...box.querySelectorAll<HTMLElement>("[data-phrase]")]
-  // Only very long words need this
-  const fits = elements.map((el) => Math.min(1, (width * 0.84) / el.scrollWidth, (height * 0.7) / el.offsetHeight))
+  const fits = elements.map((el) => fitOf(el, width, height))
   elements.forEach((el, k) => {
     const index = Number(el.dataset.phrase)
     const ahead = index - camera.depth
@@ -122,21 +131,29 @@ const SPECKS = Array.from({ length: DUST }, (_, i) => ({
   size: 2 + ((i * 0.3819) % 1) ** 3 * 6,
 }))
 type Point = { x: number; y: number }
+type Dust = { points: Point[]; color: string; colorReadAt: number }
 
 /** Dust makes the flight visible between phrases. Each speck is a line from where it was one frame ago */
-function drawDust(canvas: HTMLCanvasElement, camera: Camera, before: Point[]): Point[] {
+function drawDust(canvas: HTMLCanvasElement, camera: Camera, dust: Dust) {
   const context = canvas.getContext("2d")
-  if (!context) return before
+  if (!context) return
   const width = canvas.clientWidth
   const height = canvas.clientHeight
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width
     canvas.height = height
   }
+  // The color of the cover changes at most once a song
+  const now = performance.now()
+  if (now - dust.colorReadAt > 400) {
+    dust.color = getComputedStyle(canvas).color
+    dust.colorReadAt = now
+  }
+  const before = dust.points
   context.clearRect(0, 0, width, height)
-  context.strokeStyle = getComputedStyle(canvas).color
+  context.strokeStyle = dust.color
   context.lineCap = "round"
-  return SPECKS.map((speck, i) => {
+  dust.points = SPECKS.map((speck, i) => {
     const ahead = wrap(speck.depth - camera.depth, DUST_DEPTH) - 0.6
     const zoom = zoomAt(ahead)
     const x = camera.x + wrap(speck.x - camera.x, DUST_SPREAD) - DUST_SPREAD / 2
@@ -164,7 +181,7 @@ function Space({ phrases, playing }: { phrases: Phrase[]; playing: boolean }) {
   const reduce = useReducedMotion()
   const boxRef = useRef<HTMLDivElement>(null)
   const dustRef = useRef<HTMLCanvasElement>(null)
-  const specks = useRef<Point[]>([])
+  const dust = useRef<Dust>({ points: [], color: "#fff", colorReadAt: -Infinity })
   const flight = useMemo(() => buildFlight(phrases), [phrases])
   const [index, setIndex] = useState(-1)
   const [resting, setResting] = useState(true)
@@ -175,7 +192,7 @@ function Space({ phrases, playing }: { phrases: Phrase[]; playing: boolean }) {
     setResting(isResting(phrases, now, t))
     const camera = cameraAt(flight, t)
     if (boxRef.current) drawPhrases(boxRef.current, flight, camera, t, reduce)
-    if (dustRef.current) specks.current = drawDust(dustRef.current, camera, specks.current)
+    if (dustRef.current) drawDust(dustRef.current, camera, dust.current)
     switchOn(boxRef.current?.querySelectorAll<HTMLElement>("[data-at]"), t)
   })
 

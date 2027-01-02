@@ -69,5 +69,7 @@ export function estimateTempo(previewUrl: string): Promise<number | null> {
     }
   })()
   cache.set(previewUrl, job)
+  // Try again the next time the song plays, the network may have been down
+  void job.then((bpm) => bpm === null && cache.delete(previewUrl))
   return job
 }

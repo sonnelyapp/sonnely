@@ -82,6 +82,8 @@ export function HideTitle({ when }: { when: boolean }) {
   useEffect(() => {
     const title = ref.current?.closest("[data-stage]")?.querySelector("[data-title]")
     title?.toggleAttribute("data-hidden", when)
+    // The next song may have no lyrics, and then only the title is left
+    return () => title?.removeAttribute("data-hidden")
   }, [when])
   return <span ref={ref} hidden />
 }

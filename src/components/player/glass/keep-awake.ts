@@ -22,8 +22,10 @@ export function useKeepAwake(playing: boolean) {
       if (document.visibilityState !== "visible") return
       navigator.wakeLock.request("screen").then(
         (held) => {
-          if (alive) lock = held
-          else void held.release()
+          if (!alive) return void held.release()
+          // Hiding and showing the window quickly can ask twice
+          void lock?.release()
+          lock = held
         },
         () => undefined
       )

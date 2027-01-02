@@ -48,7 +48,7 @@ export function VolumePill({ horizontal = false, className }: { horizontal?: boo
       pressedAt.current = null
       setDragging(true)
     }
-    if (dragging) follow(e)
+    if (pressedAt.current === null && e.currentTarget.hasPointerCapture(e.pointerId)) follow(e)
   }
   const onPointerUp = () => {
     if (pressedAt.current !== null) toggleMute()

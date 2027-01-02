@@ -151,7 +151,8 @@ function GlowCanvas({ track, colors }: { track: Track; colors: CoverColors }) {
     const program = gl && createProgram(gl)
     if (!canvas || !gl || !program) return
     gl.useProgram(program)
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+    const buffer = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     gl.enableVertexAttribArray(0)
     gl.bindAttribLocation(program, 0, "at")
     gl.linkProgram(program)
@@ -191,7 +192,7 @@ function GlowCanvas({ track, colors }: { track: Track; colors: CoverColors }) {
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw)
       const passed = now - last
-      if (passed < FRAME_MS || document.visibilityState === "hidden" || !live.current) return
+      if (passed < FRAME_MS || document.visibilityState === "hidden" || !live.current || !canvas.width) return
       last = now
       const { thick, bright, colors, shades, motion, playing, readTime } = live.current
       const step = Math.min(0.1, passed / 1000)
@@ -226,6 +227,10 @@ function GlowCanvas({ track, colors }: { track: Track; colors: CoverColors }) {
     return () => {
       cancelAnimationFrame(frame)
       observer.disconnect()
+      gl.deleteProgram(program)
+      gl.deleteBuffer(buffer)
+      // A browser only allows a few of these at a time. The canvas is still in use when only a setting changed
+      if (!canvas.isConnected) gl.getExtension("WEBGL_lose_context")?.loseContext()
     }
   }, [reduce])
 

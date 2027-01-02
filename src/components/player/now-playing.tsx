@@ -129,7 +129,7 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
           className={cn(
             glass.scale,
             "desktop-caption-inset desktop-traffic-inset relative z-20 flex shrink-0 items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 transition-opacity duration-500 md:px-6",
-            black && idle && "opacity-0"
+            black && idle && "pointer-events-none opacity-0 focus-within:pointer-events-auto focus-within:opacity-100"
           )}
         >
           <GlassButton icon="caret-down" label={t.close} title={t.closeHint} onClick={onClose} />

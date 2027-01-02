@@ -1,10 +1,12 @@
 "use client"
 
+import { TrackMenu } from "@/components/track/track-menu"
 import { formatClockTime } from "@/lib/format"
 import { useLocale, useT } from "@/lib/i18n/locale"
 import { GlassPopover, ModeList, PlayerSettings, useFullscreen } from "../now-playing-menu"
 import { type NowPlayingMode, setNowPlayingMode } from "../now-playing-mode"
 import { QueueList } from "../now-playing-parts"
+import { usePlayer } from "../player-context"
 import { sleepTimerAt, sleepTimerOn } from "../sleep-timer"
 import { GlassButton } from "./glass-button"
 import styles from "./glass.module.css"
@@ -15,7 +17,7 @@ import { useNowPlaying } from "./now-playing-context"
 /** Where the lyrics button goes back to */
 let beforeWords: NowPlayingMode = "cover"
 
-/** The second row: mode, lyrics, up next, settings, edge light, sleep timer, keep awake */
+/** The second row: mode, lyrics, up next, settings, edge light, sleep timer, song menu */
 export function Actions() {
   const { mode, lyrics } = useNowPlaying()
   const t = useT().nowPlaying
@@ -45,9 +47,16 @@ export function Actions() {
       </GlassPopover>
       <GlowButton />
       <SleepButton />
-      <KeepAwakeButton />
+      <SongMenu />
     </div>
   )
+}
+
+function SongMenu() {
+  const { current, station } = usePlayer()
+  const t = useT().track
+  if (!current || station?.isLive) return null
+  return <TrackMenu track={current} trigger={<GlassButton icon="dots-three" label={t.more(current.title)} />} />
 }
 
 function GlowButton() {

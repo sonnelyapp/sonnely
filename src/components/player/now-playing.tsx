@@ -1,10 +1,11 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { usePathname } from "next/navigation"
 
 import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
-import { FullscreenButton } from "./glass/actions"
+import { FullscreenButton, KeepAwakeButton } from "./glass/actions"
 import { EdgeGlow } from "./glass/edge-glow"
 import { GlassButton } from "./glass/glass-button"
 import glass from "./glass/glass.module.css"
@@ -65,6 +66,13 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
   const idle = useIdle()
   useKeepAwake(isPlaying)
   const shared = useMemo(() => ({ mode, lyrics: lyrics.lyrics }), [mode, lyrics.lyrics])
+
+  // The song menu can open an album or artist page, which is behind this screen
+  const path = usePathname()
+  const openedOn = useRef(path)
+  useEffect(() => {
+    if (path !== openedOn.current) onClose()
+  }, [path, onClose])
 
   // 열려 있는 동안 뒤 페이지가 같이 스크롤되지 않게 막고, Esc로 닫아요
   useEffect(() => {
@@ -137,6 +145,7 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
         {mode !== "words" && (
           <div className={cn(glass.scale, glass.stack, "absolute right-6 bottom-9 z-10 hidden! md:flex!")}>
             <VolumePill />
+            <KeepAwakeButton />
             <FullscreenButton />
           </div>
         )}

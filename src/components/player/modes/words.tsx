@@ -5,7 +5,7 @@ import { type CSSProperties, Fragment, memo, useEffect, useMemo, useRef, useStat
 import { useT } from "@/lib/i18n/locale"
 import { buildPhrases, type Phrase, phraseIndexAt, textWidth } from "@/lib/lyrics/phrases"
 import { cn } from "@/lib/utils"
-import { Actions, KeepAwakeButton, FullscreenButton } from "../glass/actions"
+import { FullscreenButton } from "../glass/fullscreen-button"
 import glass from "../glass/glass.module.css"
 import { type LyricIcon, lyricIcon } from "../glass/lyric-icons"
 import { coverTones } from "../glass/tones"
@@ -222,12 +222,11 @@ export function WordsLayout({ track, lyrics: { lyrics, instrumental }, playing, 
       {phrases.length > 0 && <Phrases key={track.id} phrases={phrases} playing={playing} />}
 
       <div className={cn(styles.hideable, glass.scale, "absolute top-1/2 right-5 z-10 flex -translate-y-1/2 items-center gap-3 md:right-9")}>
-        <div className="hidden md:block">
+        <div className={cn(glass.side, "hidden md:block")}>
           <Transport vertical />
         </div>
-        <div className={cn(glass.stack, "hidden md:flex")}>
+        <div className={cn(glass.stack, glass.side, "hidden md:flex")}>
           <VolumePill />
-          <KeepAwakeButton />
           <FullscreenButton />
         </div>
       </div>
@@ -241,7 +240,6 @@ export function WordsLayout({ track, lyrics: { lyrics, instrumental }, playing, 
           <div className="md:hidden">
             <Transport />
           </div>
-          <Actions />
         </div>
       </div>
     </div>

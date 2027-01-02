@@ -1,13 +1,15 @@
 import type { CoverColors } from "@/lib/cover-colors"
 
 export type Rgb = [number, number, number]
+/** h in degrees, s and v from 0 to 1 */
+export type Hsv = { h: number; s: number; v: number }
 
 export type Tones = {
   /** Full color, bright enough to read on black */
   strong: string
   /** Nearly white with a hint of the color */
   soft: string
-  glow: [Rgb, Rgb]
+  glow: [Rgb, Rgb, Rgb]
 }
 
 let probe: CanvasRenderingContext2D | null = null
@@ -23,6 +25,14 @@ export function toRgb(color: string): Rgb {
   probe.fillRect(0, 0, 1, 1)
   const [r, g, b] = probe.getImageData(0, 0, 1, 1).data
   return [r, g, b]
+}
+
+export function hsvToRgb({ h, s, v }: Hsv): Rgb {
+  const channel = (n: number) => {
+    const k = (n + h / 60) % 6
+    return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))))
+  }
+  return [channel(5), channel(3), channel(1)]
 }
 
 /** Chroma and hue in OKLCH, which keeps blue and yellow equally bright at the same lightness */
@@ -53,7 +63,6 @@ function vivid(color: string): { strong: string; soft: string } {
 }
 
 export function coverTones(colors: CoverColors): Tones {
-  const first = vivid(colors.palette[0])
-  const second = vivid(colors.palette[1])
-  return { ...first, glow: [toRgb(first.strong), toRgb(second.strong)] }
+  const [first, second, third] = colors.palette.map(vivid)
+  return { ...first, glow: [toRgb(first.strong), toRgb(second.strong), toRgb(third.strong)] }
 }

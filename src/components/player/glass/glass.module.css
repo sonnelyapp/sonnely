@@ -14,7 +14,6 @@
   color: rgb(255 255 255 / 0.92);
   background: rgb(255 255 255 / 0.13);
   backdrop-filter: blur(18px) saturate(1.5);
-  -webkit-backdrop-filter: blur(18px) saturate(1.5);
   transition:
     background-color 0.25s,
     color 0.25s,
@@ -69,6 +68,16 @@
   align-items: center;
   gap: var(--gap);
 }
+/* Buttons at the right edge, where the settings panel opens over them */
+.side {
+  transition:
+    opacity 0.25s,
+    visibility 0.25s;
+}
+[data-panel-open] .side {
+  visibility: hidden;
+  opacity: 0;
+}
 
 .volume {
   position: relative;
@@ -80,7 +89,6 @@
   touch-action: none;
   background: rgb(255 255 255 / 0.13);
   backdrop-filter: blur(18px) saturate(1.5);
-  -webkit-backdrop-filter: blur(18px) saturate(1.5);
   transition: scale 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 .volume[data-dragging] {

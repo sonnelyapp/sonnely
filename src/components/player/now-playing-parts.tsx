@@ -11,7 +11,6 @@ import type { Lyrics } from "@/lib/lyrics/format"
 import type { Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { autoplaySetting } from "./autoplay"
-import { Actions } from "./glass/actions"
 import glass from "./glass/glass.module.css"
 import { SeekLine, Transport } from "./glass/transport"
 import { LyricsView } from "./lyrics-view"
@@ -54,13 +53,12 @@ export function TrackInfo({
   )
 }
 
-/** Seek line and two rows of round buttons, the same in every mode */
+/** Seek line and the round playback buttons, the same in every mode */
 export function Controls({ className }: { className?: string }) {
   return (
     <div className={cn(glass.scale, glass.stack, className)}>
       <SeekLine className="mb-0.5 w-[min(100%,24rem)]" />
       <Transport />
-      <Actions />
     </div>
   )
 }

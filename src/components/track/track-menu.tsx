@@ -52,14 +52,14 @@ export function TrackMenu({
 }: {
   track: Track
   className?: string
-  /** Round button of the now playing screen. The menu then opens upward, above that screen */
+  /** Button in the settings panel of the now playing screen. The menu then opens upward, above that panel */
   trigger?: ReactElement
   onRemoveFromPlaylist?: () => void
 }) {
   const { status, music, authorized, connect, libraryChanged } = useAppleMusic()
   const { notify, playNext, playLater } = usePlayer()
   const t = useT()
-  const layer = trigger ? "np-dark z-[70]" : "z-50"
+  const layer = trigger ? "np-dark z-[80]" : "z-50"
   const [inLibrary, setInLibrary] = useState<boolean | null>(null)
   const [loved, setLovedState] = useState<boolean | null>(null)
   const [playlists, setPlaylists] = useState<Playlist[] | null>(null)
@@ -141,7 +141,7 @@ export function TrackMenu({
           <Menu.Positioner
             side={trigger ? "top" : "bottom"}
             align="end"
-            sideOffset={trigger ? 14 : 4}
+            sideOffset={trigger ? 8 : 4}
             collisionPadding={8}
             className={layer}
           >
@@ -210,7 +210,7 @@ export function TrackMenu({
                   </Menu.Item>
 
                   <AddToPlaylistMenu
-                layer={layer}
+                    layer={layer}
                     playlists={playlists}
                     disabled={!canSave}
                     onCreate={() => {

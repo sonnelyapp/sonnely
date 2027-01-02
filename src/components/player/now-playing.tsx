@@ -1,18 +1,18 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { usePathname } from "next/navigation"
 
 import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
-import { FullscreenButton, KeepAwakeButton } from "./glass/actions"
 import { EdgeGlow } from "./glass/edge-glow"
+import { FullscreenButton } from "./glass/fullscreen-button"
 import { GlassButton } from "./glass/glass-button"
 import glass from "./glass/glass.module.css"
 import { useKeepAwake } from "./glass/keep-awake"
-import { NowPlayingContext } from "./glass/now-playing-context"
+import { Panel } from "./glass/panel"
+import { NOW_PLAYING_MENU_ATTR } from "./glass/panel-controls"
 import { VolumePill } from "./glass/volume-pill"
-import { NOW_PLAYING_MENU_ATTR } from "./now-playing-menu"
 import { useNowPlayingMode } from "./now-playing-mode"
 import { usePlayer } from "./player-context"
 import { useCoverColors } from "./use-cover-colors"
@@ -55,7 +55,7 @@ function useIdle(): boolean {
   return idle
 }
 
-/** 재생 바에서 곡을 누르면 열리는 전체 화면. 아래 둥근 버튼에서 모드와 설정을 바꿔요 */
+/** 재생 바에서 곡을 누르면 열리는 전체 화면. 모드와 설정은 모두 오른쪽 위 설정 창에서 바꿔요 */
 export function NowPlaying({ onClose }: { onClose: () => void }) {
   const { current, isPlaying, station } = usePlayer()
   const mode = useNowPlayingMode()
@@ -63,9 +63,9 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
   // 라이브 라디오는 곡을 알 수 없어서 가사도 찾지 않아요
   const lyrics = useLyrics(station?.isLive ? null : current)
   const colors = useCoverColors(current)
-  const idle = useIdle()
+  const [panelOpen, setPanelOpen] = useState(false)
+  const idle = useIdle() && !panelOpen
   useKeepAwake(isPlaying)
-  const shared = useMemo(() => ({ mode, lyrics: lyrics.lyrics }), [mode, lyrics.lyrics])
 
   // The song menu can open an album or artist page, which is behind this screen
   const path = usePathname()
@@ -81,7 +81,7 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
     const onKey = (e: KeyboardEvent) => {
       // 메뉴 안에서 누른 Esc는 메뉴만 닫아요
       if (e.key !== "Escape" || e.defaultPrevented) return
-      if (e.target instanceof Element && e.target.closest(`[${NOW_PLAYING_MENU_ATTR}]`)) return
+      if (document.querySelector(`[${NOW_PLAYING_MENU_ATTR}]`)) return
       onClose()
     }
     window.addEventListener("keydown", onKey)
@@ -100,6 +100,7 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
       aria-modal="true"
       aria-label={t.title}
       data-titlebar="dark"
+      data-panel-open={panelOpen ? "" : undefined}
       className="np-root np-dark fixed inset-0 z-[60] flex animate-in flex-col overflow-hidden bg-background text-foreground duration-300 slide-in-from-bottom"
       style={{ "--np-c1": colors.base } as React.CSSProperties}
     >
@@ -119,17 +120,17 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
       {mode !== "cover" && mode !== "words" && <Snowfall playing={isPlaying} />}
       <EdgeGlow track={current} colors={colors} />
 
-      <NowPlayingContext value={shared}>
       <div className="relative flex min-h-0 flex-1 flex-col">
         <header
           data-drag
           className={cn(
             glass.scale,
-            "desktop-traffic-inset relative z-20 flex shrink-0 items-center px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 transition-opacity duration-500 md:px-6",
+            "desktop-caption-inset desktop-traffic-inset relative z-20 flex shrink-0 items-center justify-between px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 transition-opacity duration-500 md:px-6",
             mode === "words" && idle && "opacity-0"
           )}
         >
           <GlassButton icon="caret-down" label={t.close} title={t.closeHint} onClick={onClose} />
+          <Panel mode={mode} lyrics={lyrics.lyrics} open={panelOpen} onOpenChange={setPanelOpen} />
         </header>
 
         {mode === "classic" && <ClassicLayout track={current} lyrics={lyrics} onNavigate={onClose} />}
@@ -143,14 +144,12 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
 
         {/* 소리는 컴퓨터에서만 (휴대폰은 기기 버튼으로 조절해요) */}
         {mode !== "words" && (
-          <div className={cn(glass.scale, glass.stack, "absolute right-6 bottom-9 z-10 hidden! md:flex!")}>
+          <div className={cn(glass.scale, glass.stack, glass.side, "absolute right-6 bottom-9 z-10 hidden! md:flex!")}>
             <VolumePill />
-            <KeepAwakeButton />
             <FullscreenButton />
           </div>
         )}
       </div>
-      </NowPlayingContext>
     </div>
   )
 }

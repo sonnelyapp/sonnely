@@ -5,6 +5,8 @@ import { storedSetting } from "@/lib/stored-setting"
 /** 지금 재생 중 화면의 모드. 화면 구성 자체가 달라요. 이름은 사전 nowPlaying.modes */
 export const NOW_PLAYING_MODES = [
   { id: "classic" },
+  { id: "cover" },
+  { id: "words" },
   { id: "immersive" },
   { id: "vinyl" },
   { id: "shelf" },

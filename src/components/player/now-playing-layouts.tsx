@@ -3,20 +3,17 @@
 /** 재생 화면 모드마다 화면을 짜는 곳이에요. 공용 조각(제목·컨트롤·옆 칸)은 now-playing-parts.tsx에 있어요 */
 
 import { useState } from "react"
-import { ListMusic, LoaderCircle, MessageSquareQuote, Pause, Play, SkipBack, SkipForward } from "lucide-react"
+import { ListMusic, MessageSquareQuote } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
-import { TrackMenu } from "@/components/track/track-menu"
 import { artworkUrl } from "@/lib/apple/convert"
 import { useT } from "@/lib/i18n/locale"
 import type { Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { LyricsView } from "./lyrics-view"
 import { MotionArtwork } from "./motion-artwork"
-import { Controls, QueueList, SidePanel, SLIDER_CLASS, TrackInfo } from "./now-playing-parts"
-import { usePlayer } from "./player-context"
+import { Controls, QueueList, SidePanel, TrackInfo } from "./now-playing-parts"
 import { Shelf } from "./shelf"
-import { SeekSlider } from "./sliders"
 import type { LyricsState } from "./use-lyrics"
 
 export type LayoutProps = { track: Track; lyrics: LyricsState; onNavigate: () => void }
@@ -25,9 +22,9 @@ export type LayoutProps = { track: Track; lyrics: LyricsState; onNavigate: () =>
 export function ClassicLayout({ track, lyrics, onNavigate }: LayoutProps) {
   return (
     // 좌·우 여백을 살짝 다르게 해서 전체 구성을 오른쪽으로 옮겨요
-    <div className="min-h-0 flex-1 overflow-y-auto md:grid md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] md:gap-16 md:overflow-hidden md:pr-8 md:pb-10 md:pl-24 lg:gap-24 lg:pr-10 lg:pl-28">
+    <div className="min-h-0 flex-1 overflow-y-auto md:grid md:grid-cols-[minmax(0,30rem)_minmax(0,1fr)] md:gap-12 md:overflow-hidden md:pr-28 md:pb-8 md:pl-16 lg:gap-20 lg:pr-32 lg:pl-20">
       <div className="flex flex-col gap-6 px-6 pt-4 md:justify-center md:px-0 md:pt-0">
-        <div className="mx-auto aspect-square w-full max-w-[min(80vw,22rem)] md:mx-0 md:max-w-[min(100%,46vh)]">
+        <div className="mx-auto aspect-square w-full max-w-[min(80vw,22rem)] md:max-w-[min(100%,44vh)]">
           <CoverArt
             hue={track.coverHue}
             src={track.coverUrl}
@@ -36,7 +33,9 @@ export function ClassicLayout({ track, lyrics, onNavigate }: LayoutProps) {
             <MotionArtwork track={track} />
           </CoverArt>
         </div>
-        <TrackInfo track={track} onNavigate={onNavigate} />
+        <div className="text-center">
+          <TrackInfo track={track} onNavigate={onNavigate} size="md" />
+        </div>
         <Controls />
       </div>
       <SidePanel
@@ -81,7 +80,7 @@ export function ImmersiveLayout({ track, lyrics: { lyrics }, onNavigate }: Layou
           <div
             role="tablist"
             aria-label={t.sidePanel}
-            className="absolute right-5 bottom-6 hidden gap-0.5 rounded-xl border border-white/15 bg-black/25 p-1 backdrop-blur-md md:flex lg:right-10 lg:bottom-8"
+            className="absolute right-24 bottom-9 hidden gap-0.5 rounded-full bg-white/13 p-1 backdrop-blur-md md:flex"
           >
             {panels.map(({ id, label, Icon }) => (
               <button
@@ -93,7 +92,7 @@ export function ImmersiveLayout({ track, lyrics: { lyrics }, onNavigate }: Layou
                 title={label}
                 onClick={() => setPicked(id)}
                 className={cn(
-                  "grid h-9 w-11 place-items-center rounded-lg transition-colors",
+                  "grid h-9 w-11 place-items-center rounded-full transition-colors",
                   panel === id ? "bg-white/20 text-foreground" : "text-white/55 hover:text-foreground"
                 )}
               >
@@ -105,50 +104,11 @@ export function ImmersiveLayout({ track, lyrics: { lyrics }, onNavigate }: Layou
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:inset-x-auto md:right-auto md:bottom-0 md:left-0 md:justify-start md:p-8 lg:p-10">
-        <div className="pointer-events-auto w-full max-w-sm">
-          <ImmersiveCard track={track} onNavigate={onNavigate} />
+        <div className="pointer-events-auto flex flex-col items-center gap-4 text-center">
+          <TrackInfo track={track} onNavigate={onNavigate} size="md" />
+          <Controls />
         </div>
       </div>
-    </div>
-  )
-}
-
-/** 커버 색이 비치는 밝은 유리 카드. 곡 이름과 재생 버튼, 재생 위치 */
-function ImmersiveCard({ track, onNavigate }: { track: Track; onNavigate: () => void }) {
-  const { isPlaying, loading, station, toggle, next, prev } = usePlayer()
-  const t = useT()
-  const live = station?.isLive === true
-  const button = "grid size-9 shrink-0 place-items-center rounded-full hover:bg-foreground/10 disabled:opacity-35"
-
-  return (
-    <div className="np-card flex w-full max-w-sm flex-col gap-2.5 rounded-2xl py-3 pr-2 pl-4">
-      <div className="flex items-center gap-1">
-        <div className="mr-1 min-w-0 flex-1">
-          <TrackInfo track={track} onNavigate={onNavigate} size="sm" />
-        </div>
-        <button type="button" onClick={prev} disabled={live} aria-label={t.player.previous} className={button}>
-          <SkipBack className="size-4 fill-current" />
-        </button>
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={loading ? t.player.loading : isPlaying ? t.player.pause : t.player.play}
-          className={button}
-        >
-          {loading ? (
-            <LoaderCircle className="size-5 animate-spin" />
-          ) : isPlaying ? (
-            <Pause className="size-5 fill-current" />
-          ) : (
-            <Play className="size-5 fill-current" />
-          )}
-        </button>
-        <button type="button" onClick={next} disabled={live} aria-label={t.player.next} className={button}>
-          <SkipForward className="size-4 fill-current" />
-        </button>
-        {!live && <TrackMenu track={track} />}
-      </div>
-      {!live && <SeekSlider className={cn(SLIDER_CLASS, "mr-2")} />}
     </div>
   )
 }
@@ -167,8 +127,10 @@ export function VinylLayout({
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center gap-8 overflow-y-auto px-6 pt-6 pb-10 md:flex-row md:justify-center md:gap-16 md:overflow-hidden md:px-14 md:pt-0 lg:gap-24">
       <Vinyl track={track} playing={playing} />
-      <div className="flex w-full max-w-sm flex-col gap-6">
-        <TrackInfo track={track} onNavigate={onNavigate} />
+      <div className="flex w-full max-w-md flex-col gap-6">
+        <div className="text-center">
+          <TrackInfo track={track} onNavigate={onNavigate} />
+        </div>
         <Controls />
         <div className="hidden md:block">
           <p className="mb-2 text-xs font-bold text-muted-foreground">{t.upNext}</p>
@@ -215,12 +177,12 @@ export function LyricsLayout({ track, lyrics: { lyrics, instrumental }, onNaviga
           </p>
         </div>
       )}
-      <div className="grid shrink-0 items-center gap-4 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] md:grid-cols-[1fr_minmax(0,26rem)_1fr] md:px-8 md:pb-6">
+      <div className="grid shrink-0 items-end gap-4 px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] md:grid-cols-[1fr_auto_1fr] md:px-8 md:pb-9">
         <div className="flex min-w-0 items-center gap-3">
           <CoverArt hue={track.coverHue} src={track.coverUrl} className="size-12 rounded-md" />
           <TrackInfo track={track} onNavigate={onNavigate} size="sm" />
         </div>
-        <Controls compact />
+        <Controls />
       </div>
     </div>
   )

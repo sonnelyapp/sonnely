@@ -1,0 +1,186 @@
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+/* Two phrases at a time: the one being sung, and the last one soft above it */
+.lines {
+  position: absolute;
+  inset-inline: 0;
+  top: 54%;
+}
+.line {
+  --size: min(11.2vw, 19vh, calc(80vw / var(--width)));
+  /* Puts this line right on top of the current one, whatever size the two are */
+  --lift: calc((var(--size) + min(11.2vw, 19vh, calc(80vw / var(--now-width)))) * 0.57);
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  font-family: var(--font-sans);
+  font-size: var(--size);
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  transform-origin: 50% 100%;
+  transform: translate(calc(-50% + var(--shift)), 50%);
+  transition:
+    transform 0.75s cubic-bezier(0.22, 0.9, 0.24, 1),
+    opacity 0.6s ease;
+}
+.line[data-role="past"] {
+  opacity: 0.52;
+  transform: translate(calc(-50% + var(--shift) * -0.4), calc(50% - var(--lift))) scale(0.74);
+}
+.line[data-role="gone"] {
+  opacity: 0;
+  transform: translate(calc(-50% + var(--shift) * -0.4), calc(50% - var(--lift) * 1.7)) scale(0.6);
+}
+.line[data-rest] {
+  opacity: 0;
+}
+
+/*
+ * The blur is a text shadow under see-through text. A CSS filter shows a box behind the text on a Mac.
+ */
+.letter {
+  display: inline-block;
+  white-space: pre;
+  color: transparent;
+}
+.letter[data-in] {
+  color: var(--ink);
+  text-shadow: 0 0 0 var(--ink);
+  animation: focus 0.62s cubic-bezier(0.25, 0.6, 0.3, 1) backwards;
+}
+@keyframes focus {
+  0% {
+    color: transparent;
+    text-shadow: 0 0 0.42em color-mix(in srgb, var(--ink) 0%, transparent);
+    transform: translate(0.1em, 0.05em) rotate(7deg) scale(1.1);
+  }
+  28% {
+    color: transparent;
+    text-shadow: 0 0 0.3em color-mix(in srgb, var(--ink) 75%, transparent);
+  }
+  62% {
+    color: transparent;
+    text-shadow: 0 0 0.1em var(--ink);
+  }
+  88% {
+    color: color-mix(in srgb, var(--ink) 70%, transparent);
+    text-shadow: 0 0 0.03em var(--ink);
+  }
+  100% {
+    color: var(--ink);
+    text-shadow: 0 0 0 var(--ink);
+    transform: none;
+  }
+}
+.line:not([data-role="now"]) .letter[data-in] {
+  color: transparent;
+  text-shadow: 0 0 0.055em var(--soft);
+  animation: none;
+  transition:
+    color 0.55s ease,
+    text-shadow 0.55s ease;
+}
+.space {
+  display: inline-block;
+  width: 0.26em;
+}
+
+.icon {
+  display: inline-block;
+  width: 0.98em;
+  height: 0.98em;
+  margin-right: 0.14em;
+  vertical-align: -0.17em;
+  color: var(--strong);
+  opacity: 0;
+}
+.icon[data-in] {
+  opacity: 0.92;
+  animation: pop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) backwards;
+}
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: translateY(0.12em) rotate(-16deg) scale(0.55);
+  }
+}
+
+/* Song title in place of lyrics, before the first line and for songs without any */
+.title {
+  position: absolute;
+  inset-inline: 8vw;
+  top: 48%;
+  text-align: center;
+  translate: 0 -50%;
+  transition: opacity 0.7s ease;
+}
+.title[data-hidden] {
+  opacity: 0;
+}
+.title b {
+  display: block;
+  font-size: min(8.4vw, 14vh, calc(92vw / var(--width)));
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: transparent;
+  background: linear-gradient(100deg, var(--strong) 8%, var(--soft) 62%);
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+.title span {
+  display: block;
+  margin-top: 0.5em;
+  font-size: clamp(1rem, min(2vw, 3.4vh), 2rem);
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.5);
+}
+
+/* Buttons only show while the mouse moves */
+.hideable {
+  transition: opacity 0.45s ease;
+}
+.stage[data-idle] .hideable:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+.stage[data-idle] {
+  cursor: none;
+}
+.foot {
+  position: absolute;
+  inset-inline: 0;
+  bottom: max(1.75rem, env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+}
+.foot > * {
+  grid-area: 1 / 1;
+}
+.credit {
+  font-size: clamp(0.75rem, 1.05vw, 1rem);
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.46);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.stage[data-idle] .credit {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line,
+  .icon[data-in],
+  .letter[data-in] {
+    animation: none;
+    transition: opacity 0.3s;
+  }
+}

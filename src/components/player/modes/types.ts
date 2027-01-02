@@ -7,4 +7,6 @@ export type ModeProps = {
   lyrics: LyricsState
   playing: boolean
   onNavigate: () => void
+  /** The mouse has not moved for a few seconds */
+  idle: boolean
 }

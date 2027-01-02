@@ -1,0 +1,167 @@
+/* Sizes follow the window, so the buttons keep the same share of a small and a full screen window */
+.scale {
+  --g: clamp(2.5rem, 1.9rem + 1.05vw, 3.25rem);
+  --gap: calc(var(--g) * 0.24);
+}
+
+.button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--g);
+  height: var(--g);
+  border-radius: 999px;
+  color: rgb(255 255 255 / 0.92);
+  background: rgb(255 255 255 / 0.13);
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    opacity 0.25s,
+    scale 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.button:hover {
+  background: rgb(255 255 255 / 0.22);
+}
+.button:active {
+  scale: 0.9;
+}
+.button:focus-visible,
+.volume:focus-within {
+  outline: 2px solid rgb(255 255 255 / 0.85);
+  outline-offset: 2px;
+}
+.button:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.button svg {
+  width: 42%;
+  height: 42%;
+}
+.button[data-big] {
+  width: calc(var(--g) * 1.28);
+  height: calc(var(--g) * 1.28);
+}
+.button[data-pill] {
+  width: auto;
+  padding-inline: calc(var(--g) * 0.46);
+  font-size: calc(var(--g) * 0.315);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.button[aria-pressed="true"],
+.button[data-popup-open] {
+  color: rgb(20 20 22 / 0.88);
+  background: rgb(255 255 255 / 0.84);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap);
+}
+
+.volume {
+  position: relative;
+  width: var(--g);
+  height: calc(var(--g) * 2.95);
+  overflow: hidden;
+  border-radius: 999px;
+  cursor: ns-resize;
+  touch-action: none;
+  background: rgb(255 255 255 / 0.13);
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  transition: scale 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.volume[data-dragging] {
+  scale: 1.06 1.03;
+}
+/* The icon is drawn twice: a light one on the glass and a dark one that only shows over the filled part */
+.speaker {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--g) * 0.3);
+  display: grid;
+  place-items: center;
+  color: rgb(255 255 255 / 0.9);
+}
+.speaker svg {
+  width: calc(var(--g) * 0.42);
+  height: calc(var(--g) * 0.42);
+}
+.filled {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(calc(100% - var(--level) * 100%) 0 0 0);
+  transition: clip-path 0.18s ease-out;
+  background: rgb(255 255 255 / 0.84);
+}
+.filled .speaker {
+  color: rgb(20 20 22 / 0.85);
+}
+.volume[data-dragging] .filled {
+  transition: none;
+}
+
+.seek {
+  --line: 4px;
+  position: relative;
+  width: 100%;
+  height: 1.25rem;
+  cursor: pointer;
+  touch-action: none;
+}
+.seek::before,
+.seek i {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: var(--line);
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.2);
+  translate: 0 -50%;
+  transition: height 0.2s;
+}
+.seek i {
+  overflow: hidden;
+  background: none;
+}
+.seek i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.88);
+  transform: translateX(calc(var(--at) * 100% - 100%));
+}
+.seek:hover,
+.seek:focus-within {
+  --line: 7px;
+}
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: inherit;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .volume,
+  .filled {
+    transition: none;
+  }
+}

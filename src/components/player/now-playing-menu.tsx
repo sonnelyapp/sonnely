@@ -1,28 +1,30 @@
 "use client"
 
-import { useState, useSyncExternalStore } from "react"
+import { type ReactElement, type ReactNode, useSyncExternalStore } from "react"
 import { Popover } from "@base-ui/react/popover"
 import {
   Check,
-  ChevronDown,
   Clapperboard,
   Clock,
   Disc3,
   GalleryHorizontalEnd,
   Languages,
   LayoutPanelLeft,
+  Lightbulb,
   Maximize,
-  Minimize2,
   MicVocal,
   Minus,
-  PanelLeftOpen,
+  Palette,
   Plus,
   Snowflake,
+  Sparkles,
+  Type,
 } from "lucide-react"
 
 import { useT } from "@/lib/i18n/locale"
 import type { Lyrics } from "@/lib/lyrics/format"
 import { cn } from "@/lib/utils"
+import { glowBrightness, glowFirst, glowOn, glowOwnColors, glowSecond, glowThickness } from "./glass/glow-settings"
 import { setLyricReadingsEnabled, useLyricReadings } from "./lyric-readings"
 import { LYRICS_DELAY_STEP, nudgeLyricsDelay, setLyricsDelay, useLyricsDelay } from "./lyrics-delay"
 import { setMotionArtworkEnabled, useMotionArtworkEnabled } from "./motion-artwork"
@@ -31,6 +33,8 @@ import { setSnowfallEnabled, useSnowAvailable, useSnowfallEnabled } from "./snow
 
 const MODE_ICONS: Record<NowPlayingMode, typeof Disc3> = {
   classic: LayoutPanelLeft,
+  cover: Sparkles,
+  words: Type,
   immersive: Maximize,
   vinyl: Disc3,
   shelf: GalleryHorizontalEnd,
@@ -47,115 +51,147 @@ const rowClass = cn(
   "[&_svg]:size-[1.125rem] [&_svg]:shrink-0"
 )
 
-/**
- * 재생 화면 왼쪽 위 메뉴 (Cider처럼 버튼 아래 떠 있는 카드).
- * 화면 모드, 가사 싱크, 전체 화면, 닫기를 한곳에 모았어요.
- */
-export function NowPlayingMenu({
-  mode,
-  syncedLyrics,
-  lyrics,
-  onClose,
+const popupClass = cn(
+  // 재생 화면은 늘 어두운 색이라, 바깥(body)에 붙는 메뉴도 같은 어두운 색을 써요
+  "np-dark rounded-[1.35rem] bg-[rgb(38_38_41/0.62)] p-2 text-popover-foreground shadow-[0_18px_60px_rgb(0_0_0/0.5)] ring-1 ring-white/10",
+  "outline-none backdrop-blur-2xl backdrop-saturate-150",
+  "origin-(--transform-origin) transition-[scale,opacity] duration-200",
+  "data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0"
+)
+
+/** A card above one of the round buttons */
+export function GlassPopover({
+  trigger,
+  label,
   className,
+  children,
 }: {
-  mode: NowPlayingMode
-  /** 지금 곡에 시간이 맞춰진 가사가 있을 때만 싱크를 보여 줘요 */
-  syncedLyrics: boolean
-  lyrics: Lyrics | null | undefined
-  onClose: () => void
+  trigger: ReactElement
+  label: string
   className?: string
+  children: ReactNode
 }) {
-  const [open, setOpen] = useState(false)
-  const delay = useLyricsDelay()
-  const fullscreen = useFullscreen()
-  const t = useT().nowPlaying
-
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger
-        aria-label={t.menu}
-        title={t.menuTitle}
-        className={cn(
-          "grid size-10 place-items-center rounded-full outline-none hover:bg-foreground/10",
-          "focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:bg-foreground/15",
-          className
-        )}
-      >
-        <PanelLeftOpen className="size-5" />
-      </Popover.Trigger>
+    <Popover.Root>
+      <Popover.Trigger render={trigger} />
       <Popover.Portal>
-        <Popover.Positioner side="bottom" align="start" sideOffset={8} collisionPadding={12} className="z-[70]">
-          <Popover.Popup
-            {...{ [NOW_PLAYING_MENU_ATTR]: "" }}
-            aria-label={t.menu}
-            className={cn(
-              // 재생 화면은 늘 어두운 색이라, 바깥(body)에 붙는 메뉴도 같은 어두운 색을 써요
-              "np-dark w-64 rounded-2xl bg-popover/95 p-1.5 text-popover-foreground shadow-2xl ring-1 ring-foreground/10",
-              "outline-none backdrop-blur-xl",
-              "origin-(--transform-origin) transition-[scale,opacity] duration-150",
-              "data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0"
-            )}
-          >
-            <div role="radiogroup" aria-label={t.view}>
-              {NOW_PLAYING_MODES.map((m) => {
-                const Icon = MODE_ICONS[m.id]
-                const active = mode === m.id
-                const copy = t.modes[m.id]
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={active}
-                    onClick={() => setNowPlayingMode(m.id)}
-                    title={copy.description}
-                    className={cn(rowClass, active ? "font-semibold" : "text-foreground/80")}
-                  >
-                    <Icon className={active ? "" : "text-muted-foreground"} />
-                    {copy.label}
-                    {active && <Check className="ml-auto" />}
-                  </button>
-                )
-              })}
-            </div>
-
-            {syncedLyrics && (
-              <>
-                <Divider />
-                <DelayStepper delay={delay} />
-              </>
-            )}
-
-            <ReadingsToggle lyrics={lyrics} />
-
-            <Divider />
-            <MotionArtworkToggle />
-            <SnowfallToggle />
-            {fullscreen.supported && (
-              <button type="button" onClick={fullscreen.toggle} className={rowClass}>
-                {fullscreen.active ? (
-                  <Minimize2 className="text-muted-foreground" />
-                ) : (
-                  <Maximize className="text-muted-foreground" />
-                )}
-                {fullscreen.active ? t.exitFullscreen : t.fullscreen}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false)
-                onClose()
-              }}
-              className={rowClass}
-            >
-              <ChevronDown className="text-muted-foreground" />
-              {t.closePlayer}
-            </button>
+        <Popover.Positioner side="top" sideOffset={14} collisionPadding={16} className="z-[70]">
+          <Popover.Popup {...{ [NOW_PLAYING_MENU_ATTR]: "" }} aria-label={label} className={cn(popupClass, className)}>
+            {children}
           </Popover.Popup>
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
+  )
+}
+
+/** 화면 모드 고르기 */
+export function ModeList({ mode }: { mode: NowPlayingMode }) {
+  const t = useT().nowPlaying
+  return (
+    <div role="radiogroup" aria-label={t.view}>
+      {NOW_PLAYING_MODES.map((m) => {
+        const Icon = MODE_ICONS[m.id]
+        const active = mode === m.id
+        const copy = t.modes[m.id]
+        return (
+          <button
+            key={m.id}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => setNowPlayingMode(m.id)}
+            title={copy.description}
+            className={cn(rowClass, active ? "font-semibold" : "text-foreground/80")}
+          >
+            <Icon className={active ? "" : "text-muted-foreground"} />
+            {copy.label}
+            {active && <Check className="ml-auto" />}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/** 테두리 빛, 가사, 커버 설정 */
+export function PlayerSettings({ lyrics }: { lyrics: Lyrics | null | undefined }) {
+  return (
+    <>
+      <GlowSettings />
+      <Divider />
+      {/* 지금 곡에 시간이 맞춰진 가사가 있을 때만 싱크를 보여 줘요 */}
+      {lyrics?.synced && <DelayStepper />}
+      <ReadingsToggle lyrics={lyrics} />
+      <MotionArtworkToggle />
+      <SnowfallToggle />
+    </>
+  )
+}
+
+function GlowSettings() {
+  const t = useT().nowPlaying.glow
+  const on = glowOn.useValue()
+  const own = glowOwnColors.useValue()
+  const first = glowFirst.useValue()
+  const second = glowSecond.useValue()
+  return (
+    <>
+      <MenuSwitch on={on} onToggle={() => glowOn.set(!on)} icon={Lightbulb} label={t.label} />
+      {on && (
+        <>
+          <GlowSlider label={t.thickness} setting={glowThickness} />
+          <GlowSlider label={t.brightness} setting={glowBrightness} />
+          <MenuSwitch on={own} onToggle={() => glowOwnColors.set(!own)} icon={Palette} label={t.ownColors} />
+          {own && (
+            <div className="flex justify-end gap-2.5 px-3 pt-1 pb-2">
+              {[
+                { value: first, set: glowFirst.set, label: t.firstColor },
+                { value: second, set: glowSecond.set, label: t.secondColor },
+              ].map((color) => (
+                <label
+                  key={color.label}
+                  title={color.label}
+                  className="size-9 cursor-pointer rounded-full ring-2 ring-white/70 ring-offset-2 ring-offset-transparent focus-within:ring-white"
+                  style={{ background: color.value }}
+                >
+                  <input
+                    type="color"
+                    aria-label={color.label}
+                    value={color.value}
+                    onChange={(e) => color.set(e.target.value)}
+                    className="size-full cursor-pointer opacity-0"
+                  />
+                </label>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </>
+  )
+}
+
+function GlowSlider({ label, setting }: { label: string; setting: typeof glowThickness }) {
+  const value = setting.useValue()
+  return (
+    <label className="flex h-9 items-center gap-4 px-3 text-sm">
+      <span className="w-12 shrink-0 text-foreground/80">{label}</span>
+      <span className="relative h-5 flex-1">
+        <span className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 overflow-hidden rounded-full bg-white/18">
+          <span className="block h-full rounded-full bg-white/85" style={{ width: `${value * 100}%` }} />
+        </span>
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.01}
+          value={value}
+          onChange={(e) => setting.set(Number(e.target.value))}
+          className="absolute inset-0 w-full cursor-pointer opacity-0"
+        />
+      </span>
+    </label>
   )
 }
 
@@ -219,7 +255,6 @@ function ReadingsToggle({ lyrics }: { lyrics: Lyrics | null | undefined }) {
   const note = enabled && status === "loading" ? t.readingsLoading : enabled && status === "error" ? t.readingsFailed : null
   return (
     <>
-      {!lyrics?.synced && <Divider />}
       <MenuSwitch
         on={enabled}
         onToggle={() => setLyricReadingsEnabled(!enabled)}
@@ -267,7 +302,8 @@ function Divider() {
 }
 
 /** 가사가 소리보다 빠르거나 늦을 때 0.1초씩 맞춰요. 기본값은 0초 */
-function DelayStepper({ delay }: { delay: number }) {
+function DelayStepper() {
+  const delay = useLyricsDelay()
   const t = useT().nowPlaying
   const value = t.delayValue(delay)
   const step = "grid size-8 place-items-center rounded-full hover:bg-foreground/15 [&_svg]:size-4"
@@ -313,7 +349,7 @@ function DelayStepper({ delay }: { delay: number }) {
 }
 
 /** 브라우저 전체 화면. 아이폰 사파리처럼 지원하지 않으면 메뉴에서 빼요 */
-function useFullscreen() {
+export function useFullscreen() {
   const active = useSyncExternalStore(subscribeFullscreen, () => document.fullscreenElement !== null, () => false)
   const supported = useSyncExternalStore(subscribeNothing, () => document.fullscreenEnabled, () => false)
 

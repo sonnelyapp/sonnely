@@ -1,11 +1,17 @@
 "use client"
 
-import { useEffect } from "react"
-import { ChevronDown } from "lucide-react"
+import { useEffect, useMemo, useState } from "react"
 
 import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
-import { NOW_PLAYING_MENU_ATTR, NowPlayingMenu } from "./now-playing-menu"
+import { FullscreenButton } from "./glass/actions"
+import { EdgeGlow } from "./glass/edge-glow"
+import { GlassButton } from "./glass/glass-button"
+import glass from "./glass/glass.module.css"
+import { useKeepAwake } from "./glass/keep-awake"
+import { NowPlayingContext } from "./glass/now-playing-context"
+import { VolumePill } from "./glass/volume-pill"
+import { NOW_PLAYING_MENU_ATTR } from "./now-playing-menu"
 import { useNowPlayingMode } from "./now-playing-mode"
 import { usePlayer } from "./player-context"
 import { useCoverColors } from "./use-cover-colors"
@@ -21,9 +27,34 @@ import {
   VinylLayout,
 } from "./now-playing-layouts"
 import { ClockLayout } from "./modes/clock"
+import { CoverField, CoverLayout } from "./modes/cover"
+import { WordsLayout } from "./modes/words"
 import { Snowfall } from "./snowfall"
 
-/** 재생 바에서 곡을 누르면 열리는 전체 화면. 왼쪽 위 메뉴에서 모드와 가사 싱크를 바꿔요 */
+const IDLE_MS = 3200
+
+/** True when the mouse and keyboard have been still for a while */
+function useIdle(): boolean {
+  const [idle, setIdle] = useState(false)
+  useEffect(() => {
+    let timer = 0
+    const wake = () => {
+      setIdle(false)
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => setIdle(true), IDLE_MS)
+    }
+    wake()
+    const events = ["pointermove", "pointerdown", "keydown"] as const
+    events.forEach((name) => window.addEventListener(name, wake))
+    return () => {
+      window.clearTimeout(timer)
+      events.forEach((name) => window.removeEventListener(name, wake))
+    }
+  }, [])
+  return idle
+}
+
+/** 재생 바에서 곡을 누르면 열리는 전체 화면. 아래 둥근 버튼에서 모드와 설정을 바꿔요 */
 export function NowPlaying({ onClose }: { onClose: () => void }) {
   const { current, isPlaying, station } = usePlayer()
   const mode = useNowPlayingMode()
@@ -31,6 +62,9 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
   // 라이브 라디오는 곡을 알 수 없어서 가사도 찾지 않아요
   const lyrics = useLyrics(station?.isLive ? null : current)
   const colors = useCoverColors(current)
+  const idle = useIdle()
+  useKeepAwake(isPlaying)
+  const shared = useMemo(() => ({ mode, lyrics: lyrics.lyrics }), [mode, lyrics.lyrics])
 
   // 열려 있는 동안 뒤 페이지가 같이 스크롤되지 않게 막고, Esc로 닫아요
   useEffect(() => {
@@ -50,7 +84,7 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
   }, [onClose])
 
   if (!current) return null
-  const modeProps = { track: current, lyrics, playing: isPlaying, onNavigate: onClose }
+  const modeProps = { track: current, lyrics, playing: isPlaying, onNavigate: onClose, idle }
 
   return (
     <div
@@ -61,10 +95,12 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
       className="np-root np-dark fixed inset-0 z-[60] flex animate-in flex-col overflow-hidden bg-background text-foreground duration-300 slide-in-from-bottom"
       style={{ "--np-c1": colors.base } as React.CSSProperties}
     >
-      {/* 몰입 모드는 커버 페이드 바탕, 나머지는 움직이는 커버 배경 (항상 켜짐) */}
+      {/* 커버가 바탕이 되는 모드 말고는 움직이는 커버 배경 (항상 켜짐) */}
       {mode === "immersive" ? (
         <CoverBackdrop track={current} />
-      ) : (
+      ) : mode === "cover" ? (
+        <CoverField track={current} colors={colors} playing={isPlaying} />
+      ) : mode === "words" ? null : (
         <MotionBackground
           colors={colors}
           coverUrl={artworkUrl(current.artwork, 900) ?? current.coverUrl}
@@ -72,32 +108,20 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
         />
       )}
 
-      <Snowfall playing={isPlaying} />
+      {mode !== "cover" && mode !== "words" && <Snowfall playing={isPlaying} />}
+      <EdgeGlow track={current} colors={colors} />
 
+      <NowPlayingContext value={shared}>
       <div className="relative flex min-h-0 flex-1 flex-col">
         <header
           data-drag
-          className="desktop-traffic-inset flex shrink-0 items-center gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 md:gap-3 md:px-5"
+          className={cn(
+            glass.scale,
+            "desktop-traffic-inset relative z-20 flex shrink-0 items-center px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-2 transition-opacity duration-500 md:px-6",
+            mode === "words" && idle && "opacity-0"
+          )}
         >
-          <button
-            type="button"
-            onClick={onClose}
-            className={cn(
-              "grid size-10 place-items-center rounded-full hover:bg-foreground/10",
-              mode === "immersive" && "bg-black/30 backdrop-blur-md"
-            )}
-            aria-label={t.close}
-            title={t.closeHint}
-          >
-            <ChevronDown className="size-6" />
-          </button>
-          <NowPlayingMenu
-            mode={mode}
-            syncedLyrics={lyrics.lyrics?.synced === true}
-            lyrics={lyrics.lyrics}
-            onClose={onClose}
-            className={mode === "immersive" ? "bg-black/30 backdrop-blur-md" : undefined}
-          />
+          <GlassButton icon="caret-down" label={t.close} title={t.closeHint} onClick={onClose} />
         </header>
 
         {mode === "classic" && <ClassicLayout track={current} lyrics={lyrics} onNavigate={onClose} />}
@@ -106,7 +130,18 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
         {mode === "lyrics" && <LyricsLayout track={current} lyrics={lyrics} onNavigate={onClose} />}
         {mode === "shelf" && <ShelfLayout track={current} onNavigate={onClose} />}
         {mode === "clock" && <ClockLayout {...modeProps} />}
+        {mode === "cover" && <CoverLayout {...modeProps} />}
+        {mode === "words" && <WordsLayout {...modeProps} />}
+
+        {/* 소리는 컴퓨터에서만 (휴대폰은 기기 버튼으로 조절해요) */}
+        {mode !== "words" && (
+          <div className={cn(glass.scale, glass.stack, "absolute right-6 bottom-9 z-10 hidden! md:flex!")}>
+            <VolumePill />
+            <FullscreenButton />
+          </div>
+        )}
       </div>
+      </NowPlayingContext>
     </div>
   )
 }

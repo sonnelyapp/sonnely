@@ -190,9 +190,7 @@ export function ClockLayout({ track, playing, onNavigate }: ModeProps) {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-sm shrink-0 pt-2">
-        <Controls compact />
-      </div>
+      <Controls className="shrink-0 pt-2" />
     </div>
   )
 }

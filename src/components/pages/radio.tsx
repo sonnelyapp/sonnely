@@ -27,7 +27,7 @@ export function RadioSkeleton() {
             {Array.from({ length: 6 }, (_, i) => (
               <div
                 key={i}
-                className="aspect-square w-[42%] shrink-0 animate-pulse rounded-lg bg-muted sm:w-[28%] lg:w-[calc((100%-4*1rem)/5)] xl:w-[calc((100%-5*1rem)/6)]"
+                className="aspect-square w-[42%] shrink-0 animate-pulse rounded-2xl bg-muted sm:w-[28%] lg:w-[calc((100%-4*1rem)/5)] xl:w-[calc((100%-5*1rem)/6)]"
               />
             ))}
           </div>

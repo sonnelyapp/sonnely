@@ -52,7 +52,7 @@ export function NewPlaylistDialog({ tracks, onClose }: { tracks: Track[]; onClos
           aria-label={t.playlistName}
           maxLength={PLAYLIST_NAME_MAX}
           autoFocus
-          className="h-11 w-full rounded-lg bg-muted px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-11 w-full rounded-xl bg-muted px-3.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" size="lg" onClick={() => ref.current?.close()}>

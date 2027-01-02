@@ -3,17 +3,18 @@
 import type { ReactNode, Ref } from "react"
 import { ChevronRight } from "lucide-react"
 
+import { PageTitle } from "@/components/pages/page-parts"
 import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
 
 /** 설정 화면 맨 위 제목 */
 export function SettingsTitle() {
-  return <h1 className="text-3xl font-extrabold tracking-tight">{useT().settings.title}</h1>
+  return <PageTitle>{useT().settings.title}</PageTitle>
 }
 
 export function SettingsList({ children }: { children: ReactNode }) {
   return (
-    <div className="divide-y overflow-hidden rounded-2xl border bg-card dark:divide-white/8 dark:border-transparent">
+    <div className="divide-y overflow-hidden rounded-3xl border bg-card dark:divide-white/8 dark:border-transparent">
       {children}
     </div>
   )
@@ -41,7 +42,7 @@ export function SettingsRow({
       onClick={onClick}
       {...rest}
       className={cn(
-        "flex min-h-13 w-full items-center px-4 text-left text-[15px] transition-colors hover:bg-muted/60",
+        "flex min-h-14 w-full items-center px-5 text-left text-[15px] transition-colors hover:bg-muted/60",
         danger && "text-destructive"
       )}
     >
@@ -72,7 +73,7 @@ export function SettingsSwitchRow({
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="flex min-h-13 w-full items-center px-4 text-left text-[15px] transition-colors hover:bg-muted/60"
+      className="flex min-h-14 w-full items-center px-5 text-left text-[15px] transition-colors hover:bg-muted/60"
     >
       {label}
       <span

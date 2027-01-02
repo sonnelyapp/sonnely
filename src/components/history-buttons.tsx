@@ -15,7 +15,7 @@ function getNavigation(): NavigationLike | undefined {
 }
 
 const buttonClass =
-  "grid size-8 place-items-center rounded-full bg-muted text-foreground/80 transition-colors hover:bg-muted/70 hover:text-foreground disabled:opacity-40 disabled:hover:bg-muted"
+  "grid size-9 place-items-center rounded-full bg-muted text-foreground/80 backdrop-blur-xl transition-[background-color,color,scale] hover:bg-foreground/16 hover:text-foreground active:scale-90 disabled:opacity-35 disabled:hover:bg-muted"
 
 /** 컴퓨터 화면 위쪽: 뒤로·앞으로 (컴퓨터 앱에는 브라우저 버튼이 없어서 꼭 필요해요) */
 export function HistoryButtons({ className }: { className?: string }) {

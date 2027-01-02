@@ -1,0 +1,70 @@
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+/* Song title in place of lyrics, before the first line and for songs without any */
+.title {
+  position: absolute;
+  inset-inline: 8vw;
+  top: 48%;
+  text-align: center;
+  translate: 0 -50%;
+  transition: opacity 0.7s ease;
+}
+.title[data-hidden] {
+  opacity: 0;
+}
+.title b {
+  display: block;
+  font-size: min(8.4vw, 14vh, calc(92vw / var(--width)));
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: transparent;
+  background: linear-gradient(100deg, var(--strong) 8%, var(--soft) 62%);
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+.title span {
+  display: block;
+  margin-top: 0.5em;
+  font-size: clamp(1rem, min(2vw, 3.4vh), 2rem);
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.5);
+}
+
+/* Buttons only show while the mouse moves */
+.hideable {
+  transition: opacity 0.45s ease;
+}
+.stage[data-idle] .hideable:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+.stage[data-idle] {
+  cursor: none;
+}
+.foot {
+  position: absolute;
+  inset-inline: 0;
+  bottom: max(1.75rem, env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+}
+.foot > * {
+  grid-area: 1 / 1;
+}
+.credit {
+  font-size: clamp(0.75rem, 1.05vw, 1rem);
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.46);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.stage[data-idle] .credit {
+  opacity: 1;
+}

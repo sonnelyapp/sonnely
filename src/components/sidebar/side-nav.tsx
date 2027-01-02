@@ -2,19 +2,8 @@
 
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
-import {
-  ChartNoAxesColumn,
-  Clock,
-  Disc3,
-  History,
-  House,
-  LayoutGrid,
-  MicVocal,
-  Music2,
-  Radio,
-  type LucideIcon,
-} from "lucide-react"
 
+import { NavIcon, type NavIconName } from "@/components/nav-icon"
 import { type Dictionary, useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
 
@@ -22,27 +11,27 @@ type Item = {
   /** 사전 nav 의 이름 */
   label: keyof Dictionary["nav"]
   href: string
-  icon: LucideIcon
+  icon: NavIconName
   match: (path: string, tab: string) => boolean
 }
 
 const MAIN: Item[] = [
-  { label: "home", href: "/", icon: House, match: (p) => p === "/" },
-  { label: "new", href: "/new", icon: LayoutGrid, match: (p) => p === "/new" },
-  { label: "radio", href: "/radio", icon: Radio, match: (p) => p === "/radio" },
-  { label: "charts", href: "/chart", icon: ChartNoAxesColumn, match: (p) => p.startsWith("/chart") },
+  { label: "home", href: "/", icon: "house", match: (p) => p === "/" },
+  { label: "new", href: "/new", icon: "sparkle", match: (p) => p === "/new" },
+  { label: "radio", href: "/radio", icon: "broadcast", match: (p) => p === "/radio" },
+  { label: "charts", href: "/chart", icon: "chart-bar", match: (p) => p.startsWith("/chart") },
 ]
 
 /** 보관함 안의 목록들. 휴대폰에서는 보관함 화면 위쪽 칩으로 보여요 */
 const LIBRARY: Item[] = [
-  { label: "recentlyAdded", href: "/library?tab=added", icon: Clock, match: (p, t) => p === "/library" && t === "added" },
-  { label: "recentlyPlayed", href: "/library", icon: History, match: (p, t) => p === "/library" && t === "" },
-  { label: "songs", href: "/library?tab=songs", icon: Music2, match: (p, t) => p === "/library" && t === "songs" },
-  { label: "albums", href: "/library?tab=albums", icon: Disc3, match: (p, t) => p === "/library" && t === "albums" },
+  { label: "recentlyAdded", href: "/library?tab=added", icon: "clock", match: (p, t) => p === "/library" && t === "added" },
+  { label: "recentlyPlayed", href: "/library", icon: "clock-counter-clockwise", match: (p, t) => p === "/library" && t === "" },
+  { label: "songs", href: "/library?tab=songs", icon: "music-note", match: (p, t) => p === "/library" && t === "songs" },
+  { label: "albums", href: "/library?tab=albums", icon: "vinyl-record", match: (p, t) => p === "/library" && t === "albums" },
   {
     label: "artists",
     href: "/library?tab=artists",
-    icon: MicVocal,
+    icon: "microphone-stage",
     match: (p, t) => p === "/library" && t === "artists",
   },
 ]
@@ -68,21 +57,16 @@ function NavList({ items, pathname, tab }: { items: Item[]; pathname: string; ta
   const t = useT().nav
   return (
     <ul className="flex flex-col gap-px">
-      {items.map(({ label, href, icon: Icon, match }) => {
+      {items.map(({ label, href, icon, match }) => {
         const active = match(pathname, tab)
         return (
           <li key={label}>
             <Link
               href={href}
               aria-current={active ? "page" : undefined}
-              className={cn(
-                "flex h-9 items-center gap-3 rounded-lg px-2.5 text-sm transition-colors",
-                active
-                  ? "bg-foreground font-semibold text-background"
-                  : "text-foreground/85 hover:bg-muted hover:text-foreground"
-              )}
+              className={sideItemClass(active)}
             >
-              <Icon className={cn("size-[18px]", !active && "text-muted-foreground")} strokeWidth={2} />
+              <NavIcon name={icon} active={active} className={active ? undefined : "text-muted-foreground"} />
               {t[label]}
             </Link>
           </li>
@@ -92,10 +76,17 @@ function NavList({ items, pathname, tab }: { items: Item[]; pathname: string; ta
   )
 }
 
+/** One line of the menu, for pages and playlists */
+export const sideItemClass = (active: boolean) =>
+  cn(
+    "flex h-10 items-center gap-3 rounded-full px-3 text-sm transition-colors",
+    active ? "bg-foreground/12 font-semibold" : "text-foreground/85 hover:bg-foreground/6 hover:text-foreground"
+  )
+
 /** 왼쪽 메뉴의 작은 구역 제목 (라이브러리, 플레이리스트) */
 export function SideHeading({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <h2 className={cn("px-2.5 pt-5 pb-1.5 text-xs font-semibold text-muted-foreground", className)}>
+    <h2 className={cn("px-3 pt-5 pb-1.5 text-xs font-semibold text-muted-foreground", className)}>
       {children}
     </h2>
   )

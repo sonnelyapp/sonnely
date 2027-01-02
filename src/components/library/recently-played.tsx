@@ -25,11 +25,11 @@ function toShelfItems(items: Content[] | undefined): ShelfItem[] {
   })
 }
 
-function ShelfCard({ entry, large = false }: { entry: ShelfItem; large?: boolean }) {
+function ShelfCard({ entry, large = false, wide }: { entry: ShelfItem; large?: boolean; wide?: boolean }) {
   if (entry.kind === "station") {
-    return large ? <FeaturedStationCard station={entry.station} /> : <StationCard station={entry.station} />
+    return large ? <FeaturedStationCard station={entry.station} wide={wide} /> : <StationCard station={entry.station} />
   }
-  return large ? <FeaturedCard item={entry.item} /> : <CollectionCard item={entry.item} />
+  return large ? <FeaturedCard item={entry.item} wide={wide} /> : <CollectionCard item={entry.item} />
 }
 
 /** 추천 묶음을 이만큼까지 보여줘요 (첫 묶음은 큰 카드, 나머지는 보통 카드 줄) */
@@ -60,8 +60,8 @@ export function ForYou() {
   return (
     <>
       <ShelfSection title={first.title} size="large">
-        {first.items.map((entry) => (
-          <ShelfCard key={entry.key} entry={entry} large />
+        {first.items.map((entry, i) => (
+          <ShelfCard key={entry.key} entry={entry} large wide={i === 0} />
         ))}
       </ShelfSection>
       {rest.map((group) => (

@@ -34,7 +34,7 @@ export function PlayAllButton({
       }}
       disabled={!first}
       className={cn(
-        "inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground transition-transform hover:scale-[1.03] active:scale-95 disabled:opacity-50",
+        "inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-sm font-bold text-primary-foreground transition-transform hover:scale-[1.03] active:scale-95 disabled:opacity-50",
         className
       )}
     >

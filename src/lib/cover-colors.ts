@@ -105,7 +105,7 @@ function colorsFromPixels(data: Uint8ClampedArray): CoverColors | null {
  * 같은 주소라도 CORS 없이 먼저 받아 둔 캐시가 있으면 캔버스가 막혀요.
  * 그래서 색 뽑기용 요청은 주소 끝에 표시를 붙여 따로 받아요.
  */
-function corsUrl(url: string): string {
+export function corsUrl(url: string): string {
   return `${url}${url.includes("?") ? "&" : "?"}sonnelycolor=1`
 }
 

@@ -1,26 +1,34 @@
 "use client"
 
-import { useCallback, useLayoutEffect, useRef, useState } from "react"
-import { LoaderCircle, Maximize2, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react"
+import { type CSSProperties, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { LoaderCircle } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
-import { Button } from "@/components/ui/button"
+import { formatDuration } from "@/lib/format"
 import { useT } from "@/lib/i18n/locale"
 import { cn } from "@/lib/utils"
+import { GlassButton } from "./glass/glass-button"
+import glass from "./glass/glass.module.css"
+import { coverTones } from "./glass/tones"
+import { SeekLine, Transport } from "./glass/transport"
+import { VolumePill } from "./glass/volume-pill"
 import { LiveBadge } from "./live-badge"
 import { NowPlaying } from "./now-playing"
-import { RepeatButton, ShuffleButton } from "./play-mode-buttons"
 import { usePlaybackPosition, usePlayer } from "./player-context"
-import { ElapsedTime, RemainingTime, SeekSlider, VolumeSlider } from "./sliders"
+import styles from "./player-bar.module.css"
+import { useCoverColors } from "./use-cover-colors"
 
-/** 화면 하단에 고정된 플레이어. 곡을 처음 재생하면 아래에서 올라와요 */
+/** 화면 하단에 떠 있는 플레이어. 재생 화면과 같은 둥근 유리 버튼을 써요 */
 export function PlayerBar() {
-  const { current, station, isPlaying, loading, volume, toggle, next, prev, toggleMute } = usePlayer()
+  const { current, station } = usePlayer()
   const t = useT().player
   const live = station?.isLive === true
   const [expanded, setExpanded] = useState(false)
+  const open = () => setExpanded(true)
   const close = useCallback(() => setExpanded(false), [])
   const barRef = useRef<HTMLDivElement>(null)
+  const colors = useCoverColors(current)
+  const songColor = useMemo(() => coverTones(colors).strong, [colors])
 
   // Tauri WebView: fixed + backdrop-blur 막대가 첫 재생에 안 그려질 때가 있어요.
   // 창 모드↔전체 화면으로 리사이즈하면 돌아오는 것과 같이, 나타날 때 리플로우로 깨워요.
@@ -38,122 +46,60 @@ export function PlayerBar() {
       <PlayerNotice />
       {/* 플레이어 높이만큼 페이지 아래에 자리를 만들어서 마지막 내용이 가리지 않게 해요 */}
       <div className="h-[var(--player-h)]" aria-hidden />
-      {/*
-        휴대폰: 아래 탭 바로 위에 붙은 막대.
-        컴퓨터: 왼쪽 메뉴(15rem) 오른쪽 본문 위에 둥글게 떠 있는 막대.
-      */}
-      <div
-        ref={barRef}
-        data-player-bar
-        className="fixed inset-x-0 bottom-[var(--tabbar-h)] z-40 border-t bg-card/95 backdrop-blur-xl md:bottom-4 md:left-[calc(15rem+1.25rem)] md:right-5 md:overflow-hidden md:rounded-2xl md:border md:shadow-2xl md:shadow-black/30"
-      >
-        <div className="grid h-20 grid-cols-[1fr_auto] items-center gap-4 px-4 md:h-[4.75rem] md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] md:px-3">
-          <button
-            type="button"
-            onClick={() => setExpanded(true)}
-            className="flex min-w-0 items-center gap-3 rounded-lg text-left"
-            title={t.openNowPlaying}
-          >
-            <CoverArt hue={current.coverHue} src={current.coverUrl} className="size-12 rounded-lg shadow-sm" />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{current.title}</p>
-              <p className="truncate text-xs text-muted-foreground">{current.artistName}</p>
+      <div ref={barRef} data-player-bar className={cn(glass.scale, glass.page, styles.bar)}>
+        <div className={styles.song} style={{ "--np-c1": songColor } as CSSProperties}>
+          {/* Covers the whole capsule, so only the seek line on top of it does something else */}
+          <button type="button" onClick={open} aria-label={t.openNowPlaying} title={t.openNowPlaying} className={styles.open} />
+          <CoverArt hue={current.coverHue} src={current.coverUrl} className={styles.cover} />
+          <div className={styles.text}>
+            <div className={styles.names}>
+              <b>{current.title}</b>
+              <span>{current.artistName}</span>
+              {live ? <LiveBadge className="ml-auto hidden md:inline-flex" /> : <TimeLeft />}
             </div>
-          </button>
-
-          <div className="flex flex-col items-center gap-1">
-            <div className="flex items-center gap-1">
-              {/* 셔플·반복은 넓은 화면에서만. 휴대폰은 재생 화면에서 바꿔요 */}
-              <ShuffleButton className="mr-1 hidden size-8 md:grid" />
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={prev}
-                disabled={live}
-                aria-label={t.previous}
-                className="hidden sm:inline-flex"
-              >
-                <SkipBack className="fill-current" />
-              </Button>
-              <Button
-                size="icon-lg"
-                className="rounded-full bg-foreground text-background hover:bg-foreground/85"
-                onClick={toggle}
-                aria-label={loading ? t.loading : isPlaying ? t.pause : t.play}
-              >
-                {loading ? (
-                  <LoaderCircle className="animate-spin" />
-                ) : isPlaying ? (
-                  <Pause className="fill-current" />
-                ) : (
-                  <Play className="translate-x-px fill-current" />
-                )}
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={next}
-                disabled={live}
-                aria-label={t.next}
-                className="hidden sm:inline-flex"
-              >
-                <SkipForward className="fill-current" />
-              </Button>
-              <RepeatButton className="ml-1 hidden size-8 md:grid" />
-            </div>
-            {live ? (
-              <LiveBadge className="hidden md:inline-flex" />
-            ) : (
-              <div className="hidden w-full items-center gap-2 md:flex">
-                <span className="w-10 text-right text-[11px] text-muted-foreground tabular-nums">
-                  <ElapsedTime />
-                </span>
-                <SeekSlider />
-                <span className="w-10 text-[11px] text-muted-foreground tabular-nums">
-                  <RemainingTime />
-                </span>
-              </div>
-            )}
+            {!live && <SeekLine times={false} className={styles.seek} />}
           </div>
-
-          <div className="hidden items-center justify-end gap-2 md:flex">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={toggleMute}
-              aria-label={volume > 0 ? t.mute : t.unmute}
-            >
-              {volume > 0 ? <Volume2 /> : <VolumeX />}
-            </Button>
-            <VolumeSlider className="w-28" />
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setExpanded(true)}
-              aria-label={t.openNowPlaying}
-              title={t.expand}
-            >
-              <Maximize2 />
-            </Button>
-          </div>
+          <PhonePlayButton live={live} />
         </div>
 
-        <div className={cn("absolute inset-x-0 top-0 h-0.5 bg-muted md:hidden", live && "hidden")}>
-          <ProgressFill />
+        <div className={styles.transport}>
+          <Transport />
+        </div>
+
+        <div className={styles.sound}>
+          <VolumePill horizontal className={styles.volume} />
+          <GlassButton icon="arrows-out-simple" label={t.openNowPlaying} title={t.expand} onClick={open} />
         </div>
       </div>
-      {/* 재생 바는 backdrop-blur 때문에 안쪽 fixed 요소의 기준이 되어서, 전체 화면은 바깥에 둬요 */}
+      {/* 재생 바는 화면에 고정된 요소의 기준이 될 수 있어서, 전체 화면은 바깥에 둬요 */}
       {expanded && <NowPlaying onClose={close} />}
     </>
   )
 }
 
-/** Thin progress line on phones. Kept apart so the bar and the open player are not redrawn every second */
-function ProgressFill() {
+/** Kept apart, so the bar is not redrawn every second */
+function TimeLeft() {
   const { duration } = usePlayer()
+  const left = Math.max(0, duration - usePlaybackPosition())
+  return <time className={styles.left}>-{formatDuration(left)}</time>
+}
+
+/** Phones only have room for one button. The ring around it is the place in the song */
+function PhonePlayButton({ live }: { live: boolean }) {
+  const { isPlaying, loading, duration, toggle } = usePlayer()
   const position = usePlaybackPosition()
+  const t = useT().player
+  const at = !live && duration > 0 ? Math.min(1, position / duration) : 0
   return (
-    <div className="h-full bg-primary" style={{ width: `${duration > 0 ? (position / duration) * 100 : 0}%` }} />
+    <div className={styles.phonePlay} style={{ "--at": at } as CSSProperties}>
+      {loading ? (
+        <GlassButton label={t.loading} onClick={toggle}>
+          <LoaderCircle className="animate-spin" />
+        </GlassButton>
+      ) : (
+        <GlassButton icon={isPlaying ? "pause" : "play"} label={isPlaying ? t.pause : t.play} onClick={toggle} />
+      )}
+    </div>
   )
 }
 
@@ -176,4 +122,3 @@ function PlayerNotice() {
     </div>
   )
 }
-

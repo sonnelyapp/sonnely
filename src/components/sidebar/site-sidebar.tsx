@@ -14,7 +14,8 @@ import { UpdateBubble } from "./update-bubble"
  */
 export function SiteSidebar() {
   return (
-    <aside className="group/sidebar sticky top-0 z-30 hidden h-dvh w-60 shrink-0 flex-col border-r bg-sidebar md:flex">
+    <aside className="group/sidebar sticky top-0 z-30 hidden h-dvh w-(--sidebar-w) shrink-0 p-3 pr-0 md:block">
+      <div className="flex h-full flex-col rounded-3xl bg-sidebar inset-ring inset-ring-foreground/6">
       <SidebarTop />
       {/* The recap bubble stays up, so the list gets room to scroll out from under it */}
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-3 [scrollbar-width:thin] group-has-data-recap-bubble/sidebar:pb-40">
@@ -26,10 +27,11 @@ export function SiteSidebar() {
           <MyPlaylists />
         </Suspense>
       </div>
-      <div className="relative border-t p-3">
+      <div className="relative p-3">
         <UpdateBubble />
         <RecapBubble />
         <SidebarAccount />
+      </div>
       </div>
     </aside>
   )

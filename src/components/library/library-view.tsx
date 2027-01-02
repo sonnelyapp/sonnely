@@ -77,7 +77,7 @@ export function LibraryView() {
   return (
     <>
       {/* 휴대폰은 "보관함" + 칩, 컴퓨터는 왼쪽 메뉴에서 고른 항목 이름이 제목이에요 */}
-      <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight md:text-[2.25rem]">
+      <h1 className="text-[2rem] leading-tight font-extrabold tracking-[-0.035em] md:text-[2.75rem]">
         <span className="md:hidden">{t.nav.library}</span>
         <span className="hidden md:inline">{label}</span>
       </h1>
@@ -325,7 +325,7 @@ function Pending({ state, rows = false }: { state: ApiState<unknown>; rows?: boo
 
 function Empty({ children }: { children: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-xl border border-dashed px-6 py-16 text-center text-sm text-muted-foreground">
+    <div className="flex flex-col items-center rounded-3xl bg-muted/50 px-6 py-20 text-center text-sm text-muted-foreground">
       {children}
     </div>
   )
@@ -336,7 +336,7 @@ export function LibrarySkeleton() {
   return (
     <div className="flex flex-col gap-2" aria-busy="true" aria-label={t.library.loading}>
       {Array.from({ length: 8 }, (_, i) => (
-        <div key={i} className="h-14 animate-pulse rounded-lg bg-muted" />
+        <div key={i} className="h-14 animate-pulse rounded-2xl bg-muted" />
       ))}
     </div>
   )
@@ -346,7 +346,7 @@ function GridSkeleton() {
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6" aria-busy="true">
       {Array.from({ length: 12 }, (_, i) => (
-        <div key={i} className="aspect-square animate-pulse rounded-lg bg-muted" />
+        <div key={i} className="aspect-square animate-pulse rounded-2xl bg-muted" />
       ))}
     </div>
   )

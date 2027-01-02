@@ -1,0 +1,52 @@
+/* The large cover. It rests a little smaller while the song is paused */
+.hero {
+  width: min(78vw, 24rem);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  border-radius: 1.1rem;
+  box-shadow:
+    0 1.6rem 4.5rem -1rem rgb(0 0 0 / 0.65),
+    0 0 9rem -2rem color-mix(in oklab, var(--strong) 62%, transparent);
+  transform: scale(0.9);
+  transition: transform 0.7s cubic-bezier(0.3, 1.35, 0.5, 1);
+}
+.hero[data-playing] {
+  transform: none;
+}
+@media (width >= 48rem) {
+  .hero {
+    width: min(100%, 53vh, 40rem);
+  }
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  text-align: center;
+  pointer-events: auto;
+}
+@media (width >= 48rem) {
+  .caption {
+    align-items: flex-start;
+    max-width: 42vw;
+    text-align: left;
+    text-shadow: 0 1px 1.4rem rgb(0 0 0 / 0.45);
+  }
+}
+/* While the buttons are gone, what is left moves into the room they leave */
+.settle {
+  transition: transform 0.9s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+@media (hover: hover) and (width >= 48rem) {
+  :global(.np-root[data-idle]) .settle:not(:focus-within) {
+    transform: translateY(3.6rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settle,
+  .hero {
+    transition: none;
+  }
+}

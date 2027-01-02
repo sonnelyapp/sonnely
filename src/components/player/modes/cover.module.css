@@ -1,0 +1,94 @@
+/* One side of the cover. The same numbers are used in paintTiles (cover.tsx) */
+.field {
+  --tile: min(96vh, 112vw);
+  --top: max(0px, 40vh - var(--tile) / 2);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+}
+.layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.1s ease;
+}
+.layer[data-ready] {
+  opacity: 1;
+}
+.drift {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 42%;
+  /* 30 steps a second. The cover moves so slowly that nobody can tell, and the screen is put together less often */
+  animation: drift 26s steps(780) infinite alternate;
+}
+.field[data-paused] .drift {
+  animation-play-state: paused;
+}
+@keyframes drift {
+  to {
+    transform: scale(1.045);
+  }
+}
+.blurred {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.near {
+  --edge: calc((100vw - var(--tile)) / 2);
+  mask-image: linear-gradient(
+    90deg,
+    transparent calc(var(--edge) - var(--tile) * 0.1),
+    #000 calc(var(--edge) + var(--tile) * 0.12),
+    #000 calc(100% - var(--edge) - var(--tile) * 0.12),
+    transparent calc(100% - var(--edge) + var(--tile) * 0.1)
+  );
+}
+.sharp {
+  position: absolute;
+  top: var(--top);
+  left: 50%;
+  width: var(--tile);
+  height: var(--tile);
+  translate: -50% 0;
+  mask-image:
+    linear-gradient(90deg, transparent 3%, rgb(0 0 0 / 0.5) 12%, #000 24%, #000 76%, rgb(0 0 0 / 0.5) 88%, transparent 97%),
+    linear-gradient(180deg, transparent, #000 9%, #000 74%, transparent 98%);
+  mask-composite: intersect;
+}
+.sharp img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.16), transparent 18%),
+    radial-gradient(ellipse 34% 30% at 50% 84%, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0.3) 55%, transparent),
+    linear-gradient(
+      180deg,
+      transparent 42%,
+      rgb(0 0 0 / 0.14) 54%,
+      rgb(0 0 0 / 0.44) 68%,
+      rgb(0 0 0 / 0.64) 84%,
+      rgb(0 0 0 / 0.74) 100%
+    );
+}
+/* On a phone a mirrored copy sits behind the buttons, so it is darkened more */
+@media (orientation: portrait) {
+  .shade {
+    background: linear-gradient(180deg, transparent 50%, rgb(0 0 0 / 0.42) 68%, rgb(0 0 0 / 0.84) 86%, rgb(0 0 0 / 0.92) 100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drift {
+    animation: none;
+  }
+}

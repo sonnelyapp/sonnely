@@ -1,0 +1,151 @@
+/* The newest bubble sits a little below the middle, older ones fade out at the top */
+.chat {
+  position: absolute;
+  top: 0;
+  bottom: 34%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: min(92vw, max(64vw, 24rem), 70rem);
+  overflow: hidden;
+  translate: -50% 0;
+  font-family: var(--font-sans);
+  font-size: clamp(1.1rem, min(2.55vw, 4.7vh), 3.4rem);
+  mask-image: linear-gradient(transparent 8%, #000 58%);
+}
+.list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  padding: 0 0.5em 0.3em;
+}
+
+.row {
+  --fill: #2a292e;
+  --from: 0% 100%;
+  display: flex;
+  padding-top: 0.42em;
+}
+.row[data-mine] {
+  --fill: #0b7dff;
+  --from: 100% 100%;
+  justify-content: flex-end;
+}
+/* Bubbles of one side stick together */
+.row[data-mine] + .row[data-mine],
+.row:not([data-mine]) + .row:not([data-mine]) {
+  padding-top: 0.09em;
+}
+
+.bubble {
+  position: relative;
+  max-width: 80%;
+  padding: 0.46em 0.86em 0.5em;
+  border-radius: 1.14em;
+  color: #fff;
+  font-weight: 500;
+  line-height: 1.28;
+  letter-spacing: -0.012em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  background: var(--fill);
+}
+.row:last-child .bubble {
+  transform-origin: var(--from);
+  animation: arrive 0.5s cubic-bezier(0.2, 1.3, 0.35, 1) backwards;
+}
+@keyframes arrive {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+.tail {
+  position: absolute;
+  bottom: 0;
+  right: -0.3em;
+  width: 1.1em;
+  height: 1em;
+  overflow: visible;
+  fill: var(--fill);
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+.row:not([data-mine]) .tail {
+  right: auto;
+  left: -0.3em;
+  scale: -1 1;
+}
+.row[data-tail] .tail {
+  opacity: 1;
+}
+
+.word {
+  display: inline-block;
+}
+.letter {
+  display: inline-block;
+  white-space: pre;
+  color: transparent;
+}
+.letter[data-in] {
+  color: #fff;
+  animation: rise 0.46s cubic-bezier(0.22, 0.9, 0.3, 1) backwards;
+}
+/* No CSS filter for the blur: it shows a box behind the text on a Mac */
+@keyframes rise {
+  0% {
+    color: transparent;
+    text-shadow: 0 0 0.3em rgb(255 255 255 / 0);
+    transform: translateY(0.5em) scale(0.8);
+  }
+  40% {
+    color: transparent;
+    text-shadow: 0 0 0.16em rgb(255 255 255 / 0.75);
+  }
+  100% {
+    color: #fff;
+    text-shadow: 0 0 0 rgb(255 255 255 / 0);
+    transform: none;
+  }
+}
+
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 0.24em;
+  height: 1.28em;
+}
+.dots i {
+  width: 0.38em;
+  height: 0.38em;
+  border-radius: 50%;
+  background: #fff;
+  animation: dot 1.2s calc(var(--i) * 0.18s) ease-in-out infinite;
+}
+@keyframes dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+  }
+  28% {
+    opacity: 0.9;
+    transform: translateY(-0.12em);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row:last-child .bubble,
+  .letter[data-in],
+  .dots i {
+    animation: none;
+  }
+}

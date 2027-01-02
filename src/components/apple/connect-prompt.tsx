@@ -22,7 +22,7 @@ export function ConnectPrompt({
 
   if (status === "unavailable" || status === "error") {
     return (
-      <div className={cn("flex flex-col gap-2 rounded-2xl bg-muted/50 text-sm", compact ? "p-4" : "items-center px-6 py-14 text-center")}>
+      <div className={cn("flex flex-col gap-2 rounded-3xl bg-muted/50 text-sm", compact ? "p-4" : "items-center px-6 py-20 text-center")}>
         <p className="font-semibold">
           {status === "unavailable" ? t.preparing : t.loadFailed}
         </p>
@@ -34,14 +34,14 @@ export function ConnectPrompt({
   }
 
   return (
-    <div className={cn("flex flex-col gap-3 rounded-2xl bg-muted/50 text-sm", compact ? "p-4" : "items-center px-6 py-14 text-center")}>
-      <p className={cn("font-semibold", !compact && "text-base")}>{heading}</p>
+    <div className={cn("flex flex-col gap-3 rounded-3xl bg-muted/50 text-sm", compact ? "p-4" : "items-center px-6 py-20 text-center")}>
+      <p className={cn("font-semibold", !compact && "text-xl font-bold tracking-tight")}>{heading}</p>
       <p className={cn("leading-relaxed text-muted-foreground", compact ? "text-xs" : "max-w-sm")}>{note}</p>
       <button
         type="button"
         onClick={() => void connect()}
         disabled={status === "loading"}
-        className={buttonVariants({ size: "sm", className: "w-max rounded-full" })}
+        className={buttonVariants({ size: compact ? "sm" : "lg", className: cn("w-max rounded-full", !compact && "mt-2 h-11 px-6 font-bold") })}
       >
         {t.connect}
       </button>

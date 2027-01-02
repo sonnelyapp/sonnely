@@ -10,7 +10,7 @@ const en = {
   meta: {
     /** 탭 제목은 이름만 (사용자 요청) */
     title: "Sonnely",
-    description: "An Apple Music player where lyrics flow and album art fills the screen. For Windows, Mac and Linux.",
+    description: "An Apple Music player with ten ways to watch your music, from floating lyrics to a spinning record. For Windows, Mac and Linux.",
   },
   header: {
     home: "Sonnely home",
@@ -22,13 +22,13 @@ const en = {
   },
   hero: {
     title: ["Enjoy Apple Music", "even more"],
-    sub: "A player where lyrics flow and album art fills the screen. In a lightweight desktop app.",
+    sub: "Lyrics that float, a record that spins, covers that fill the screen. In a lightweight desktop app.",
   },
   featuresTitle: "Make every listen bigger",
   features: {
     lyrics: { title: "Flowing lyrics", text: "Real-time lyrics that fill in word by word" },
-    immersive: { title: "Immersive mode", text: "Fill your screen with album art and lyrics" },
-    shelf: { title: "Shelf", text: "Flip through album covers to pick the next song" },
+    modes: { title: "Ten ways to watch", text: "Vinyl, floating lyrics, messages, shelf, clock and more" },
+    light: { title: "Lit by the cover", text: "The background and the glowing edge follow the colors of the cover" },
     library: { title: "Your library, as is", text: "Brings in your Apple Music library and playlists" },
     radio: { title: "New music and radio", text: "New releases, charts and radio in one place" },
     desktop: { title: "Made for desktop", text: "Shortcuts, a sleep timer and your song on Discord" },
@@ -107,7 +107,7 @@ export type LandingCopy = typeof en
 const ko: LandingCopy = {
   meta: {
     title: "Sonnely",
-    description: "가사가 흐르고 앨범 커버가 화면을 채우는 Apple Music 플레이어. Windows·Mac·Linux 앱으로 들어요.",
+    description: "가사가 떠다니고 레코드가 도는 Apple Music 플레이어. 듣는 화면 10가지를 골라 들어요. Windows·Mac·Linux 앱이에요.",
   },
   header: {
     home: "Sonnely 소개",
@@ -118,13 +118,13 @@ const ko: LandingCopy = {
   },
   hero: {
     title: ["Apple Music을", "더 즐겁게"],
-    sub: "가사가 흐르고 앨범 커버가 화면을 채우는 플레이어. 가벼운 컴퓨터 앱으로 들어요.",
+    sub: "가사가 떠다니고, 레코드가 돌고, 커버가 화면을 채우는 플레이어. 가벼운 컴퓨터 앱으로 들어요.",
   },
   featuresTitle: "듣는 순간을 더 크게",
   features: {
     lyrics: { title: "흐르는 가사", text: "부르는 단어까지 따라 채워지는 실시간 가사" },
-    immersive: { title: "몰입 모드", text: "커버와 가사로 화면을 가득 채워서 들어요" },
-    shelf: { title: "진열대", text: "앨범 커버를 넘기면서 다음 곡을 골라요" },
+    modes: { title: "듣는 화면 10가지", text: "바이닐, 떠다니는 가사, 메시지, 진열대, 시계 등에서 골라요" },
+    light: { title: "커버 색으로 물드는 화면", text: "배경과 테두리 빛이 지금 듣는 커버 색을 따라가요" },
     library: { title: "내 보관함 그대로", text: "Apple Music 보관함·플레이리스트를 그대로 불러와요" },
     radio: { title: "신곡과 라디오", text: "새로 나온 곡, 차트, 라디오 방송을 한곳에서" },
     desktop: { title: "컴퓨터에 맞게", text: "단축키, 취침 타이머, 디스코드 프로필 표시" },

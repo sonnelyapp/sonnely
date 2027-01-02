@@ -1,0 +1,141 @@
+.stage {
+  --sz: min(68vw, 40vh, 19rem);
+  position: relative;
+  width: 100%;
+  flex-shrink: 0;
+  overflow-x: clip;
+  user-select: none;
+  touch-action: pan-y;
+  perspective: 1100px;
+  height: calc(var(--sz) * 1.42 + 8px);
+}
+
+@media (min-width: 768px) {
+  .stage {
+    --sz: min(34vw, 50vh, 27rem);
+  }
+}
+
+.grab {
+  cursor: grab;
+}
+
+.grab[data-dragging] {
+  cursor: grabbing;
+}
+
+.glow {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--sz) * 0.78);
+  z-index: 0;
+  width: calc(var(--sz) * 1.2);
+  height: calc(var(--sz) * 0.34);
+  pointer-events: none;
+  translate: -50% 0;
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in oklab, var(--strong) 34%, transparent),
+    transparent 72%
+  );
+  opacity: 0.5;
+}
+
+.cover {
+  position: absolute;
+  top: 0;
+  left: calc(50% - var(--sz) / 2);
+  width: var(--sz);
+  height: var(--sz);
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  outline: none;
+  will-change: transform;
+  transition:
+    transform 0.65s cubic-bezier(0.22, 1.08, 0.36, 1),
+    opacity 0.65s cubic-bezier(0.22, 1.08, 0.36, 1),
+    visibility 0.65s,
+    translate 0.28s ease;
+}
+
+.cover:focus-visible {
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.7);
+  border-radius: 14px;
+}
+
+.stage[data-dragging] .cover {
+  transition: none;
+}
+
+.stage:not([data-dragging]) .cover:hover:not([aria-current="true"]) {
+  translate: 0 -1.6%;
+}
+
+.art {
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.14),
+    0 16px 36px rgb(0 0 0 / 0.38);
+}
+
+.dim {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: var(--dim);
+  transition: opacity 0.65s cubic-bezier(0.22, 1.08, 0.36, 1);
+}
+
+.stage[data-dragging] .dim {
+  transition: none;
+}
+
+.sharp {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  animation: sharp-in 0.45s ease forwards;
+}
+
+@keyframes sharp-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.reflect {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 0;
+  width: 100%;
+  height: 30%;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cover,
+  .dim,
+  .sharp {
+    transition: none;
+    animation: none;
+  }
+
+  .sharp {
+    opacity: 1;
+  }
+
+  .stage:not([data-dragging]) .cover:hover:not([aria-current="true"]) {
+    translate: none;
+  }
+}

@@ -96,13 +96,13 @@ export function useLibrarySort<T>(tab: SortTab, items: T[], keysOf: (item: T) =>
 }
 
 const popupClass = cn(
-  "min-w-44 rounded-xl bg-popover p-1 text-popover-foreground shadow-xl ring-1 ring-foreground/10 outline-none",
+  "min-w-44 rounded-2xl bg-popover/80 backdrop-blur-2xl backdrop-saturate-150 p-1.5 text-popover-foreground shadow-xl ring-1 ring-foreground/10 outline-none",
   "origin-(--transform-origin) transition-[scale,opacity] duration-150",
   "data-[starting-style]:scale-95 data-[starting-style]:opacity-0 data-[ending-style]:scale-95 data-[ending-style]:opacity-0"
 )
 
 const itemClass = cn(
-  "flex h-9 w-full cursor-default items-center gap-2.5 rounded-lg px-2.5 text-sm outline-none select-none",
+  "flex h-9 w-full cursor-default items-center gap-2.5 rounded-xl px-2.5 text-sm outline-none select-none",
   "data-[highlighted]:bg-muted"
 )
 

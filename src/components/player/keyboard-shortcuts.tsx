@@ -113,9 +113,9 @@ export function ShortcutsSetting() {
   return (
     <section className="hidden flex-col gap-2 md:flex">
       <h2 className="px-1 text-sm font-semibold text-muted-foreground">{t.heading}</h2>
-      <dl className="divide-y overflow-hidden rounded-2xl border bg-card dark:divide-white/8 dark:border-transparent">
+      <dl className="divide-y overflow-hidden rounded-3xl border bg-card dark:divide-white/8 dark:border-transparent">
         {SHORTCUTS.map(({ keys, label }) => (
-          <div key={label} className="flex min-h-12 items-center px-4 text-[15px]">
+          <div key={label} className="flex min-h-12 items-center px-5 text-[15px]">
             <dt className="sr-only">{keys.join(" ")}</dt>
             <dd>{t[label]}</dd>
             <span className="ml-auto flex items-center gap-1" aria-hidden>

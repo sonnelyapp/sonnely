@@ -9,11 +9,11 @@ import { storedFlag, storedSetting } from "@/lib/stored-setting"
 import { usePlayer } from "./player-context"
 
 /** 잠자기 타이머 켜기/끄기 (기기에 저장, 기본은 꺼짐) */
-const enabledSetting = storedFlag("sonnely:sleep-timer", false)
+export const sleepTimerOn = storedFlag("sonnely:sleep-timer", false)
 
 /** 멈출 시각 "HH:MM" (24시간). 기본은 새벽 2시 */
 const DEFAULT_AT = "02:00"
-const atSetting = storedSetting<string>("sonnely:sleep-at", DEFAULT_AT, (raw) =>
+export const sleepTimerAt = storedSetting<string>("sonnely:sleep-at", DEFAULT_AT, (raw) =>
   /^([01]\d|2[0-3]):[0-5]\d$/.test(raw) ? raw : undefined
 )
 
@@ -36,8 +36,8 @@ function nextTime(at: string, from: number): number {
  * 브라우저 타이머는 백그라운드 탭에서 느려질 수 있어서, 남은 시간이 길면 1분마다 다시 재요.
  */
 export function SleepTimer() {
-  const enabled = enabledSetting.useValue()
-  const at = atSetting.useValue()
+  const enabled = sleepTimerOn.useValue()
+  const at = sleepTimerAt.useValue()
   const player = usePlayer()
   const locale = useLocale()
   const t = useT().settings.sleepTimer
@@ -78,8 +78,8 @@ export function SleepTimer() {
 
 /** 설정 > 잠자기 타이머: 켜기 스위치와 멈출 시각 */
 export function SleepTimerSetting() {
-  const enabled = enabledSetting.useValue()
-  const at = atSetting.useValue()
+  const enabled = sleepTimerOn.useValue()
+  const at = sleepTimerAt.useValue()
   const locale = useLocale()
   const t = useT().settings.sleepTimer
 
@@ -87,7 +87,7 @@ export function SleepTimerSetting() {
     <section className="flex flex-col gap-2">
       <h2 className="px-1 text-sm font-semibold text-muted-foreground">{t.heading}</h2>
       <SettingsList>
-        <SettingsSwitchRow label={t.label} checked={enabled} onChange={enabledSetting.set} />
+        <SettingsSwitchRow label={t.label} checked={enabled} onChange={sleepTimerOn.set} />
         {enabled && (
           <label className="flex min-h-13 w-full items-center px-4 text-[15px]">
             {t.stopAt}
@@ -97,7 +97,7 @@ export function SleepTimerSetting() {
               required
               value={at}
               onChange={(e) => {
-                if (e.target.value) atSetting.set(e.target.value)
+                if (e.target.value) sleepTimerAt.set(e.target.value)
               }}
               className="ml-auto rounded-md bg-muted px-2 py-1 text-sm tabular-nums [color-scheme:light] dark:[color-scheme:dark]"
             />

@@ -1,0 +1,230 @@
+/* Sizes follow the window, so the buttons keep the same share of a small and a full screen window */
+.scale {
+  --g: clamp(2.5rem, 1.9rem + 1.05vw, 3.25rem);
+  --gap: calc(var(--g) * 0.24);
+  --ink: rgb(255 255 255 / 0.92);
+  --dim: rgb(255 255 255 / 0.65);
+  --glass: rgb(255 255 255 / 0.13);
+  --glass-hover: rgb(255 255 255 / 0.22);
+  --solid: rgb(255 255 255 / 0.84);
+  --on-solid: rgb(20 20 22 / 0.88);
+  --track: rgb(255 255 255 / 0.2);
+  --level-color: rgb(255 255 255 / 0.88);
+  --edge: none;
+}
+/* On the pages around the player the buttons lie over covers and text of any color, so they are less see-through */
+.page {
+  --ink: rgb(22 22 26 / 0.88);
+  --dim: rgb(22 22 26 / 0.56);
+  --glass: rgb(255 255 255 / 0.74);
+  --glass-hover: rgb(255 255 255 / 0.96);
+  --solid: rgb(26 26 30 / 0.9);
+  --on-solid: rgb(255 255 255 / 0.96);
+  --track: rgb(22 22 26 / 0.15);
+  --level-color: rgb(22 22 26 / 0.84);
+  --edge: 0 0 0 1px rgb(0 0 0 / 0.07), 0 8px 26px rgb(0 0 0 / 0.14);
+}
+[data-theme="dark"] .page {
+  --ink: rgb(255 255 255 / 0.93);
+  --dim: rgb(255 255 255 / 0.62);
+  --glass: rgb(54 54 58 / 0.74);
+  --glass-hover: rgb(84 84 89 / 0.78);
+  --solid: rgb(255 255 255 / 0.88);
+  --on-solid: rgb(20 20 22 / 0.9);
+  --track: rgb(255 255 255 / 0.2);
+  --level-color: rgb(255 255 255 / 0.9);
+  --edge: inset 0 0 0 1px rgb(255 255 255 / 0.07), 0 8px 26px rgb(0 0 0 / 0.35);
+}
+
+.button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--g);
+  height: var(--g);
+  border-radius: 999px;
+  color: var(--ink);
+  background: var(--glass);
+  box-shadow: var(--edge);
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    opacity 0.25s,
+    scale 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.button:hover {
+  background: var(--glass-hover);
+}
+.button:active {
+  scale: 0.9;
+}
+.button:focus-visible,
+.volume:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.button:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+.button svg {
+  width: 42%;
+  height: 42%;
+}
+.button[data-big] {
+  width: calc(var(--g) * 1.28);
+  height: calc(var(--g) * 1.28);
+}
+.button[data-pill] {
+  width: auto;
+  padding-inline: calc(var(--g) * 0.46);
+  font-size: calc(var(--g) * 0.315);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.button[aria-pressed="true"],
+.button[data-popup-open] {
+  color: var(--on-solid);
+  background: var(--solid);
+}
+
+/* Only on the pages. On the now playing screen everything behind the buttons moves, and blurring it again and again is slow */
+.page .button,
+.page .volume {
+  backdrop-filter: blur(18px) saturate(1.5);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--gap);
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap);
+}
+/* Buttons at the right edge, where the settings panel opens over them */
+.side {
+  transition:
+    opacity 0.25s,
+    visibility 0.25s;
+}
+[data-panel-open] .side {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.volume {
+  position: relative;
+  width: var(--g);
+  height: calc(var(--g) * 2.95);
+  overflow: hidden;
+  border-radius: 999px;
+  cursor: ns-resize;
+  touch-action: none;
+  background: var(--glass);
+  box-shadow: var(--edge);
+  transition: scale 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.volume[data-dragging] {
+  scale: 1.06 1.03;
+}
+.volume[data-horizontal] {
+  width: calc(var(--g) * 2.95);
+  height: var(--g);
+  cursor: ew-resize;
+}
+.volume[data-horizontal][data-dragging] {
+  scale: 1.03 1.06;
+}
+/* The icon is drawn twice: a light one on the glass and a dark one that only shows over the filled part */
+.speaker {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--g) * 0.3);
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+}
+.volume[data-horizontal] .speaker {
+  inset: 0 auto 0 calc(var(--g) * 0.3);
+}
+.speaker svg {
+  width: calc(var(--g) * 0.42);
+  height: calc(var(--g) * 0.42);
+}
+.filled {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(calc(100% - var(--level) * 100%) 0 0 0);
+  transition: clip-path 0.18s ease-out;
+  background: var(--solid);
+}
+.volume[data-horizontal] .filled {
+  clip-path: inset(0 calc(100% - var(--level) * 100%) 0 0);
+}
+.filled .speaker {
+  color: var(--on-solid);
+}
+.volume[data-dragging] .filled {
+  transition: none;
+}
+
+.times {
+  color: var(--dim);
+}
+.seek {
+  --line: 4px;
+  position: relative;
+  width: 100%;
+  height: 1.25rem;
+  cursor: pointer;
+  touch-action: none;
+}
+.seek::before,
+.seek i {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: var(--line);
+  border-radius: 99px;
+  background: var(--track);
+  translate: 0 -50%;
+  transition: height 0.2s;
+}
+.seek i {
+  overflow: hidden;
+  background: none;
+}
+.seek i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 99px;
+  background: var(--level-color);
+  transform: translateX(calc(var(--at) * 100% - 100%));
+}
+.seek:hover,
+.seek:focus-within {
+  --line: 7px;
+}
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: inherit;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .volume,
+  .filled {
+    transition: none;
+  }
+}

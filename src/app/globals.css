@@ -46,7 +46,7 @@
    * 로고·버튼·재생 막대 같은 강조는 모두 흑백(밝은 모드 검정, 어두운 모드 흰색)이에요.
    * 디자인을 바꿀 때는 이 변수들만 고치면 전체에 반영돼요.
    */
-  --background: oklch(0.985 0.002 250);
+  --background: oklch(0.985 0 0);
   --foreground: oklch(0.2 0.008 265);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.2 0.008 265);
@@ -54,37 +54,38 @@
   --popover-foreground: oklch(0.2 0.008 265);
   --primary: oklch(0.2 0.008 265);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.955 0.004 250);
+  /* See-through, so the light behind the page shows through cards and buttons */
+  --secondary: oklch(0 0 0 / 6%);
   --secondary-foreground: oklch(0.2 0.008 265);
-  --muted: oklch(0.955 0.004 250);
+  --muted: oklch(0 0 0 / 6%);
   --muted-foreground: oklch(0.55 0.012 260);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.92 0.004 250);
+  --border: oklch(0 0 0 / 8%);
   --input: oklch(0.89 0.005 250);
   --ring: oklch(0.2 0.008 265 / 45%);
   --radius: 0.75rem;
-  --sidebar: oklch(0.975 0.002 250);
+  --sidebar: oklch(1 0 0 / 62%);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
   --background: oklch(0.13 0 0);
   --foreground: oklch(0.97 0 0);
-  --card: oklch(0.18 0 0);
+  --card: oklch(1 0 0 / 6%);
   --card-foreground: oklch(0.97 0 0);
-  --popover: oklch(0.2 0 0);
+  --popover: oklch(0.21 0 0);
   --popover-foreground: oklch(0.97 0 0);
   --primary: oklch(0.97 0 0);
   --primary-foreground: oklch(0.13 0 0);
-  --secondary: oklch(0.23 0 0);
+  --secondary: oklch(1 0 0 / 10%);
   --secondary-foreground: oklch(0.97 0 0);
-  --muted: oklch(0.23 0 0);
+  --muted: oklch(1 0 0 / 10%);
   --muted-foreground: oklch(0.7 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 14%);
   --ring: oklch(0.97 0 0 / 45%);
-  --sidebar: oklch(0.1 0 0);
+  --sidebar: oklch(1 0 0 / 5%);
 }
 
 @layer base {
@@ -100,7 +101,9 @@
 }
 /* 휴대폰 아래 탭 높이. 넓은 화면(md 이상)에서는 왼쪽 메뉴를 써서 0이에요 */
 :root {
-  --tabbar-h: calc(4rem + env(safe-area-inset-bottom));
+  --tabbar-h: calc(4.1rem + max(0.6rem, env(safe-area-inset-bottom)));
+  /* The menu on the left, with the gap around it */
+  --sidebar-w: 16rem;
   /* 아래 플레이어 높이 (플레이어가 나오면 5rem) */
   --player-h: 0px;
 }
@@ -111,9 +114,9 @@
   :root {
     --tabbar-h: 0px;
   }
-  /* 컴퓨터 화면의 재생 막대는 아래에서 1rem 띄워서 떠 있어요 (4.75rem + 1rem + 여유) */
+  /* 컴퓨터 화면의 재생 버튼은 아래에서 1rem 띄워서 떠 있어요 (3.6rem + 1rem + 여유) */
   :root:has([data-player-bar]) {
-    --player-h: 6.75rem;
+    --player-h: 5.75rem;
   }
 }
 
@@ -168,6 +171,24 @@ html[data-desktop] [data-player-bar] {
   transition: --np-c1 0.9s ease;
 }
 
+/* Everything but the song fades while the mouse rests. np-hide-mouse stays on touch screens */
+.np-hide {
+  transition: opacity 0.6s ease;
+}
+.np-root[data-idle] .np-hide:not(.np-hide-mouse, :focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .np-root[data-idle] {
+    cursor: none;
+  }
+  .np-root[data-idle] .np-hide-mouse:not(:focus-within) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
 /* 바탕이 커버 색으로 진해서, 기기 설정과 관계없이 어두운 화면용 글자색 세트를 써요 */
 .np-dark {
   color-scheme: dark;
@@ -217,53 +238,6 @@ html[data-desktop] [data-player-bar] {
   }
 }
 
-/* 몰입 모드 곡 카드: 커버 위 밝은 유리 */
-.np-card {
-  --foreground: oklch(0.18 0 0);
-  --muted-foreground: oklch(0.18 0 0 / 58%);
-  --muted: oklch(0 0 0 / 8%);
-  color: var(--foreground);
-  background: color-mix(in oklch, color-mix(in oklch, var(--np-c1) 28%, white) 78%, transparent);
-  border: 1px solid oklch(1 0 0 / 45%);
-  box-shadow:
-    0 10px 36px oklch(0 0 0 / 22%),
-    inset 0 1px 0 oklch(1 0 0 / 35%);
-  backdrop-filter: blur(28px) saturate(1.55);
-  -webkit-backdrop-filter: blur(28px) saturate(1.55);
-}
-
-/* 바이닐 모드: 판(돌아가는 부분)과 빛 반사(제자리)를 나눠서 진짜 LP처럼 보여요 */
-.np-disc {
-  border-radius: 9999px;
-  background:
-    radial-gradient(circle, transparent 0 30%, #0c0c0c 30.5% 31.5%, transparent 32%),
-    repeating-radial-gradient(circle, #121212 0 1px, #1c1c1c 1px 2px, #0b0b0b 2px 3.2px);
-  box-shadow:
-    inset 0 0 0 3px #1f1f1f,
-    inset 0 0 0 5px #0a0a0a;
-  animation: np-spin 3.2s linear infinite;
-}
-.np-disc[data-paused] {
-  animation-play-state: paused;
-}
-@keyframes np-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.np-sheen {
-  border-radius: 9999px;
-  background: conic-gradient(
-    from 20deg,
-    transparent 0 6%,
-    oklch(1 0 0 / 13%) 11%,
-    transparent 17% 52%,
-    oklch(1 0 0 / 10%) 58%,
-    transparent 64%
-  );
-  mask-image: radial-gradient(circle, transparent 0 30%, #000 31%);
-}
-
 /* 가사 줄: 역할이 바뀔 때 이전 줄이 위로 밀려 올라가는 느낌이 나도록.
  * filter 전환은 맥(WebKit)에서 글자 뒤 네모 레이어가 보여서 쓰지 않아요. */
 .np-lyric-line {
@@ -284,10 +258,35 @@ html[data-desktop] [data-player-bar] {
     opacity: 1 !important;
   }
 }
-/*
- * 지금 줄 뒤의 아주 약한 빛. 너무 세면 글자가 뿌옇게 보여서 거의 안 보이게 줄여 둬요.
- * filter: blur 는 맥에서 네모 박스로 보여서 text-shadow 만 써요.
- */
+/* Out of focus: see-through letters with a soft shadow in their place. CSS filters show a box behind the text on a Mac */
+.np-lyric-line[data-depth] {
+  --ink: var(--soft, var(--foreground));
+  --far: 0.055em;
+  color: transparent;
+  text-shadow: 0 0 var(--far) var(--ink);
+}
+.np-lyric-line[data-depth="2"] {
+  --far: 0.1em;
+}
+.np-lyric-line[data-depth="3"] {
+  --far: 0.15em;
+}
+.np-lyric-line[data-depth="4"] {
+  --far: 0.2em;
+}
+/* Someone is reading ahead or looking for a line to jump to */
+@media (hover: hover) {
+  .np-lyrics-box:hover .np-lyric-line[data-depth] {
+    color: var(--ink);
+    text-shadow: none;
+  }
+}
+/* Someone goes through the lines with the keyboard */
+.np-lyrics-box:has(:focus-visible) .np-lyric-line[data-depth] {
+  color: var(--ink);
+  text-shadow: none;
+}
+/* A word of the line that just became the current one is still soft for a moment */
 .np-glow {
   position: relative;
 }
@@ -298,21 +297,18 @@ html[data-desktop] [data-player-bar] {
   z-index: -1;
   white-space: nowrap;
   color: transparent;
-  text-shadow: 0 0 8px color-mix(in oklch, var(--foreground) 10%, transparent);
+  text-shadow: 0 0 0.06em var(--soft, var(--foreground));
+  opacity: 0;
   pointer-events: none;
-  animation: np-glow-in 0.55s ease both;
+  animation: np-glow-out 0.6s ease;
 }
-/* 가사 모드: 지금 한 줄만 더 또렷하게 */
+@keyframes np-glow-out {
+  from {
+    opacity: 0.5;
+  }
+}
 .np-lyric-spotlight {
   letter-spacing: -0.03em;
-}
-.np-lyric-spotlight .np-glow::before {
-  text-shadow: 0 0 10px color-mix(in oklch, var(--foreground) 14%, transparent);
-}
-@keyframes np-glow-in {
-  from {
-    opacity: 0;
-  }
 }
 .np-lyric-next {
   transition-delay: 0.04s;
@@ -352,8 +348,8 @@ html[data-desktop] [data-player-bar] {
   background: linear-gradient(
     90deg,
     var(--foreground) calc(var(--lp) - 6%),
-    color-mix(in oklch, var(--foreground) 88%, transparent) calc(var(--lp) - 1%),
-    color-mix(in oklch, var(--foreground) 42%, transparent) calc(var(--lp) + 6%)
+    color-mix(in oklab, var(--soft, var(--foreground)) 88%, transparent) calc(var(--lp) - 1%),
+    color-mix(in oklab, var(--soft, var(--foreground)) 40%, transparent) calc(var(--lp) + 6%)
   );
   -webkit-background-clip: text;
   background-clip: text;
@@ -373,9 +369,6 @@ html[data-desktop] [data-player-bar] {
   .np-root {
     transition: none;
   }
-  .np-disc {
-    animation: none;
-  }
   .np-glow::before,
   .np-dots-live {
     animation: none;
@@ -387,254 +380,6 @@ html[data-desktop] [data-player-bar] {
   .np-word[data-singing],
   .np-word[data-sung] {
     transform: none;
-  }
-}
-
-/* 움직이는 배경: 커버 여러 장이 어긋나게 밀리며 색이 섞여요 */
-.np-motion-wash {
-  background:
-    linear-gradient(125deg, var(--np-mix-0, #1a1218) 0%, transparent 58%),
-    linear-gradient(300deg, var(--np-mix-1, #12181a) 8%, transparent 62%),
-    linear-gradient(210deg, var(--np-mix-2, #14121a) 0%, #050505 70%);
-  opacity: 0.85;
-}
-/*
- * 움직이는 커버 배경: 전부 transform 계열(translate·rotate·scale·transform)이라 합성 스레드에서 돌아요.
- * 예전 JS 루프의 사인 항을 층마다 각자 주기의 왕복 애니메이션으로 옮겼어요 (반주기 = 시간).
- * 서로 다른 주기가 겹쳐서 같은 모양이 잘 반복되지 않아요.
- */
-.np-motion-a1 {
-  animation:
-    np-a-x1 6.6s cubic-bezier(0.37, 0, 0.63, 1) -3.3s infinite alternate,
-    np-a-x2 10.7s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate,
-    np-a-r1 8.2s cubic-bezier(0.37, 0, 0.63, 1) -4.1s infinite alternate;
-}
-.np-motion-a2 {
-  animation:
-    np-a-y1 4.7s cubic-bezier(0.37, 0, 0.63, 1) -2.35s infinite alternate,
-    np-a-y2 7.2s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate,
-    np-a-z 3.46s cubic-bezier(0.37, 0, 0.63, 1) -1.73s infinite alternate,
-    np-a-r2 12.9s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
-}
-.np-motion-b1 {
-  animation:
-    np-b-x1 6s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate,
-    np-b-x2 9.1s cubic-bezier(0.37, 0, 0.63, 1) -4.55s infinite alternate,
-    np-b-r1 9.4s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate;
-  animation-direction: alternate-reverse, alternate, alternate-reverse;
-}
-.np-motion-b2 {
-  animation:
-    np-b-y1 5.3s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate,
-    np-b-y2 10.1s cubic-bezier(0.37, 0, 0.63, 1) -5.05s infinite alternate,
-    np-b-z 4.1s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate,
-    np-b-r2 14.8s cubic-bezier(0.37, 0, 0.63, 1) -7.4s infinite alternate;
-}
-.np-motion-c1 {
-  animation:
-    np-c-x1 8.5s cubic-bezier(0.37, 0, 0.63, 1) -2s infinite alternate,
-    np-c-x2 13.2s cubic-bezier(0.37, 0, 0.63, 1) 0s infinite alternate,
-    np-c-r1 11.9s cubic-bezier(0.37, 0, 0.63, 1) -5.95s infinite alternate;
-}
-.np-motion-c2 {
-  animation:
-    np-c-y1 6.6s cubic-bezier(0.37, 0, 0.63, 1) -1s infinite alternate,
-    np-c-y2 11.3s cubic-bezier(0.37, 0, 0.63, 1) -5.65s infinite alternate,
-    np-c-z 5s cubic-bezier(0.37, 0, 0.63, 1) -2.5s infinite alternate;
-}
-.np-motion-breath {
-  animation:
-    np-breath-1 0.88s cubic-bezier(0.37, 0, 0.63, 1) -0.44s infinite alternate,
-    np-breath-2 1.41s cubic-bezier(0.37, 0, 0.63, 1) -0.7s infinite alternate;
-}
-/* 일시정지·창 숨김이면 멈춰서 새 프레임을 안 만들어요 */
-.np-motion-bg[data-paused] .np-motion-anim {
-  animation-play-state: paused;
-}
-@keyframes np-a-x1 {
-  from {
-    translate: -14% 0;
-  }
-  to {
-    translate: 14% 0;
-  }
-}
-@keyframes np-a-x2 {
-  from {
-    transform: translateX(-8%);
-  }
-  to {
-    transform: translateX(8%);
-  }
-}
-@keyframes np-a-r1 {
-  from {
-    rotate: -5.5deg;
-  }
-  to {
-    rotate: 5.5deg;
-  }
-}
-@keyframes np-a-y1 {
-  from {
-    translate: 0 -16%;
-  }
-  to {
-    translate: 0 16%;
-  }
-}
-@keyframes np-a-y2 {
-  from {
-    transform: translateY(-11%);
-  }
-  to {
-    transform: translateY(11%);
-  }
-}
-@keyframes np-a-z {
-  from {
-    scale: 1.18;
-  }
-  to {
-    scale: 1.38;
-  }
-}
-@keyframes np-a-r2 {
-  from {
-    rotate: -2.8deg;
-  }
-  to {
-    rotate: 2.8deg;
-  }
-}
-@keyframes np-b-x1 {
-  from {
-    translate: -16% 0;
-  }
-  to {
-    translate: 16% 0;
-  }
-}
-@keyframes np-b-x2 {
-  from {
-    transform: translateX(-9%);
-  }
-  to {
-    transform: translateX(9%);
-  }
-}
-@keyframes np-b-r1 {
-  from {
-    rotate: -7deg;
-  }
-  to {
-    rotate: 7deg;
-  }
-}
-@keyframes np-b-y1 {
-  from {
-    translate: 0 -18%;
-  }
-  to {
-    translate: 0 18%;
-  }
-}
-@keyframes np-b-y2 {
-  from {
-    transform: translateY(-10%);
-  }
-  to {
-    transform: translateY(10%);
-  }
-}
-@keyframes np-b-z {
-  from {
-    scale: 1.3;
-  }
-  to {
-    scale: 1.54;
-  }
-}
-@keyframes np-b-r2 {
-  from {
-    rotate: -3.2deg;
-  }
-  to {
-    rotate: 3.2deg;
-  }
-}
-@keyframes np-c-x1 {
-  from {
-    translate: -12% 0;
-  }
-  to {
-    translate: 12% 0;
-  }
-}
-@keyframes np-c-x2 {
-  from {
-    transform: translateX(-7%);
-  }
-  to {
-    transform: translateX(7%);
-  }
-}
-@keyframes np-c-r1 {
-  from {
-    rotate: -4.5deg;
-  }
-  to {
-    rotate: 4.5deg;
-  }
-}
-@keyframes np-c-y1 {
-  from {
-    translate: 0 -14%;
-  }
-  to {
-    translate: 0 14%;
-  }
-}
-@keyframes np-c-y2 {
-  from {
-    transform: translateY(-9%);
-  }
-  to {
-    transform: translateY(9%);
-  }
-}
-@keyframes np-c-z {
-  from {
-    scale: 1.09;
-  }
-  to {
-    scale: 1.27;
-  }
-}
-@keyframes np-breath-1 {
-  from {
-    scale: 0.957;
-  }
-  to {
-    scale: 1.043;
-  }
-}
-@keyframes np-breath-2 {
-  from {
-    transform: scale(0.975);
-  }
-  to {
-    transform: scale(1.025);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .np-motion-anim {
-    animation: none;
-  }
-  .np-motion-a2,
-  .np-motion-b2,
-  .np-motion-c2 {
-    scale: 1.25;
   }
 }
 

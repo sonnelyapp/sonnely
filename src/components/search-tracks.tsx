@@ -19,7 +19,7 @@ export function SearchTracks({ tracks }: { tracks: Track[] }) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-bold">{t.songs}</h2>
+      <h2 className="text-[1.375rem] font-bold tracking-tight">{t.songs}</h2>
       <ul className="grid grid-cols-1 gap-x-10 lg:grid-cols-2">
         {visible.map((t) => (
           <TrackRow key={t.id} track={t} queue={tracks} showAlbum={false} />

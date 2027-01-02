@@ -19,10 +19,13 @@ const ACCENTED_LATIN = /[\u00c0-\u024f\u0300-\u036f\u1e00-\u1eff]/
 
 /** Opacity by distance from the current line. Lines further away are hidden */
 const OPACITY = {
-  panel: [1, 0.38, 0.24, 0.16, 0.12],
-  side: [1, 0.36, 0.22, 0.16, 0.12],
-  focus: [1, 0.28, 0.12],
+  panel: [1, 0.5, 0.38, 0.28, 0.2],
+  side: [1, 0.5, 0.38, 0.28, 0.2],
+  focus: [1, 0.44, 0.28, 0.16],
 }
+
+/** Lines further away are more out of focus, up to this many steps (globals.css) */
+const MAX_DEPTH = 4
 
 function lineRole(synced: boolean, index: number, active: number): LineRole {
   if (!synced) return "plain"
@@ -144,6 +147,7 @@ export function LyricsView({
             const role = lineRole(synced, i, active)
             const steps = Math.abs(i - active)
             const shared = { index: i, role, opacity: opacities[steps] ?? 0, variant, onSeek: seekToLine }
+            const depth = synced && steps > 0 ? Math.min(steps, MAX_DEPTH) : undefined
             return line.spacer ? (
               <Interlude key={i} {...shared} time={line.time} until={lines[i + 1]?.time ?? null} />
             ) : (
@@ -155,6 +159,7 @@ export function LyricsView({
                 words={role === "active" ? words : undefined}
                 reading={readings?.[i]}
                 next={role === "upcoming" && steps === 1}
+                depth={depth}
               />
             )
           })}

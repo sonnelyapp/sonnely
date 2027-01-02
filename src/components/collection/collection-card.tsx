@@ -3,6 +3,11 @@ import { IntentLink } from "@/components/intent-link"
 import { releaseYear } from "@/lib/format"
 import type { ArtistSummary, Collection } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import styles from "./featured-card.module.css"
+
+/** The cover grows a little inside its frame under the mouse */
+export const coverZoom =
+  "[&_img]:transition-[scale] [&_img]:duration-500 [&_img]:ease-out group-hover:[&_img]:scale-105 motion-reduce:[&_img]:transition-none motion-reduce:group-hover:[&_img]:scale-100"
 
 export function CollectionCard({
   item,
@@ -20,10 +25,10 @@ export function CollectionCard({
       <CoverArt
         hue={item.coverHue}
         src={item.coverUrl}
-        className="w-full rounded-lg shadow-sm transition-[filter] group-hover:brightness-90"
+        className={cn("w-full rounded-2xl shadow-md shadow-black/10", coverZoom)}
       />
       <span className="min-w-0">
-        <span className="block truncate text-sm font-semibold group-hover:underline">{item.title}</span>
+        <span className="block truncate text-sm font-semibold">{item.title}</span>
         {sub && <span className="block truncate text-xs text-muted-foreground">{sub}</span>}
       </span>
     </IntentLink>
@@ -44,7 +49,7 @@ export function ArtistCard({ artist, className }: { artist: ArtistSummary; class
             alt=""
             loading="lazy"
             decoding="async"
-            className="absolute inset-0 size-full object-cover transition-[filter] group-hover:brightness-90"
+            className="absolute inset-0 size-full object-cover transition-[scale] duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           />
         ) : (
           <span className="absolute inset-0 grid place-items-center text-3xl font-bold text-muted-foreground">
@@ -53,7 +58,7 @@ export function ArtistCard({ artist, className }: { artist: ArtistSummary; class
         )}
       </span>
       <span className="w-full min-w-0">
-        <span className="block truncate text-sm font-semibold group-hover:underline">{artist.name}</span>
+        <span className="block truncate text-sm font-semibold">{artist.name}</span>
         {artist.genre && <span className="block truncate text-xs text-muted-foreground">{artist.genre}</span>}
       </span>
     </IntentLink>
@@ -61,8 +66,8 @@ export function ArtistCard({ artist, className }: { artist: ArtistSummary; class
 }
 
 /**
- * 홈 맨 위 추천처럼 크게 보여주는 세로 카드의 겉모습.
- * 정사각 커버 아래를 같은 커버를 흐리게 늘린 색으로 채우고, 그 위에 작은 설명 + 제목을 얹어요.
+ * 홈 맨 위 추천처럼 크게 보여주는 카드의 겉모습.
+ * 커버가 같은 커버를 흐리게 늘린 색으로 녹아들고, 그 위에 작은 설명 + 제목을 얹어요.
  * 앨범·플레이리스트(링크)와 라디오 스테이션(버튼)이 같이 써요.
  */
 export function FeaturedCardBody({
@@ -81,45 +86,32 @@ export function FeaturedCardBody({
 }) {
   return (
     <>
-      <CoverArt
-        hue={coverHue}
-        src={coverUrl}
-        plain
-        className="absolute inset-0 -z-10 size-full scale-125 rounded-none blur-2xl saturate-150"
-      />
-      <CoverArt hue={coverHue} src={coverUrl} className="w-full rounded-none transition-[filter] group-hover:brightness-90">
+      <CoverArt hue={coverHue} src={coverUrl} plain className={cn("absolute", styles.colors)} />
+      <CoverArt hue={coverHue} src={coverUrl} className={cn("absolute", styles.cover)}>
         {children}
       </CoverArt>
-      <span className="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-gradient-to-t from-black/75 via-black/45 to-transparent px-3.5 pt-12 pb-3.5 text-left text-white">
-        {caption && <span className="truncate text-xs text-white/75">{caption}</span>}
-        <span className="line-clamp-2 text-[15px] leading-snug font-bold">{title}</span>
+      <span className={styles.text}>
+        {caption && <span className={styles.caption}>{caption}</span>}
+        <span className={styles.name}>{title}</span>
       </span>
     </>
   )
 }
 
-export const featuredCardClass =
-  "group relative isolate block aspect-[4/5] overflow-hidden rounded-2xl shadow-sm ring-1 ring-foreground/10"
+export const featuredCardClass = styles.card
 
 /** 홈 맨 위 추천처럼 크게 보여주는 앨범·플레이리스트 카드 */
 export function FeaturedCard({
   item,
-  caption,
-  className,
+  wide = false,
 }: {
   item: Collection
-  /** 제목 위 작은 글씨 (예: "나만을 위한 추천"). 없으면 큐레이터·아티스트 */
-  caption?: string
-  className?: string
+  /** As wide as two cards on a large screen */
+  wide?: boolean
 }) {
   return (
-    <IntentLink href={item.href} className={cn(featuredCardClass, className)}>
-      <FeaturedCardBody
-        coverHue={item.coverHue}
-        coverUrl={item.coverUrl}
-        caption={caption ?? item.subtitle}
-        title={item.title}
-      />
+    <IntentLink href={item.href} data-wide={wide ? "" : undefined} className={featuredCardClass}>
+      <FeaturedCardBody coverHue={item.coverHue} coverUrl={item.coverUrl} caption={item.subtitle} title={item.title} />
     </IntentLink>
   )
 }

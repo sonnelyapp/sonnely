@@ -2,7 +2,7 @@
 
 import { Fragment, useRef, useState } from "react"
 import Link from "next/link"
-import { LoaderCircle, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX, X } from "lucide-react"
+import { X } from "lucide-react"
 
 import { CoverArt } from "@/components/cover-art"
 import { albumHref, artistHref, formatDuration, formatReleaseDate } from "@/lib/format"
@@ -11,13 +11,20 @@ import type { Lyrics } from "@/lib/lyrics/format"
 import type { Track } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { autoplaySetting } from "./autoplay"
-import { LiveBadge } from "./live-badge"
+import glass from "./glass/glass.module.css"
+import { SeekLine, Transport } from "./glass/transport"
 import { LyricsView } from "./lyrics-view"
-import { RepeatButton, ShuffleButton } from "./play-mode-buttons"
 import { usePlayer } from "./player-context"
-import { ElapsedTime, RemainingTime, SeekSlider, VolumeSlider } from "./sliders"
 
 /** 재생 화면 여러 모드가 같이 쓰는 조각: 곡 제목, 재생 컨트롤, 옆 칸(가사·다음 곡·곡 정보) */
+
+const TITLE_SIZE = {
+  xl: "text-2xl md:text-[clamp(1.9rem,3vw,3.2rem)] md:leading-[1.16]",
+  lg: "text-2xl md:text-[1.75rem]",
+  md: "text-xl",
+  sm: "text-base",
+}
+const ARTIST_SIZE = { xl: "text-base md:text-lg", lg: "text-base", md: "text-sm", sm: "text-xs" }
 
 export function TrackInfo({
   track,
@@ -26,7 +33,7 @@ export function TrackInfo({
 }: {
   track: Track
   onNavigate: () => void
-  size?: "lg" | "md" | "sm"
+  size?: "xl" | "lg" | "md" | "sm"
 }) {
   return (
     <div className="min-w-0">
@@ -35,7 +42,7 @@ export function TrackInfo({
         onClick={onNavigate}
         className={cn(
           "block truncate font-extrabold tracking-tight hover:underline",
-          size === "lg" ? "text-2xl md:text-[1.75rem]" : size === "md" ? "text-xl" : "text-base"
+          TITLE_SIZE[size]
         )}
       >
         {track.title}
@@ -45,7 +52,7 @@ export function TrackInfo({
         onClick={onNavigate}
         className={cn(
           "mt-0.5 block truncate font-semibold text-muted-foreground hover:text-foreground hover:underline",
-          size === "lg" ? "text-base" : size === "md" ? "text-sm" : "text-xs"
+          ARTIST_SIZE[size]
         )}
       >
         {track.artistName}
@@ -54,87 +61,12 @@ export function TrackInfo({
   )
 }
 
-export const SLIDER_CLASS =
-  "[&_[data-slot=slider-range]]:bg-foreground [&_[data-slot=slider-thumb]]:border-0 [&_[data-slot=slider-thumb]]:bg-foreground [&_[data-slot=slider-track]]:bg-foreground/15"
-
-export function Controls({ compact = false }: { compact?: boolean }) {
-  const { current, station, isPlaying, loading, volume, toggle, next, prev, toggleMute } = usePlayer()
-  const t = useT()
-  if (!current) return null
-  const live = station?.isLive === true
-
+/** Seek line and the round playback buttons, the same in every mode */
+export function Controls({ className }: { className?: string }) {
   return (
-    <div className={cn("flex flex-col", compact ? "gap-3" : "gap-4")}>
-      {live ? (
-        <LiveBadge className="self-center" />
-      ) : (
-        <div>
-          <SeekSlider className={SLIDER_CLASS} />
-          <div className="mt-2 flex justify-between text-xs font-semibold text-muted-foreground tabular-nums">
-            <span>
-              <ElapsedTime />
-            </span>
-            <span>
-              <RemainingTime />
-            </span>
-          </div>
-        </div>
-      )}
-
-      <div className={cn("flex items-center justify-between", compact ? "px-1" : "px-2")}>
-        <ShuffleButton className="size-10" iconClassName="size-5" />
-        <button
-          type="button"
-          onClick={prev}
-          disabled={live}
-          aria-label={t.player.previous}
-          className="grid size-12 place-items-center rounded-full hover:bg-foreground/10 disabled:opacity-35"
-        >
-          <SkipBack className="size-6 fill-current" />
-        </button>
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={loading ? t.player.loading : isPlaying ? t.player.pause : t.player.play}
-          className={cn(
-            "grid place-items-center rounded-full bg-foreground text-background transition-transform hover:scale-105 active:scale-95",
-            compact ? "size-14" : "size-16"
-          )}
-        >
-          {loading ? (
-            <LoaderCircle className="size-7 animate-spin" />
-          ) : isPlaying ? (
-            <Pause className="size-7 fill-current" />
-          ) : (
-            <Play className="size-7 translate-x-0.5 fill-current" />
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={next}
-          disabled={live}
-          aria-label={t.player.next}
-          className="grid size-12 place-items-center rounded-full hover:bg-foreground/10 disabled:opacity-35"
-        >
-          <SkipForward className="size-6 fill-current" />
-        </button>
-        <RepeatButton className="size-10" iconClassName="size-5" />
-      </div>
-
-      {/* 볼륨은 컴퓨터에서만 (휴대폰은 기기 버튼으로 조절해요) */}
-      {!compact && (
-        <div className="hidden items-center gap-3 text-muted-foreground md:flex">
-          <button
-            type="button"
-            onClick={toggleMute}
-            aria-label={volume > 0 ? t.player.mute : t.player.unmute}
-            className="hover:text-foreground"
-          >
-            {volume > 0 ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
-          </button>
-          <VolumeSlider className={SLIDER_CLASS} />
-        </div>
-      )}
+    <div className={cn(glass.scale, glass.stack, "np-hide np-hide-mouse", className)}>
+      <SeekLine className="mb-0.5 w-[min(100%,24rem)]" />
+      <Transport />
     </div>
   )
 }
@@ -164,7 +96,10 @@ export function SidePanel({
 
   return (
     <section className={cn("flex min-h-0 flex-1 flex-col", className)}>
-      <div role="tablist" className="flex shrink-0 gap-6 text-sm font-bold">
+      <div
+        role="tablist"
+        className="np-hide np-hide-mouse flex shrink-0 gap-0.5 self-start rounded-full bg-white/8 p-1 text-[0.8rem] font-bold"
+      >
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -173,10 +108,8 @@ export function SidePanel({
             aria-selected={panel === t.id}
             onClick={() => setPicked(t.id)}
             className={cn(
-              "relative pb-2 transition-colors",
-              panel === t.id
-                ? "text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full after:bg-primary"
-                : "text-muted-foreground hover:text-foreground"
+              "rounded-full px-4 py-1.5 transition-colors",
+              panel === t.id ? "bg-white/16 text-foreground" : "text-white/55 hover:text-foreground"
             )}
           >
             {t.label}

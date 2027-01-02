@@ -1,0 +1,68 @@
+/* Registered as colors, so the light changes slowly from one cover to the next */
+@property --light-1 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@property --light-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+.light {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.3;
+  background:
+    radial-gradient(
+      78rem 36rem at 74% -11rem,
+      var(--light-1),
+      color-mix(in srgb, var(--light-1) 55%, transparent) 32%,
+      color-mix(in srgb, var(--light-1) 18%, transparent) 62%,
+      transparent
+    ),
+    radial-gradient(
+      56rem 44rem at -6rem 12%,
+      var(--light-2),
+      color-mix(in srgb, var(--light-2) 48%, transparent) 34%,
+      color-mix(in srgb, var(--light-2) 14%, transparent) 66%,
+      transparent
+    );
+  transition:
+    opacity 1.2s ease,
+    --light-1 1.2s ease,
+    --light-2 1.2s ease;
+  animation: appear 1.2s ease backwards;
+}
+[data-theme="dark"] .light {
+  opacity: 0.34;
+}
+/* Nothing is playing, so the page stays close to plain black or white */
+.light[data-faint],
+[data-theme="dark"] .light[data-faint] {
+  opacity: 0.15;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .light {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* Fine grain, because a long dark gradient shows steps without it */
+.light::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.16;
+  mix-blend-mode: overlay;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}

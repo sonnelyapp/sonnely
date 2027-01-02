@@ -1,5 +1,6 @@
 "use client"
 
+import { PageTint } from "@/components/ambient/page-tint"
 import { ArtistCard } from "@/components/collection/collection-card"
 import { ShelfSection } from "@/components/collection/shelf-section"
 import { SearchBox } from "@/components/search-box"
@@ -15,7 +16,7 @@ function SearchField({ query }: { query: string }) {
       defaultValue={query}
       autoFocus={!query}
       className="max-w-2xl"
-      inputClassName="h-12 text-base pl-10"
+      inputClassName="h-13 text-base pl-11"
     />
   )
 }
@@ -48,8 +49,11 @@ export function SearchResultsBody({
   const empty = tracks.length + artists.length + albums.length + playlists.length === 0
   return (
     <>
+      {(tracks[0] ?? albums[0]) && (
+        <PageTint hue={(tracks[0] ?? albums[0]).coverHue} src={(tracks[0] ?? albums[0]).coverUrl} faint />
+      )}
       <SearchField query={query} />
-      <h1 className="text-2xl font-extrabold tracking-tight">{t.search.resultsFor(query)}</h1>
+      <h1 className="text-3xl font-extrabold tracking-[-0.03em]">{t.search.resultsFor(query)}</h1>
 
       {empty && <p className="py-12 text-center text-sm text-muted-foreground">{t.search.noResults}</p>}
 

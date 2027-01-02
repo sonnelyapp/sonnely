@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useRef, useState } from "react"
+import { type ReactElement, useRef, useState } from "react"
 
 import { Menu } from "@base-ui/react/menu"
 import {
@@ -47,15 +47,19 @@ type Playlist = { id: string; name: string }
 export function TrackMenu({
   track,
   className,
+  trigger,
   onRemoveFromPlaylist,
 }: {
   track: Track
   className?: string
+  /** Button in the settings panel of the now playing screen. The menu then opens upward, above that panel */
+  trigger?: ReactElement
   onRemoveFromPlaylist?: () => void
 }) {
   const { status, music, authorized, connect, libraryChanged } = useAppleMusic()
   const { notify, playNext, playLater } = usePlayer()
   const t = useT()
+  const layer = trigger ? "np-dark z-[80]" : "z-50"
   const [inLibrary, setInLibrary] = useState<boolean | null>(null)
   const [loved, setLovedState] = useState<boolean | null>(null)
   const [playlists, setPlaylists] = useState<Playlist[] | null>(null)
@@ -120,17 +124,27 @@ export function TrackMenu({
           afterClose.current = null
         }}
       >
-        <Menu.Trigger
-          aria-label={t.track.more(track.title)}
-          className={cn(
-            "grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:bg-muted data-[popup-open]:text-foreground [&_svg]:size-4",
-            className
-          )}
-        >
-          <Ellipsis />
-        </Menu.Trigger>
+        {trigger ? (
+          <Menu.Trigger render={trigger} />
+        ) : (
+          <Menu.Trigger
+            aria-label={t.track.more(track.title)}
+            className={cn(
+              "grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[popup-open]:bg-muted data-[popup-open]:text-foreground [&_svg]:size-4",
+              className
+            )}
+          >
+            <Ellipsis />
+          </Menu.Trigger>
+        )}
         <Menu.Portal>
-          <Menu.Positioner side="bottom" align="end" sideOffset={4} collisionPadding={8} className="z-50">
+          <Menu.Positioner
+            side={trigger ? "top" : "bottom"}
+            align="end"
+            sideOffset={trigger ? 8 : 4}
+            collisionPadding={8}
+            className={layer}
+          >
             <Menu.Popup className={menuPopupClass}>
               <Menu.Item className={menuItemClass} disabled={!isPlayable(track)} onClick={() => playNext(track)}>
                 <ListStart />
@@ -196,6 +210,7 @@ export function TrackMenu({
                   </Menu.Item>
 
                   <AddToPlaylistMenu
+                    layer={layer}
                     playlists={playlists}
                     disabled={!canSave}
                     onCreate={() => {
@@ -249,11 +264,13 @@ export function TrackMenu({
 }
 
 function AddToPlaylistMenu({
+  layer,
   playlists,
   disabled,
   onCreate,
   onAdd,
 }: {
+  layer: string
   playlists: Playlist[] | null
   disabled: boolean
   onCreate: () => void
@@ -268,7 +285,7 @@ function AddToPlaylistMenu({
         <ChevronRight className="ml-auto" />
       </Menu.SubmenuTrigger>
       <Menu.Portal>
-        <Menu.Positioner side="right" align="start" sideOffset={-4} collisionPadding={8} className="z-50">
+        <Menu.Positioner side="right" align="start" sideOffset={-4} collisionPadding={8} className={layer}>
           <Menu.Popup className={menuPopupClass}>
             <Menu.Item className={menuItemClass} onClick={onCreate}>
               <Plus />

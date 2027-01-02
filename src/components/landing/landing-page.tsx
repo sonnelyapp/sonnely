@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Expand, GalleryHorizontal, Keyboard, Library, MicVocal, Radio } from "lucide-react"
+import { GalleryHorizontal, Keyboard, Library, MicVocal, Palette, Radio } from "lucide-react"
 
 import { latestDesktopVersion } from "@/lib/desktop-version"
 import { LANDING_ORIGIN } from "@/lib/site"
@@ -11,8 +11,8 @@ import { SiteFooter, SiteHeader } from "./site-chrome"
 
 const FEATURE_ICONS = {
   lyrics: MicVocal,
-  immersive: Expand,
-  shelf: GalleryHorizontal,
+  modes: GalleryHorizontal,
+  light: Palette,
   library: Library,
   radio: Radio,
   desktop: Keyboard,

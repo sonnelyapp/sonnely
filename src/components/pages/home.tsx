@@ -1,5 +1,6 @@
 "use client"
 
+import { PageTint } from "@/components/ambient/page-tint"
 import { SectionHeader } from "@/components/section-header"
 import { useT } from "@/lib/i18n/locale"
 import type { Collection, Track } from "@/lib/types"
@@ -50,6 +51,7 @@ export function HomeChartsBody({
   const t = useT()
   return (
     <>
+      {playlists[0] && <PageTint hue={playlists[0].coverHue} src={playlists[0].coverUrl} faint />}
       <FeaturedShelf title={t.home.popularPlaylists} items={playlists} />
 
       <section className="flex flex-col gap-3">

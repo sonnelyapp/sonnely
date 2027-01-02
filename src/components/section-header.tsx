@@ -18,7 +18,7 @@ export function SectionHeader({
   const seeAll = useT().collection.seeAll
   return (
     <div className="flex items-baseline gap-3">
-      <h2 className="shrink-0 text-xl font-bold tracking-tight">{title}</h2>
+      <h2 className="shrink-0 text-[1.375rem] font-bold tracking-tight">{title}</h2>
       {description && <p className="min-w-0 truncate text-sm text-muted-foreground">{description}</p>}
       {href && (
         <Link

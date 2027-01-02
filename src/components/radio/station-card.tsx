@@ -29,7 +29,7 @@ export function StationCard({ station }: { station: Station }) {
 
   return (
     <button type="button" {...buttonProps} className="group/track flex min-w-0 flex-col gap-2 text-left">
-      <CoverArt hue={station.coverHue} src={station.coverUrl} className="w-full rounded-lg shadow-sm">
+      <CoverArt hue={station.coverHue} src={station.coverUrl} className="w-full rounded-2xl shadow-md shadow-black/10">
         <PlayOverlay {...overlayProps} size="lg" />
       </CoverArt>
       <span className="min-w-0">
@@ -47,11 +47,16 @@ export function StationCard({ station }: { station: Station }) {
   )
 }
 
-export function FeaturedStationCard({ station, className }: { station: Station; className?: string }) {
+export function FeaturedStationCard({ station, wide = false }: { station: Station; wide?: boolean }) {
   const { buttonProps, overlayProps, caption } = useStationPlayback(station)
 
   return (
-    <button type="button" {...buttonProps} className={cn(featuredCardClass, "group/track w-full", className)}>
+    <button
+      type="button"
+      {...buttonProps}
+      data-wide={wide ? "" : undefined}
+      className={cn(featuredCardClass, "group/track w-full")}
+    >
       <FeaturedCardBody
         coverHue={station.coverHue}
         coverUrl={station.coverUrl}

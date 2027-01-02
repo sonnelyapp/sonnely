@@ -1,3 +1,4 @@
+import { AmbientLight } from "@/components/ambient/ambient-light"
 import { AppleMusicProvider } from "@/components/apple/apple-music-provider"
 import { ConnectionLostNotice } from "@/components/apple/connection-lost-notice"
 import { BottomTabs } from "@/components/bottom-tabs"
@@ -28,6 +29,7 @@ export default function PlayerLayout({ children }: LayoutProps<"/">) {
       <script dangerouslySetInnerHTML={{ __html: LOCALE_SCRIPT }} />
       <LocaleWatcher />
       <PlayerProvider>
+        <AmbientLight />
         {/* 컴퓨터 화면: 왼쪽 메뉴 + 오른쪽 본문. 휴대폰: 본문만 (메뉴는 아래 탭) */}
         <div className="flex flex-1">
           <SiteSidebar />

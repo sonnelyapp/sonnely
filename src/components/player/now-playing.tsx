@@ -111,11 +111,9 @@ export function NowPlaying({ onClose }: { onClose: () => void }) {
       className="np-root np-dark fixed inset-0 z-[60] flex animate-in flex-col overflow-hidden bg-background text-foreground select-none duration-300 slide-in-from-bottom"
       style={{ "--np-c1": colors.base, "--strong": tones.strong, "--soft": tones.soft } as CSSProperties}
     >
-      {mode === "immersive" && <CoverBackdrop track={current} />}
+      {mode === "immersive" && <CoverBackdrop track={current} palette={colors.palette} />}
       {mode === "cover" && <CoverField track={current} colors={colors} playing={isPlaying} />}
-      {(smoke || snow) && (
-        <Ambience colors={colors} coverUrl={current.coverUrl} playing={isPlaying} smoke={smoke} snow={snow} />
-      )}
+      <Ambience colors={colors} coverUrl={current.coverUrl} playing={isPlaying} smoke={smoke} snow={snow} />
       <EdgeGlow track={current} colors={colors} />
 
       <div className="relative flex min-h-0 flex-1 flex-col">

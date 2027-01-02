@@ -14,6 +14,8 @@ import type { ModeProps } from "./types"
 import styles from "./vinyl.module.css"
 
 const MAX_RECORD_PX = 1200
+/** A cover that takes longer than this is added to the label later */
+const COVER_WAIT_MS = 150
 
 /** The record and the light on it, drawn again only for another song, color or size */
 const Disc = memo(function Disc({ track, strong, soft }: { track: Track; strong: string; soft: string }) {
@@ -23,36 +25,46 @@ const Disc = memo(function Disc({ track, strong, soft }: { track: Track; strong:
 
   useEffect(() => {
     let alive = true
-    let timer = 0
     let cover: HTMLImageElement | null = null
+    let drawnPx = 0
+    const canvas = record.current
+    const size = () => Math.min(MAX_RECORD_PX, Math.round((canvas?.clientWidth ?? 0) * (window.devicePixelRatio || 1)))
     const draw = () => {
-      if (!alive || !record.current || !sheen.current) return
-      const px = Math.min(MAX_RECORD_PX, Math.round(record.current.clientWidth * (window.devicePixelRatio || 1)))
-      if (px < 2) return
-      drawRecord(record.current, px, cover, strong)
-      drawSheen(sheen.current, Math.round(px / 2), soft)
+      const px = size()
+      if (!alive || !canvas || !sheen.current || px < 2) return
+      drawnPx = px
+      try {
+        drawRecord(canvas, px, cover, strong)
+        drawSheen(sheen.current, Math.round(px / 2), soft)
+      } catch {
+        // An old browser without these gradients shows a plain record
+      }
     }
-    draw()
+    let timer = window.setTimeout(draw, src ? COVER_WAIT_MS : 0)
+    const drawSoon = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(draw, COVER_WAIT_MS)
+    }
     if (src) {
       const img = new Image()
       img.src = src
       img.decode().then(
         () => {
           cover = img
+          window.clearTimeout(timer)
           draw()
         },
         () => undefined
       )
     }
-    const onResize = () => {
-      window.clearTimeout(timer)
-      timer = window.setTimeout(draw, 150)
-    }
-    window.addEventListener("resize", onResize)
+    const observer = new ResizeObserver(() => {
+      if (drawnPx && size() !== drawnPx) drawSoon()
+    })
+    if (canvas) observer.observe(canvas)
     return () => {
       alive = false
       window.clearTimeout(timer)
-      window.removeEventListener("resize", onResize)
+      observer.disconnect()
     }
   }, [src, strong, soft])
 

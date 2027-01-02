@@ -43,19 +43,29 @@ export async function photoCover(url: string): Promise<HTMLCanvasElement> {
 }
 
 /** A cover so blurred that only its colors are left. It is 64 pixels wide and stretched, so the blur costs nothing */
-export function SoftCover({ url, className }: { url: string | undefined; className?: string }) {
+export function SoftCover({
+  url,
+  palette,
+  className,
+}: {
+  url: string | undefined
+  /** Drawn when there is no cover to read */
+  palette: readonly string[]
+  className?: string
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const colors = palette.join("|")
   useEffect(() => {
     let alive = true
     const ctx = ref.current?.getContext("2d")
-    if (!url || !ctx) return
-    photoCover(url).then(
-      (image) => alive && ctx.drawImage(image, 0, 0),
-      () => undefined
-    )
+    if (!ctx) return
+    const fromPalette = () => paletteCover(colors.split("|"))
+    void (url ? photoCover(url).catch(fromPalette) : Promise.resolve(fromPalette())).then((image) => {
+      if (alive) ctx.drawImage(image, 0, 0)
+    })
     return () => {
       alive = false
     }
-  }, [url])
+  }, [url, colors])
   return <canvas ref={ref} width={COVER_PX} height={COVER_PX} aria-hidden className={className} />
 }

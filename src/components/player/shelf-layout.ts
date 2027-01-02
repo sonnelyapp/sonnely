@@ -21,7 +21,7 @@ export function coverStyle(offset: number): Record<string, string> {
     transform: `translateX(calc(var(--sz) * ${x.toFixed(4)})) translateZ(calc(var(--sz) * ${z.toFixed(4)})) rotateY(${(-side * near * TURN_DEG).toFixed(2)}deg)`,
     "z-index": String(100 - Math.round(dist * 10)),
     opacity: opacity.toFixed(3),
-    visibility: dist > VISIBLE + 0.5 ? "hidden" : "visible",
+    visibility: dist >= VISIBLE ? "hidden" : "visible",
     "--dim": Math.min(near * 0.38 + far * 0.08, 0.72).toFixed(3),
   }
 }

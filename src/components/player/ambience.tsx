@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 
 import type { CoverColors } from "@/lib/cover-colors"
+import { cn } from "@/lib/utils"
 import { SMOKE_FRAGMENT, SMOKE_VERTEX, SNOW_FRAGMENT, SNOW_VERTEX } from "./ambience-shaders"
 import { onAmbientFrame } from "./ambient-frame"
 import { createProgram, uniformsOf } from "./gl"
@@ -17,26 +18,32 @@ const MAX_FLAKES = 190
 const AREA_PER_FLAKE = 7800
 
 type Scene = {
-  setCover: (image: HTMLCanvasElement) => void
+  /** Which cover the smoke has its colors from */
+  cover: string | null
+  setCover: (image: HTMLCanvasElement, cover: string) => void
+  /** What is drawn. The canvas stays, because a new one holds up the screen */
+  show: (smoke: boolean, snow: boolean) => void
+  setStill: (on: boolean) => void
   setRunning: (on: boolean) => void
   setTint: (rgb: [number, number, number]) => void
   destroy: () => void
 }
 
-function createScene(canvas: HTMLCanvasElement, smoke: boolean, snow: boolean, still: boolean): Scene | null {
+function createScene(canvas: HTMLCanvasElement): Scene | null {
   const gl = canvas.getContext("webgl", {
-    alpha: !smoke,
+    alpha: true,
     antialias: false,
     depth: false,
     stencil: false,
     powerPreference: "low-power",
   })
-  const smokeProgram = gl && smoke ? createProgram(gl, SMOKE_VERTEX, SMOKE_FRAGMENT, ["at"]) : null
-  const snowProgram = gl && snow ? createProgram(gl, SNOW_VERTEX, SNOW_FRAGMENT, ["seed", "more"]) : null
-  if (!gl || (smoke && !smokeProgram) || (snow && !snowProgram)) return null
-
-  const smokeAt = smokeProgram && uniformsOf(gl, smokeProgram, ["size", "time", "blend", "before", "cover"])
-  const snowAt = snowProgram && uniformsOf(gl, snowProgram, ["size", "time", "unit", "tint", "shown"])
+  if (!gl) return null
+  const smokeProgram = createProgram(gl, SMOKE_VERTEX, SMOKE_FRAGMENT, ["at"])
+  const snowProgram = createProgram(gl, SNOW_VERTEX, SNOW_FRAGMENT, ["seed", "more"])
+  const findSmoke = (program: WebGLProgram) => uniformsOf(gl, program, ["size", "time", "blend", "before", "cover"])
+  const findSnow = (program: WebGLProgram) => uniformsOf(gl, program, ["size", "time", "unit", "tint", "shown"])
+  let smokeAt: ReturnType<typeof findSmoke> | null = null
+  let snowAt: ReturnType<typeof findSnow> | null = null
 
   const screen = gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER, screen)
@@ -60,6 +67,9 @@ function createScene(canvas: HTMLCanvasElement, smoke: boolean, snow: boolean, s
   let time = 40 + Math.random() * 200
   let speed = 0
   let running = false
+  let still = false
+  let smoke = false
+  let snow = false
   let fade = 1
   let shown = 0
   let unit = 1
@@ -86,7 +96,10 @@ function createScene(canvas: HTMLCanvasElement, smoke: boolean, snow: boolean, s
   }
 
   function paint(passedMs: number) {
-    if (!gl || !canvas.width) return
+    if (!gl || !canvas.width || (!smoke && !snow)) return
+    const smokeReady = smoke ? smokeProgram() : null
+    const snowReady = snow ? snowProgram() : null
+    if (smokeReady === undefined || snowReady === undefined) return
     const passed = passedMs / 1000
     // Glides to a stop, so a paused song lets the snow hang in the air
     speed += ((running && !still ? 1 : 0) - speed) * Math.min(1, passed * 2.4)
@@ -96,9 +109,10 @@ function createScene(canvas: HTMLCanvasElement, smoke: boolean, snow: boolean, s
     fade = still ? 1 : Math.min(1, fade + passed / SONG_FADE_SEC)
     shown = Math.min(1, shown + passed / 1.2)
 
-    if (smokeProgram && smokeAt && covers.length > 0) {
+    if (smokeReady && covers.length > 0) {
+      smokeAt ??= findSmoke(smokeReady)
       gl.disable(gl.BLEND)
-      gl.useProgram(smokeProgram)
+      gl.useProgram(smokeReady)
       gl.disableVertexAttribArray(1)
       gl.bindBuffer(gl.ARRAY_BUFFER, screen)
       gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
@@ -111,10 +125,11 @@ function createScene(canvas: HTMLCanvasElement, smoke: boolean, snow: boolean, s
     } else {
       gl.clear(gl.COLOR_BUFFER_BIT)
     }
-    if (snowProgram && snowAt) {
+    if (snowReady) {
+      snowAt ??= findSnow(snowReady)
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-      gl.useProgram(snowProgram)
+      gl.useProgram(snowReady)
       gl.enableVertexAttribArray(1)
       gl.bindBuffer(gl.ARRAY_BUFFER, flakes)
       gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 24, 0)
@@ -134,11 +149,23 @@ function createScene(canvas: HTMLCanvasElement, smoke: boolean, snow: boolean, s
   const stop = onAmbientFrame(paint)
 
   return {
-    setCover(image) {
+    cover: null,
+    setCover(image, cover) {
+      this.cover = cover
       upload(0, covers.at(-1) ?? image)
       upload(1, image)
       fade = covers.length > 0 ? 0 : 1
       covers.splice(0, covers.length, image)
+      stale = true
+    },
+    show(withSmoke, withSnow) {
+      if (withSnow && !snow) shown = 0
+      smoke = withSmoke
+      snow = withSnow
+      stale = true
+    },
+    setStill(on) {
+      still = on
       stale = true
     },
     setRunning(on) {
@@ -151,6 +178,9 @@ function createScene(canvas: HTMLCanvasElement, smoke: boolean, snow: boolean, s
     destroy() {
       stop()
       observer.disconnect()
+      for (const program of [smokeProgram(), snowProgram()]) if (program) gl.deleteProgram(program)
+      for (const buffer of [screen, flakes]) gl.deleteBuffer(buffer)
+      for (const texture of textures) gl.deleteTexture(texture)
       // A browser only allows a few of these at a time. React may still be using the canvas in development
       if (!canvas.isConnected) gl.getExtension("WEBGL_lose_context")?.loseContext()
     },
@@ -190,7 +220,7 @@ export function Ambience({
   // Before the effects below, which fill the new scene
   useEffect(() => {
     const canvas = canvasRef.current
-    const scene = canvas && createScene(canvas, smoke, snow, still)
+    const scene = canvas && createScene(canvas)
     sceneRef.current = scene
     const onLost = () => setRound((n) => n + 1)
     canvas?.addEventListener("webglcontextlost", onLost)
@@ -199,28 +229,42 @@ export function Ambience({
       scene?.destroy()
       sceneRef.current = null
     }
-  }, [smoke, snow, still, round])
+  }, [round])
+
+  useEffect(() => {
+    sceneRef.current?.show(smoke, snow)
+  }, [smoke, snow, round])
+
+  useEffect(() => {
+    sceneRef.current?.setStill(still)
+  }, [still, round])
 
   useEffect(() => {
     sceneRef.current?.setRunning(playing)
-  }, [playing, smoke, snow, still, round])
+  }, [playing, round])
 
   useEffect(() => {
     sceneRef.current?.setTint(toRgb(coverTones({ base: "", palette: palette.split("|") as CoverColors["palette"] }).soft))
-  }, [palette, smoke, snow, still, round])
+  }, [palette, round])
 
   useEffect(() => {
-    if (!smoke) return
+    if (!smoke || sceneRef.current?.cover === drawn) return
     let alive = true
     const fromPalette = () => paletteCover(latestPalette.current.split("|"))
     void (coverUrl ? photoCover(coverUrl).catch(fromPalette) : Promise.resolve(fromPalette())).then((image) => {
-      if (alive) sceneRef.current?.setCover(image)
+      if (alive) sceneRef.current?.setCover(image, drawn)
     })
     return () => {
       alive = false
     }
-  }, [coverUrl, drawn, smoke, snow, still, round])
+  }, [coverUrl, drawn, smoke, round])
 
-  // Another kind of picture needs a new canvas, because the old one keeps its settings
-  return <canvas key={`${smoke} ${snow} ${round}`} ref={canvasRef} aria-hidden className="pointer-events-none absolute inset-0 size-full" />
+  return (
+    <canvas
+      key={round}
+      ref={canvasRef}
+      aria-hidden
+      className={cn("pointer-events-none absolute inset-0 size-full", !smoke && !snow && "invisible")}
+    />
+  )
 }

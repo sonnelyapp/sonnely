@@ -27,6 +27,13 @@
   pointer-events: none;
 }
 
+/* Leaves room for the buttons in a low window */
+@media (height < 42rem) {
+  .stage {
+    bottom: 7rem;
+  }
+}
+
 .shift {
   display: flex;
   width: 100%;

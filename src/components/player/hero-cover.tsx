@@ -39,6 +39,8 @@ function Layer({ track, px, motion }: { track: Track; px: number; motion: boolea
   )
 }
 
+const coverOf = (track: Track) => `${track.id} ${track.coverUrl ?? ""}`
+
 /** A large cover. The next one fades in over the last one instead of popping up */
 export function HeroCover({
   track,
@@ -54,12 +56,12 @@ export function HeroCover({
 }) {
   const [layers, setLayers] = useState([track])
   const top = layers[layers.length - 1]
-  if (top.id !== track.id) setLayers([top, track])
+  if (coverOf(top) !== coverOf(track)) setLayers([top, track])
 
   return (
     <div className={cn(styles.cover, className)}>
       {layers.map((layer) => (
-        <Layer key={layer.id} track={layer} px={px} motion={motion && layer.id === track.id} />
+        <Layer key={coverOf(layer)} track={layer} px={px} motion={motion && layer.id === track.id} />
       ))}
     </div>
   )

@@ -149,10 +149,10 @@ export function LyricsLayout({ track, lyrics: { lyrics, instrumental }, playing,
 }
 
 /** 몰입 모드 바탕: 선명한 커버가 왼쪽에서 오른쪽으로 부드럽게 스며들어 경계선이 없어요 */
-export function CoverBackdrop({ track }: { track: Track }) {
+export function CoverBackdrop({ track, palette }: { track: Track; palette: readonly string[] }) {
   return (
     <div className="absolute inset-0 overflow-hidden bg-black" aria-hidden>
-      <SoftCover url={track.coverUrl} className="absolute inset-0 size-full opacity-45" />
+      <SoftCover url={track.coverUrl} palette={palette} className="absolute inset-0 size-full opacity-45" />
       {/* 가사가 시작하는 곳까지 덮고, 마스크로 길게 스며들게 해요 (좁으면 끝에서 세로 선이 생겨요) */}
       <div className="np-cover-fade absolute top-0 left-0 h-[70%] w-full md:h-full md:w-[min(88vw,64rem)] md:-translate-x-[2%]">
         <HeroCover track={track} px={1400} className="size-full after:hidden" />

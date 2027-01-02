@@ -135,27 +135,28 @@ function GlowCanvas({ track, colors }: { track: Track; colors: CoverColors }) {
   useEffect(() => {
     const canvas = canvasRef.current
     const gl = canvas?.getContext("webgl", { alpha: true, antialias: false, powerPreference: "low-power" })
-    const program = gl && createProgram(gl, VERTEX, FRAGMENT, ["at"])
-    if (!canvas || !gl || !program) return
-    gl.useProgram(program)
+    if (!canvas || !gl) return
+    const program = createProgram(gl, VERTEX, FRAGMENT, ["at"])
     const buffer = gl.createBuffer()
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
     gl.enableVertexAttribArray(0)
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
-    const uniforms = uniformsOf(gl, program, [
-      "size",
-      "time",
-      "thick",
-      "bright",
-      "beat",
-      "band",
-      "first",
-      "second",
-      "third",
-      "shades",
-      "pulse",
-      "even",
-    ])
+    const findUniforms = (ready: WebGLProgram) =>
+      uniformsOf(gl, ready, [
+        "size",
+        "time",
+        "thick",
+        "bright",
+        "beat",
+        "band",
+        "first",
+        "second",
+        "third",
+        "shades",
+        "pulse",
+        "even",
+      ])
+    let uniforms: ReturnType<typeof findUniforms> | null = null
 
     const resize = () => {
       canvas.width = canvas.clientWidth
@@ -171,7 +172,12 @@ function GlowCanvas({ track, colors }: { track: Track; colors: CoverColors }) {
     let clock = 12
 
     const draw = (passedMs: number) => {
-      if (!live.current || !canvas.width) return
+      const ready = program()
+      if (!ready || !live.current || !canvas.width) return
+      if (!uniforms) {
+        gl.useProgram(ready)
+        uniforms = findUniforms(ready)
+      }
       const { thick, bright, colors, shades, motion, playing, readTime } = live.current
       const step = passedMs / 1000
       if (!reduce) clock += step * SPEED[motion] * (playing ? 1 : 0.15)
@@ -208,7 +214,8 @@ function GlowCanvas({ track, colors }: { track: Track; colors: CoverColors }) {
       canvas.removeEventListener("webglcontextlost", onLost)
       stop()
       observer.disconnect()
-      gl.deleteProgram(program)
+      const built = program()
+      if (built) gl.deleteProgram(built)
       gl.deleteBuffer(buffer)
       // A browser only allows a few of these at a time. The canvas is still in use when only a setting changed
       if (!canvas.isConnected) gl.getExtension("WEBGL_lose_context")?.loseContext()

@@ -281,6 +281,11 @@ html[data-desktop] [data-player-bar] {
     text-shadow: none;
   }
 }
+/* Someone goes through the lines with the keyboard */
+.np-lyrics-box:has(:focus-visible) .np-lyric-line[data-depth] {
+  color: var(--ink);
+  text-shadow: none;
+}
 /* A word of the line that just became the current one is still soft for a moment */
 .np-glow {
   position: relative;

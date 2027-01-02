@@ -36,8 +36,8 @@ describe("coverStyle", () => {
     const shown = (offset: number) => [coverStyle(offset).opacity, coverStyle(offset).visibility]
     assert.deepEqual(shown(4), ["1.000", "visible"])
     assert.deepEqual(shown(4.5), ["0.500", "visible"])
-    assert.deepEqual(shown(-5), ["0.000", "visible"])
-    assert.deepEqual(shown(5.6), ["0.000", "hidden"])
+    assert.deepEqual(shown(4.9), ["0.100", "visible"])
+    assert.deepEqual(shown(-5), ["0.000", "hidden"])
   })
 
   it("stops dimming at 0.72", () => {
